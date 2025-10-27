@@ -1,0 +1,1719 @@
+import React, { useState, useEffect, useRef } from 'react';
+import { Howl } from 'howler';
+import vibbaLogoUrl from '../assets/vibba.svg';
+import LoadingScreen from './LoadingScreen';
+import {
+  ShuffleIcon,
+  RepeatIcon,
+  RepeatOneIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
+  PlayIcon,
+  PauseIcon,
+  PlusIcon,
+  ListIcon,
+  HeartIcon,
+  GridIcon,
+} from './Icons';
+
+interface Song {
+  id: string;
+  title: string;
+  artist?: string;
+  album?: string;
+  duration?: number;
+  filePath: string;
+  coverArt?: string;
+}
+
+type RepeatMode = 'off' | 'all' | 'one';
+
+const App: React.FC = () => {
+  const [songs, setSongs] = useState<Song[]>([]);
+  const [filteredSongs, setFilteredSongs] = useState<Song[]>([]);
+  const [searchQuery, setSearchQuery] = useState('');
+  const [currentSong, setCurrentSong] = useState<Song | null>(null);
+  const [currentSongIndex, setCurrentSongIndex] = useState<number>(-1);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [musicDir, setMusicDir] = useState<string | null>(null);
+  const [isScanning, setIsScanning] = useState(false);
+  const [scanProgress, setScanProgress] = useState({ current: 0, total: 0, file: '' });
+  const [howl, setHowl] = useState<Howl | null>(null);
+  const [repeatMode, setRepeatMode] = useState<RepeatMode>('off');
+  const [isShuffle, setIsShuffle] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [showSidebar, setShowSidebar] = useState(false);
+  const [playlists, setPlaylists] = useState<any[]>([]);
+  const [showPlaylistMenu, setShowPlaylistMenu] = useState(false);
+  const [currentView, setCurrentView] = useState<'songs' | 'favorites' | 'playlists'>('songs');
+  const [favorites, setFavorites] = useState<Song[]>([]);
+  const [showCreatePlaylistDialog, setShowCreatePlaylistDialog] = useState(false);
+  const [newPlaylistName, setNewPlaylistName] = useState('');
+  const [newPlaylistCoverArt, setNewPlaylistCoverArt] = useState<string | null>(null);
+  const [playlistViewMode, setPlaylistViewMode] = useState<'list' | 'grid'>('grid');
+  const [selectedPlaylist, setSelectedPlaylist] = useState<any | null>(null);
+  const [playlistSongs, setPlaylistSongs] = useState<Song[]>([]);
+  const [windowWidth, setWindowWidth] = useState(window.innerWidth);
+  const [scrubberHover, setScrubberHover] = useState(false);
+  const progressIntervalRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const initialize = async () => {
+      await loadConfig();
+      await loadSongs();
+      await loadPlaylists();
+      await loadFavorites();
+      // Short delay to show the loading screen
+      setTimeout(() => setIsLoading(false), 1000);
+    };
+    initialize();
+
+    // Listen for scan progress
+    window.vibba.onScanProgress((data) => {
+      setScanProgress(data);
+    });
+
+    // Handle window resize
+    const handleResize = () => {
+      setWindowWidth(window.innerWidth);
+    };
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const loadConfig = async () => {
+    const config = await window.vibba.getConfig();
+    setMusicDir(config.musicDirectory || null);
+  };
+
+  const loadSongs = async () => {
+    const loadedSongs = await window.vibba.getSongs();
+    setSongs(loadedSongs);
+    setFilteredSongs(loadedSongs);
+  };
+
+  const loadPlaylists = async () => {
+    const loadedPlaylists = await window.vibba.getPlaylists();
+    setPlaylists(loadedPlaylists);
+  };
+
+  const loadFavorites = async () => {
+    const favs = await window.vibba.getFavorites();
+    setFavorites(favs);
+  };
+
+  const handleCreatePlaylist = async () => {
+    setShowCreatePlaylistDialog(true);
+    setShowPlaylistMenu(false);
+  };
+
+  const handleCreatePlaylistSubmit = async () => {
+    if (newPlaylistName.trim()) {
+      await window.vibba.createPlaylist(newPlaylistName.trim(), newPlaylistCoverArt);
+      await loadPlaylists();
+      setNewPlaylistName('');
+      setNewPlaylistCoverArt(null);
+      setShowCreatePlaylistDialog(false);
+    }
+  };
+
+  const handleCoverArtSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file && file.type.startsWith('image/')) {
+      const reader = new FileReader();
+      reader.onload = (event) => {
+        const result = event.target?.result;
+        if (typeof result === 'string') {
+          setNewPlaylistCoverArt(result);
+        }
+      };
+      reader.readAsDataURL(file);
+    }
+  };
+
+  const loadPlaylistSongs = async (playlistId: string) => {
+    const playlist = await window.vibba.getPlaylist(playlistId);
+    if (playlist && playlist.songs) {
+      setPlaylistSongs(playlist.songs);
+    } else {
+      setPlaylistSongs([]);
+    }
+  };
+
+  const handleAddToPlaylist = async (playlistId: string) => {
+    if (!currentSong) return;
+    try {
+      await window.vibba.addToPlaylist(playlistId, currentSong.id);
+      setShowPlaylistMenu(false);
+    } catch (error: any) {
+      console.error('Error adding to playlist:', error);
+    }
+  };
+
+  const handleToggleFavoriteClick = async (songId: string, event?: React.MouseEvent) => {
+    if (event) {
+      event.stopPropagation();
+    }
+    await window.vibba.toggleFavorite(songId);
+    await loadFavorites();
+  };
+
+  // Filter songs based on search query
+  useEffect(() => {
+    if (!searchQuery.trim()) {
+      setFilteredSongs(songs);
+    } else {
+      const query = searchQuery.toLowerCase();
+      const filtered = songs.filter(song =>
+        song.title.toLowerCase().includes(query) ||
+        song.artist?.toLowerCase().includes(query) ||
+        song.album?.toLowerCase().includes(query)
+      );
+      setFilteredSongs(filtered);
+    }
+  }, [searchQuery, songs]);
+
+  const handleSelectDirectory = async () => {
+    const dir = await window.vibba.selectMusicDirectory();
+    if (dir) {
+      setMusicDir(dir);
+      alert(`Music directory set to: ${dir}\nNow scanning...`);
+      handleScan();
+    }
+  };
+
+  const handleScan = async () => {
+    setIsScanning(true);
+    try {
+      const result = await window.vibba.scanLibrary();
+      alert(`Scan complete!\nAdded: ${result.added}\nUpdated: ${result.updated}\nRemoved: ${result.removed}`);
+      await loadSongs();
+    } catch (error: any) {
+      alert(`Error scanning: ${error.message}`);
+    } finally {
+      setIsScanning(false);
+    }
+  };
+
+  const handleSync = async () => {
+    try {
+      await window.vibba.sync();
+      alert('Sync complete!');
+      await loadSongs();
+    } catch (error: any) {
+      alert(`Error syncing: ${error.message}`);
+    }
+  };
+
+  const playSong = (song: Song, songIndex?: number) => {
+    // Stop current song if playing
+    if (howl) {
+      howl.stop();
+      howl.unload();
+    }
+
+    // Clear existing progress interval
+    if (progressIntervalRef.current) {
+      clearInterval(progressIntervalRef.current);
+      progressIntervalRef.current = null;
+    }
+
+    // Reset progress
+    setProgress(0);
+    setCurrentTime(0);
+
+    // Find song index if not provided
+    const index = songIndex !== undefined ? songIndex : filteredSongs.findIndex(s => s.id === song.id);
+    setCurrentSongIndex(index);
+
+    // Create new Howl instance using custom protocol
+    const audioUrl = `local-audio://${song.filePath}`;
+    const newHowl = new Howl({
+      src: [audioUrl],
+      html5: true,
+      loop: false, // We'll handle looping manually
+      onplay: () => {
+        setIsPlaying(true);
+        window.vibba.recordPlayback(song.id);
+
+        // Start progress tracking
+        progressIntervalRef.current = window.setInterval(() => {
+          if (newHowl.playing()) {
+            const seek = newHowl.seek() as number;
+            const duration = newHowl.duration();
+            setCurrentTime(seek);
+            setProgress(duration > 0 ? (seek / duration) * 100 : 0);
+          }
+        }, 100);
+      },
+      onpause: () => setIsPlaying(false),
+      onend: () => {
+        setIsPlaying(false);
+        window.vibba.recordPlayback(song.id, song.duration, true);
+
+        // Clear progress interval
+        if (progressIntervalRef.current) {
+          clearInterval(progressIntervalRef.current);
+        }
+
+        // Handle auto-play next based on repeat mode - using refs
+        setTimeout(() => {
+          // Get current state values via functional updates
+          let shouldContinue = false;
+          let nextAction: (() => void) | null = null;
+
+          setRepeatMode((currentRepeatMode) => {
+            if (currentRepeatMode === 'one') {
+              // For repeat one, we need to replay the current song
+              nextAction = () => {
+                setCurrentSong((song) => {
+                  setCurrentSongIndex((idx) => {
+                    if (song) {
+                      playSong(song, idx);
+                    }
+                    return idx;
+                  });
+                  return song;
+                });
+              };
+            } else {
+              // For other modes, check if we should play next
+              setIsShuffle((currentIsShuffle) => {
+                setCurrentSongIndex((currentIndex) => {
+                  setFilteredSongs((currentFilteredSongs) => {
+                    const hasNextSong = currentIsShuffle || currentIndex < currentFilteredSongs.length - 1;
+
+                    if (hasNextSong || currentRepeatMode === 'all') {
+                      shouldContinue = true;
+                      let nextIndex: number;
+
+                      if (currentIsShuffle) {
+                        nextIndex = Math.floor(Math.random() * currentFilteredSongs.length);
+                      } else {
+                        nextIndex = currentIndex + 1;
+                        if (nextIndex >= currentFilteredSongs.length) {
+                          if (currentRepeatMode === 'all') {
+                            nextIndex = 0;
+                          } else {
+                            shouldContinue = false;
+                          }
+                        }
+                      }
+
+                      if (shouldContinue) {
+                        nextAction = () => playSong(currentFilteredSongs[nextIndex], nextIndex);
+                      }
+                    }
+
+                    return currentFilteredSongs;
+                  });
+                  return currentIndex;
+                });
+                return currentIsShuffle;
+              });
+            }
+            return currentRepeatMode;
+          });
+
+          // Execute the next action if we have one
+          if (nextAction) {
+            setTimeout(nextAction, 50);
+          }
+        }, 100);
+      },
+    });
+
+    newHowl.play();
+    setHowl(newHowl);
+    setCurrentSong(song);
+  };
+
+  const playNext = () => {
+    if (filteredSongs.length === 0) return;
+
+    let nextIndex: number;
+
+    if (isShuffle) {
+      // Random next song
+      nextIndex = Math.floor(Math.random() * filteredSongs.length);
+    } else {
+      // Sequential next
+      nextIndex = currentSongIndex + 1;
+      if (nextIndex >= filteredSongs.length) {
+        if (repeatMode === 'all') {
+          nextIndex = 0;
+        } else {
+          return; // End of playlist
+        }
+      }
+    }
+
+    playSong(filteredSongs[nextIndex], nextIndex);
+  };
+
+  const playPrevious = () => {
+    if (filteredSongs.length === 0) return;
+
+    // If more than 3 seconds into song, restart it
+    if (currentTime > 3 && currentSong) {
+      if (howl) {
+        howl.seek(0);
+        setCurrentTime(0);
+        setProgress(0);
+      }
+      return;
+    }
+
+    let prevIndex: number;
+
+    if (isShuffle) {
+      // Random previous song
+      prevIndex = Math.floor(Math.random() * filteredSongs.length);
+    } else {
+      // Sequential previous
+      prevIndex = currentSongIndex - 1;
+      if (prevIndex < 0) {
+        if (repeatMode === 'all') {
+          prevIndex = filteredSongs.length - 1;
+        } else {
+          return; // Start of playlist
+        }
+      }
+    }
+
+    playSong(filteredSongs[prevIndex], prevIndex);
+  };
+
+  const toggleRepeat = () => {
+    const modes: RepeatMode[] = ['off', 'all', 'one'];
+    const currentIndex = modes.indexOf(repeatMode);
+    const nextIndex = (currentIndex + 1) % modes.length;
+    setRepeatMode(modes[nextIndex]);
+  };
+
+  const toggleShuffle = () => {
+    setIsShuffle(!isShuffle);
+  };
+
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    if (!howl || !currentSong?.duration) return;
+
+    const bounds = e.currentTarget.getBoundingClientRect();
+    const percent = (e.clientX - bounds.left) / bounds.width;
+    const seekTime = percent * currentSong.duration;
+
+    howl.seek(seekTime);
+    setCurrentTime(seekTime);
+    setProgress(percent * 100);
+  };
+
+  const togglePlayPause = () => {
+    if (!howl) return;
+
+    if (isPlaying) {
+      howl.pause();
+    } else {
+      howl.play();
+    }
+  };
+
+  const formatDuration = (seconds?: number) => {
+    if (!seconds) return '--:--';
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  if (isLoading) {
+    return <LoadingScreen />;
+  }
+
+  return (
+    <div style={{
+      fontFamily: 'system-ui, -apple-system, sans-serif',
+      height: '100vh',
+      display: 'flex',
+      flexDirection: 'column',
+      background: '#0a0a0a',
+      color: 'white',
+    }}>
+      {/* Header */}
+      <div style={{
+        padding: windowWidth < 768 ? '15px 20px' : '20px 30px',
+        borderBottom: '1px solid rgba(255,255,255,0.05)',
+        background: '#141414',
+        WebkitAppRegion: 'drag',
+      } as React.CSSProperties}>
+        <div style={{
+          display: 'flex',
+          flexDirection: windowWidth < 768 ? 'column' : 'row',
+          justifyContent: 'space-between',
+          alignItems: windowWidth < 768 ? 'stretch' : 'center',
+          marginBottom: windowWidth < 768 ? '15px' : '20px',
+          gap: windowWidth < 768 ? '15px' : '0',
+        }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: windowWidth < 768 ? '10px' : '20px',
+            WebkitAppRegion: 'no-drag',
+            flexWrap: 'wrap',
+          } as React.CSSProperties}>
+            <img src={vibbaLogoUrl} alt="Vibba" style={{ height: '32px' }} />
+
+            {/* View Switcher */}
+            {musicDir && (
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                <button
+                  onClick={() => setCurrentView('songs')}
+                  style={{
+                    padding: '8px 16px',
+                    background: currentView === 'songs' ? '#333' : 'transparent',
+                    border: '1px solid #333',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  Songs
+                </button>
+                <button
+                  onClick={() => setCurrentView('favorites')}
+                  style={{
+                    padding: '8px 16px',
+                    background: currentView === 'favorites' ? '#333' : 'transparent',
+                    border: '1px solid #333',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    transition: 'all 0.2s',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <HeartIcon size={14} />
+                  Favorites
+                </button>
+                <button
+                  onClick={() => setCurrentView('playlists')}
+                  style={{
+                    padding: '8px 16px',
+                    background: currentView === 'playlists' ? '#333' : 'transparent',
+                    border: '1px solid #333',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    fontWeight: '500',
+                    transition: 'all 0.2s',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <ListIcon size={14} />
+                  Playlists
+                </button>
+              </div>
+            )}
+          </div>
+          <div style={{
+            display: 'flex',
+            gap: '10px',
+            WebkitAppRegion: 'no-drag',
+            flexWrap: 'wrap',
+          } as React.CSSProperties}>
+            <button
+              onClick={handleSelectDirectory}
+              style={{
+                padding: '10px 20px',
+                background: '#222',
+                border: '1px solid #333',
+                borderRadius: '6px',
+                color: '#fff',
+                cursor: 'pointer',
+                fontWeight: '500',
+                fontSize: '13px',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.background = '#2a2a2a'}
+              onMouseLeave={(e) => e.currentTarget.style.background = '#222'}
+            >
+              {!musicDir ? 'Select Music Directory' : 'Change Directory'}
+            </button>
+            {musicDir && (
+              <>
+                <button
+                  onClick={handleScan}
+                  disabled={isScanning}
+                  style={{
+                    padding: '10px 20px',
+                    background: '#222',
+                    border: '1px solid #333',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    cursor: isScanning ? 'not-allowed' : 'pointer',
+                    fontWeight: '500',
+                    fontSize: '13px',
+                    opacity: isScanning ? 0.5 : 1,
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => !isScanning && (e.currentTarget.style.background = '#2a2a2a')}
+                  onMouseLeave={(e) => !isScanning && (e.currentTarget.style.background = '#222')}
+                >
+                  {isScanning ? 'Scanning...' : 'Scan Library'}
+                </button>
+                <button
+                  onClick={handleSync}
+                  style={{
+                    padding: '10px 20px',
+                    background: '#222',
+                    border: '1px solid #333',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    fontWeight: '500',
+                    fontSize: '13px',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#2a2a2a'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = '#222'}
+                >
+                  Sync
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+
+        {/* Search Bar */}
+        {musicDir && (
+          <input
+            type="text"
+            placeholder="Search songs, artists, albums..."
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            style={{
+              width: '100%',
+              padding: '12px 16px',
+              background: '#1a1a1a',
+              border: '1px solid #2a2a2a',
+              borderRadius: '6px',
+              color: '#fff',
+              fontSize: '14px',
+              outline: 'none',
+              WebkitAppRegion: 'no-drag',
+            } as React.CSSProperties}
+          />
+        )}
+      </div>
+
+      {/* Scan Progress */}
+      {isScanning && (
+        <div style={{
+          padding: windowWidth < 768 ? '12px 20px' : '12px 30px',
+          background: '#141414',
+          fontSize: '13px',
+          color: '#888',
+          borderBottom: '1px solid rgba(255,255,255,0.05)',
+        }}>
+          Scanning: {scanProgress.current} / {scanProgress.total} - {scanProgress.file}
+        </div>
+      )}
+
+      {/* Main Content Area with Sidebar */}
+      <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        {/* Song List */}
+        <div style={{
+          flex: 1,
+          overflowY: 'auto',
+          padding: windowWidth < 768 ? '15px 20px' : '20px 30px',
+        }}>
+        {(() => {
+          // Playlists View
+          if (currentView === 'playlists') {
+            return (
+              <div>
+                <div style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  marginBottom: '20px',
+                }}>
+                  <h2 style={{ fontSize: '24px', fontWeight: '600', margin: 0 }}>
+                    {selectedPlaylist ? selectedPlaylist.name : 'Playlists'}
+                  </h2>
+                  <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    {selectedPlaylist ? (
+                      <button
+                        onClick={() => {
+                          setSelectedPlaylist(null);
+                          setPlaylistSongs([]);
+                        }}
+                        style={{
+                          padding: '10px 20px',
+                          background: '#222',
+                          border: '1px solid #333',
+                          borderRadius: '6px',
+                          color: '#fff',
+                          cursor: 'pointer',
+                          fontSize: '13px',
+                          fontWeight: '500',
+                        }}
+                      >
+                        Back to Playlists
+                      </button>
+                    ) : (
+                      <>
+                        {/* View Toggle */}
+                        <div style={{ display: 'flex', gap: '4px', background: '#1a1a1a', borderRadius: '6px', padding: '4px' }}>
+                          <button
+                            onClick={() => setPlaylistViewMode('grid')}
+                            style={{
+                              padding: '6px 10px',
+                              background: playlistViewMode === 'grid' ? '#333' : 'transparent',
+                              border: 'none',
+                              borderRadius: '4px',
+                              color: '#fff',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              transition: 'background 0.2s',
+                            }}
+                            title="Grid View"
+                          >
+                            <GridIcon size={16} />
+                          </button>
+                          <button
+                            onClick={() => setPlaylistViewMode('list')}
+                            style={{
+                              padding: '6px 10px',
+                              background: playlistViewMode === 'list' ? '#333' : 'transparent',
+                              border: 'none',
+                              borderRadius: '4px',
+                              color: '#fff',
+                              cursor: 'pointer',
+                              display: 'flex',
+                              alignItems: 'center',
+                              transition: 'background 0.2s',
+                            }}
+                            title="List View"
+                          >
+                            <ListIcon size={16} />
+                          </button>
+                        </div>
+                        <button
+                          onClick={() => setShowCreatePlaylistDialog(true)}
+                          style={{
+                            padding: '10px 20px',
+                            background: '#222',
+                            border: '1px solid #333',
+                            borderRadius: '6px',
+                            color: '#fff',
+                            cursor: 'pointer',
+                            fontSize: '13px',
+                            fontWeight: '500',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '8px',
+                          }}
+                        >
+                          <PlusIcon size={16} />
+                          Create Playlist
+                        </button>
+                      </>
+                    )}
+                  </div>
+                </div>
+
+                {selectedPlaylist ? (
+                  // Playlist Songs View
+                  playlistSongs.length === 0 ? (
+                    <div style={{
+                      textAlign: 'center',
+                      padding: '60px 20px',
+                      color: '#666',
+                      fontSize: '14px',
+                    }}>
+                      This playlist is empty. Add songs from the player controls.
+                    </div>
+                  ) : (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {playlistSongs.map((song, index) => (
+                        <div
+                          key={song.id}
+                          onClick={() => playSong(song, index)}
+                          style={{
+                            padding: '12px 16px',
+                            background: currentSong?.id === song.id ? '#1a1a1a' : 'transparent',
+                            borderRadius: '6px',
+                            cursor: 'pointer',
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            transition: 'all 0.2s',
+                          }}
+                          onMouseEnter={(e) => {
+                            if (currentSong?.id !== song.id) {
+                              e.currentTarget.style.background = '#151515';
+                            }
+                          }}
+                          onMouseLeave={(e) => {
+                            if (currentSong?.id !== song.id) {
+                              e.currentTarget.style.background = 'transparent';
+                            }
+                          }}
+                        >
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                            <div style={{
+                              width: '40px',
+                              height: '40px',
+                              background: '#222',
+                              borderRadius: '4px',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              flexShrink: 0,
+                              fontSize: '18px',
+                            }}>
+                              {currentSong?.id === song.id && isPlaying ? '▶' : '♫'}
+                            </div>
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{
+                                fontWeight: '500',
+                                fontSize: '14px',
+                                color: '#fff',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}>
+                                {song.title}
+                              </div>
+                              <div style={{
+                                fontSize: '13px',
+                                color: '#888',
+                                whiteSpace: 'nowrap',
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                              }}>
+                                {song.artist || 'Unknown Artist'} {song.album && `• ${song.album}`}
+                              </div>
+                            </div>
+                          </div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                            <span style={{ fontSize: '13px', color: '#888' }}>{formatDuration(song.duration)}</span>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                ) : (
+                  // Playlists List View
+                  playlists.length === 0 ? (
+                    <div style={{
+                      textAlign: 'center',
+                      padding: '60px 20px',
+                      color: '#666',
+                      fontSize: '14px',
+                    }}>
+                      No playlists yet. Create one to get started!
+                    </div>
+                  ) : playlistViewMode === 'grid' ? (
+                    // Grid View
+                    <div style={{
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(auto-fill, minmax(180px, 1fr))',
+                      gap: '20px',
+                    }}>
+                      {playlists.map((playlist) => (
+                        <div
+                          key={playlist.id}
+                          onClick={async () => {
+                            setSelectedPlaylist(playlist);
+                            await loadPlaylistSongs(playlist.id);
+                          }}
+                          style={{
+                            background: '#1a1a1a',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            padding: '16px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                          }}
+                          onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                          onMouseLeave={(e) => e.currentTarget.style.background = '#1a1a1a'}
+                        >
+                          <div style={{
+                            width: '100%',
+                            aspectRatio: '1',
+                            background: '#2a2a2a',
+                            borderRadius: '6px',
+                            marginBottom: '12px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '48px',
+                            backgroundImage: playlist.coverArt ? `url(${playlist.coverArt})` : 'none',
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center',
+                          }}>
+                            {!playlist.coverArt && '♫'}
+                          </div>
+                          <div style={{
+                            fontSize: '16px',
+                            fontWeight: '600',
+                            marginBottom: '4px',
+                            color: '#fff',
+                            whiteSpace: 'nowrap',
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                          }}>
+                            {playlist.name}
+                          </div>
+                          <div style={{
+                            fontSize: '13px',
+                            color: '#888',
+                          }}>
+                            {playlist.songCount || 0} songs
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    // List View
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                      {playlists.map((playlist) => (
+                        <div
+                          key={playlist.id}
+                          onClick={async () => {
+                            setSelectedPlaylist(playlist);
+                            await loadPlaylistSongs(playlist.id);
+                          }}
+                          style={{
+                            padding: '12px 16px',
+                            background: '#1a1a1a',
+                            borderRadius: '8px',
+                            cursor: 'pointer',
+                            transition: 'all 0.2s',
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '16px',
+                          }}
+                          onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                          onMouseLeave={(e) => e.currentTarget.style.background = '#1a1a1a'}
+                        >
+                          <div style={{
+                            width: '56px',
+                            height: '56px',
+                            background: '#2a2a2a',
+                            borderRadius: '6px',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '24px',
+                            flexShrink: 0,
+                            backgroundImage: playlist.coverArt ? `url(${playlist.coverArt})` : 'none',
+                            backgroundSize: 'cover',
+                            backgroundPosition: 'center',
+                          }}>
+                            {!playlist.coverArt && '♫'}
+                          </div>
+                          <div style={{ flex: 1, minWidth: 0 }}>
+                            <div style={{
+                              fontSize: '16px',
+                              fontWeight: '600',
+                              marginBottom: '2px',
+                              color: '#fff',
+                              whiteSpace: 'nowrap',
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                            }}>
+                              {playlist.name}
+                            </div>
+                            <div style={{
+                              fontSize: '13px',
+                              color: '#888',
+                            }}>
+                              {playlist.songCount || 0} songs
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )
+                )}
+              </div>
+            );
+          }
+
+          // Songs/Favorites View
+          const displaySongs = currentView === 'favorites' ? favorites : filteredSongs;
+
+          if (currentView === 'songs' && songs.length === 0) {
+            return (
+              <div style={{
+                textAlign: 'center',
+                padding: '60px 20px',
+                color: '#666',
+                fontSize: '14px',
+              }}>
+                {!musicDir
+                  ? 'Select a music directory to get started'
+                  : 'No songs found. Click "Scan Library" to index your music.'}
+              </div>
+            );
+          }
+
+          if (displaySongs.length === 0) {
+            return (
+              <div style={{
+                textAlign: 'center',
+                padding: '60px 20px',
+                color: '#666',
+                fontSize: '14px',
+              }}>
+                {currentView === 'favorites'
+                  ? 'No favorites yet. Click the heart icon on songs to add them here.'
+                  : 'No songs match your search.'}
+              </div>
+            );
+          }
+
+          return (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
+              {displaySongs.map((song, index) => (
+              <div
+                key={song.id}
+                onClick={() => playSong(song, index)}
+                style={{
+                  padding: '12px 16px',
+                  background: currentSong?.id === song.id ? '#1a1a1a' : 'transparent',
+                  borderRadius: '6px',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={(e) => {
+                  if (currentSong?.id !== song.id) {
+                    e.currentTarget.style.background = '#151515';
+                  }
+                }}
+                onMouseLeave={(e) => {
+                  if (currentSong?.id !== song.id) {
+                    e.currentTarget.style.background = 'transparent';
+                  }
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1 }}>
+                  <div style={{
+                    width: '40px',
+                    height: '40px',
+                    background: '#222',
+                    borderRadius: '4px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    flexShrink: 0,
+                    fontSize: '18px',
+                  }}>
+                    {currentSong?.id === song.id && isPlaying ? '▶' : '♫'}
+                  </div>
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <div style={{
+                      fontWeight: '500',
+                      fontSize: '14px',
+                      color: '#fff',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}>
+                      {song.title}
+                    </div>
+                    <div style={{
+                      fontSize: '13px',
+                      color: '#888',
+                      whiteSpace: 'nowrap',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                    }}>
+                      {song.artist || 'Unknown Artist'} {song.album && `• ${song.album}`}
+                    </div>
+                  </div>
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '15px' }}>
+                  <span style={{ fontSize: '13px', color: '#888' }}>{formatDuration(song.duration)}</span>
+                  <button
+                    onClick={(e) => handleToggleFavoriteClick(song.id, e)}
+                    style={{
+                      background: 'none',
+                      border: 'none',
+                      color: '#888',
+                      cursor: 'pointer',
+                      padding: '4px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <HeartIcon
+                      size={18}
+                      filled={favorites.some(f => f.id === song.id)}
+                    />
+                  </button>
+                </div>
+              </div>
+              ))}
+            </div>
+          );
+        })()}
+        </div>
+
+        {/* Right Sidebar */}
+        {currentSong && windowWidth >= 900 && (
+          <div style={{
+            width: '320px',
+            background: '#141414',
+            borderLeft: '1px solid rgba(255,255,255,0.05)',
+            padding: '30px',
+            overflowY: 'auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '24px',
+          }}>
+            {/* Album Art with Play/Pause Overlay */}
+            <div style={{
+              width: '100%',
+              aspectRatio: '1',
+              background: '#222',
+              borderRadius: '8px',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              fontSize: '80px',
+              position: 'relative',
+              cursor: 'pointer',
+            }}
+            onClick={togglePlayPause}
+            >
+              ♫
+              {/* Play/Pause Overlay */}
+              <div style={{
+                position: 'absolute',
+                inset: 0,
+                background: 'rgba(0,0,0,0.5)',
+                borderRadius: '8px',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                opacity: 0,
+                transition: 'opacity 0.2s',
+              }}
+              onMouseEnter={(e) => e.currentTarget.style.opacity = '1'}
+              onMouseLeave={(e) => e.currentTarget.style.opacity = '0'}
+              >
+                <div style={{
+                  width: '64px',
+                  height: '64px',
+                  borderRadius: '50%',
+                  background: '#fff',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  color: '#000',
+                }}>
+                  {isPlaying ? <PauseIcon size={28} /> : <PlayIcon size={28} />}
+                </div>
+              </div>
+            </div>
+
+            {/* Song Details */}
+            <div>
+              <div style={{
+                fontSize: '20px',
+                fontWeight: '600',
+                marginBottom: '8px',
+                color: '#fff',
+              }}>
+                {currentSong.title}
+              </div>
+              <div style={{
+                fontSize: '14px',
+                color: '#888',
+                marginBottom: '4px',
+              }}>
+                {currentSong.artist || 'Unknown Artist'}
+              </div>
+              {currentSong.album && (
+                <div style={{
+                  fontSize: '14px',
+                  color: '#888',
+                }}>
+                  {currentSong.album}
+                </div>
+              )}
+            </div>
+
+            {/* Actions */}
+            <div style={{
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '12px',
+            }}>
+              <button
+                onClick={() => handleToggleFavoriteClick(currentSong.id)}
+                style={{
+                  padding: '12px 16px',
+                  background: '#222',
+                  border: '1px solid #333',
+                  borderRadius: '6px',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.background = '#2a2a2a'}
+                onMouseLeave={(e) => e.currentTarget.style.background = '#222'}
+              >
+                <HeartIcon
+                  size={16}
+                  filled={favorites.some(f => f.id === currentSong.id)}
+                />
+                {favorites.some(f => f.id === currentSong.id) ? 'Remove from Favorites' : 'Add to Favorites'}
+              </button>
+
+              <div style={{ position: 'relative' }}>
+                <button
+                  onClick={() => setShowPlaylistMenu(!showPlaylistMenu)}
+                  style={{
+                    width: '100%',
+                    padding: '12px 16px',
+                    background: '#222',
+                    border: '1px solid #333',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    fontSize: '14px',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#2a2a2a'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = '#222'}
+                >
+                  <ListIcon size={16} />
+                  Add to Playlist
+                </button>
+
+                {showPlaylistMenu && (
+                  <div style={{
+                    position: 'absolute',
+                    bottom: '100%',
+                    left: 0,
+                    right: 0,
+                    marginBottom: '8px',
+                    background: '#1a1a1a',
+                    border: '1px solid #333',
+                    borderRadius: '6px',
+                    padding: '8px',
+                    maxHeight: '200px',
+                    overflowY: 'auto',
+                    zIndex: 1000,
+                  }}>
+                    <button
+                      onClick={handleCreatePlaylist}
+                      style={{
+                        width: '100%',
+                        padding: '10px 12px',
+                        background: 'transparent',
+                        border: 'none',
+                        borderRadius: '4px',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        fontSize: '13px',
+                        textAlign: 'left',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '8px',
+                        marginBottom: '4px',
+                      }}
+                      onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                    >
+                      <PlusIcon size={14} />
+                      Create New Playlist
+                    </button>
+
+                    {playlists.length > 0 && (
+                      <div style={{
+                        height: '1px',
+                        background: '#333',
+                        margin: '4px 0',
+                      }} />
+                    )}
+
+                    {playlists.map((playlist) => (
+                      <button
+                        key={playlist.id}
+                        onClick={() => handleAddToPlaylist(playlist.id)}
+                        style={{
+                          width: '100%',
+                          padding: '10px 12px',
+                          background: 'transparent',
+                          border: 'none',
+                          borderRadius: '4px',
+                          color: '#fff',
+                          cursor: 'pointer',
+                          fontSize: '13px',
+                          textAlign: 'left',
+                        }}
+                        onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                        onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                      >
+                        {playlist.name}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Song Info */}
+            <div style={{
+              padding: '16px',
+              background: '#1a1a1a',
+              borderRadius: '6px',
+              fontSize: '13px',
+              color: '#888',
+            }}>
+              <div style={{ marginBottom: '8px' }}>
+                <span style={{ color: '#666' }}>Duration: </span>
+                {formatDuration(currentSong.duration)}
+              </div>
+              <div>
+                <span style={{ color: '#666' }}>File: </span>
+                {currentSong.filePath.split('/').pop()}
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Now Playing Bar */}
+      {currentSong && (
+        <div style={{
+          padding: windowWidth < 768 ? '12px 20px' : '16px 30px',
+          background: '#141414',
+          borderTop: '1px solid rgba(255,255,255,0.05)',
+        }}>
+          {/* Progress Bar */}
+          <div
+            onClick={handleSeek}
+            onMouseEnter={() => setScrubberHover(true)}
+            onMouseLeave={() => setScrubberHover(false)}
+            style={{
+              width: '100%',
+              height: '4px',
+              background: '#2a2a2a',
+              borderRadius: '2px',
+              marginBottom: '16px',
+              cursor: 'pointer',
+              position: 'relative',
+              display: 'flex',
+              alignItems: 'center',
+            }}
+          >
+            {/* Progress fill */}
+            <div style={{
+              width: `${progress}%`,
+              height: '100%',
+              background: scrubberHover ? '#1db954' : '#fff',
+              borderRadius: '2px',
+              transition: 'width 0.1s linear, background 0.2s ease',
+              position: 'relative',
+            }}>
+              {/* Scrubber thumb - always visible */}
+              <div style={{
+                position: 'absolute',
+                right: '-6px',
+                top: '50%',
+                transform: `translateY(-50%) scale(${scrubberHover ? 1 : 0.8})`,
+                width: '12px',
+                height: '12px',
+                background: '#fff',
+                borderRadius: '50%',
+                boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                cursor: 'pointer',
+                transition: 'transform 0.2s ease',
+                opacity: scrubberHover ? 1 : 0.9,
+              }} />
+            </div>
+          </div>
+
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '20px',
+          }}>
+            {/* Song Info */}
+            <div style={{ flex: 1, minWidth: 0 }}>
+              <div style={{
+                fontWeight: '500',
+                fontSize: '14px',
+                color: '#fff',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}>
+                {currentSong.title}
+              </div>
+              <div style={{
+                fontSize: '13px',
+                color: '#888',
+                whiteSpace: 'nowrap',
+                overflow: 'hidden',
+                textOverflow: 'ellipsis',
+              }}>
+                {currentSong.artist || 'Unknown Artist'}
+              </div>
+            </div>
+
+            {/* Playback Controls */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+              {/* Shuffle */}
+              <button
+                onClick={toggleShuffle}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: isShuffle ? '#fff' : '#666',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  transition: 'color 0.2s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title={isShuffle ? 'Shuffle On' : 'Shuffle Off'}
+              >
+                <ShuffleIcon size={18} />
+              </button>
+
+              {/* Previous */}
+              <button
+                onClick={playPrevious}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title="Previous"
+              >
+                <SkipBackIcon size={22} />
+              </button>
+
+              {/* Play/Pause */}
+              <button
+                onClick={togglePlayPause}
+                style={{
+                  width: '48px',
+                  height: '48px',
+                  borderRadius: '50%',
+                  background: '#fff',
+                  color: '#000',
+                  border: 'none',
+                  cursor: 'pointer',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  transition: 'transform 0.2s',
+                }}
+                onMouseEnter={(e) => e.currentTarget.style.transform = 'scale(1.05)'}
+                onMouseLeave={(e) => e.currentTarget.style.transform = 'scale(1)'}
+              >
+                {isPlaying ? <PauseIcon size={20} /> : <PlayIcon size={20} />}
+              </button>
+
+              {/* Next */}
+              <button
+                onClick={playNext}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title="Next"
+              >
+                <SkipForwardIcon size={22} />
+              </button>
+
+              {/* Repeat */}
+              <button
+                onClick={toggleRepeat}
+                style={{
+                  background: 'none',
+                  border: 'none',
+                  color: repeatMode !== 'off' ? '#fff' : '#666',
+                  cursor: 'pointer',
+                  padding: '8px',
+                  transition: 'color 0.2s',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title={
+                  repeatMode === 'off' ? 'Repeat Off' :
+                  repeatMode === 'all' ? 'Repeat All' :
+                  'Repeat One'
+                }
+              >
+                {repeatMode === 'one' ? <RepeatOneIcon size={18} /> : <RepeatIcon size={18} />}
+              </button>
+            </div>
+
+            {/* Time */}
+            <div style={{
+              fontSize: '13px',
+              color: '#888',
+              minWidth: '100px',
+              textAlign: 'right',
+            }}>
+              {formatDuration(currentTime)} / {formatDuration(currentSong.duration)}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Playlist Dialog */}
+      {showCreatePlaylistDialog && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.8)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+          }}
+          onClick={() => {
+            setShowCreatePlaylistDialog(false);
+            setNewPlaylistName('');
+          }}
+        >
+          <div
+            style={{
+              background: '#1a1a1a',
+              border: '1px solid #333',
+              borderRadius: '12px',
+              padding: '30px',
+              width: '450px',
+              maxWidth: '90vw',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <h2 style={{
+              fontSize: '20px',
+              fontWeight: '600',
+              marginBottom: '20px',
+              marginTop: 0,
+            }}>
+              Create New Playlist
+            </h2>
+
+            {/* Album Art Upload */}
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{
+                display: 'block',
+                fontSize: '13px',
+                color: '#888',
+                marginBottom: '10px',
+              }}>
+                Cover Art (optional)
+              </label>
+              <div style={{
+                display: 'flex',
+                gap: '16px',
+                alignItems: 'center',
+              }}>
+                <div
+                  onClick={() => document.getElementById('cover-art-input')?.click()}
+                  style={{
+                    width: '100px',
+                    height: '100px',
+                    background: newPlaylistCoverArt ? `url(${newPlaylistCoverArt})` : '#2a2a2a',
+                    backgroundSize: 'cover',
+                    backgroundPosition: 'center',
+                    borderRadius: '8px',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    fontSize: '36px',
+                    border: '2px dashed #444',
+                    transition: 'all 0.2s',
+                  }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.borderColor = '#666';
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.borderColor = '#444';
+                  }}
+                >
+                  {!newPlaylistCoverArt && '+'}
+                </div>
+                <input
+                  id="cover-art-input"
+                  type="file"
+                  accept="image/*"
+                  onChange={handleCoverArtSelect}
+                  style={{ display: 'none' }}
+                />
+                <div style={{ flex: 1 }}>
+                  <button
+                    onClick={() => document.getElementById('cover-art-input')?.click()}
+                    style={{
+                      padding: '10px 16px',
+                      background: '#222',
+                      border: '1px solid #333',
+                      borderRadius: '6px',
+                      color: '#fff',
+                      cursor: 'pointer',
+                      fontSize: '13px',
+                      width: '100%',
+                      marginBottom: '8px',
+                    }}
+                  >
+                    {newPlaylistCoverArt ? 'Change Image' : 'Upload Image'}
+                  </button>
+                  {newPlaylistCoverArt && (
+                    <button
+                      onClick={() => setNewPlaylistCoverArt(null)}
+                      style={{
+                        padding: '10px 16px',
+                        background: 'transparent',
+                        border: '1px solid #333',
+                        borderRadius: '6px',
+                        color: '#888',
+                        cursor: 'pointer',
+                        fontSize: '13px',
+                        width: '100%',
+                      }}
+                    >
+                      Remove Image
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Playlist Name Input */}
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{
+                display: 'block',
+                fontSize: '13px',
+                color: '#888',
+                marginBottom: '10px',
+              }}>
+                Playlist Name
+              </label>
+              <input
+                type="text"
+                placeholder="Enter playlist name"
+                value={newPlaylistName}
+                onChange={(e) => setNewPlaylistName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') {
+                    handleCreatePlaylistSubmit();
+                  } else if (e.key === 'Escape') {
+                    setShowCreatePlaylistDialog(false);
+                    setNewPlaylistName('');
+                    setNewPlaylistCoverArt(null);
+                  }
+                }}
+                autoFocus
+                style={{
+                  width: '100%',
+                  padding: '12px 16px',
+                  background: '#0a0a0a',
+                  border: '1px solid #333',
+                  borderRadius: '6px',
+                  color: '#fff',
+                  fontSize: '14px',
+                  outline: 'none',
+                }}
+              />
+            </div>
+            <div style={{
+              display: 'flex',
+              gap: '10px',
+              justifyContent: 'flex-end',
+            }}>
+              <button
+                onClick={() => {
+                  setShowCreatePlaylistDialog(false);
+                  setNewPlaylistName('');
+                  setNewPlaylistCoverArt(null);
+                }}
+                style={{
+                  padding: '10px 20px',
+                  background: 'transparent',
+                  border: '1px solid #333',
+                  borderRadius: '6px',
+                  color: '#fff',
+                  cursor: 'pointer',
+                  fontSize: '14px',
+                  fontWeight: '500',
+                }}
+              >
+                Cancel
+              </button>
+              <button
+                onClick={handleCreatePlaylistSubmit}
+                disabled={!newPlaylistName.trim()}
+                style={{
+                  padding: '10px 20px',
+                  background: newPlaylistName.trim() ? '#fff' : '#333',
+                  border: 'none',
+                  borderRadius: '6px',
+                  color: newPlaylistName.trim() ? '#000' : '#666',
+                  cursor: newPlaylistName.trim() ? 'pointer' : 'not-allowed',
+                  fontSize: '14px',
+                  fontWeight: '600',
+                }}
+              >
+                Create
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;

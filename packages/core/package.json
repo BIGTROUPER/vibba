@@ -1,0 +1,18 @@
+{
+  "name": "@vibba/core",
+  "version": "0.1.0",
+  "private": true,
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "scripts": {
+    "build": "tsc"
+  },
+  "dependencies": {
+    "@vibba/db": "*",
+    "music-metadata": "^10.5.1",
+    "nanoid": "^5.0.9"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.2"
+  }
+}

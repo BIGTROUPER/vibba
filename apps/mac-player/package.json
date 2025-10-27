@@ -1,0 +1,85 @@
+{
+  "name": "vibba-mac",
+  "version": "0.1.0",
+  "description": "Vibba music player for macOS",
+  "main": "dist/main.js",
+  "author": "BigTrouper",
+  "scripts": {
+    "dev": "NODE_ENV=development concurrently \"npm run dev:main\" \"npm run dev:renderer\"",
+    "dev:main": "tsc && electron .",
+    "dev:renderer": "vite",
+    "build": "tsc && vite build",
+    "build:electron": "npm run build && electron-builder --mac",
+    "dist": "npm run build && electron-builder --mac --publish never",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "@vibba/core": "*",
+    "@vibba/db": "*",
+    "@vibba/sync": "*",
+    "chokidar": "^4.0.3",
+    "howler": "^2.2.4"
+  },
+  "devDependencies": {
+    "@types/howler": "^2.2.12",
+    "@types/node": "^22.10.5",
+    "@types/react": "^18.3.26",
+    "@types/react-dom": "^18.3.7",
+    "@vitejs/plugin-react": "^4.3.4",
+    "concurrently": "^9.1.2",
+    "electron": "^33.3.1",
+    "electron-builder": "^25.1.8",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "typescript": "^5.7.2",
+    "vite": "^6.0.11"
+  },
+  "build": {
+    "appId": "com.vibba.mac",
+    "productName": "Vibba",
+    "files": [
+      "dist/**/*",
+      "assets/**/*",
+      "node_modules/**/*",
+      "package.json"
+    ],
+    "directories": {
+      "output": "release"
+    },
+    "mac": {
+      "category": "public.app-category.music",
+      "icon": "assets/icon.icns",
+      "target": [
+        {
+          "target": "dmg",
+          "arch": ["x64", "arm64"]
+        },
+        {
+          "target": "zip",
+          "arch": ["x64", "arm64"]
+        }
+      ],
+      "hardenedRuntime": false,
+      "gatekeeperAssess": false
+    },
+    "dmg": {
+      "contents": [
+        {
+          "x": 130,
+          "y": 220
+        },
+        {
+          "x": 410,
+          "y": 220,
+          "type": "link",
+          "path": "/Applications"
+        }
+      ],
+      "title": "Vibba ${version}",
+      "window": {
+        "width": 540,
+        "height": 380
+      }
+    }
+  }
+}
