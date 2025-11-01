@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, protocol } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, protocol, shell } from 'electron';
 import * as path from 'path';
 import { createDatabase, runMigrations } from '@vibba/db';
 import { MusicLibrary, PlaylistManager, FavoritesManager, HistoryManager } from '@vibba/core';
@@ -185,6 +185,49 @@ ipcMain.handle('scan-library', async () => {
   return result;
 });
 
+ipcMain.handle('import-files', async (_, filePaths: string[]) => {
+  if (!library) {
+    throw new Error('Library not initialized. Please select a music directory first.');
+  }
+
+  const config = await loadOrCreateConfig();
+  if (!config.musicDirectory) {
+    throw new Error('Music directory not set.');
+  }
+
+  let imported = 0;
+  let failed = 0;
+
+  // Copy files to music directory
+  for (const filePath of filePaths) {
+    try {
+      const fileName = path.basename(filePath);
+      const destPath = path.join(config.musicDirectory, fileName);
+
+      // Check if file already exists
+      if (fs.existsSync(destPath)) {
+        console.log(`File already exists: ${fileName}`);
+        failed++;
+        continue;
+      }
+
+      // Copy the file
+      await fs.promises.copyFile(filePath, destPath);
+      imported++;
+    } catch (error) {
+      console.error(`Failed to import ${filePath}:`, error);
+      failed++;
+    }
+  }
+
+  // Scan the imported files
+  if (imported > 0) {
+    await library.fullScan();
+  }
+
+  return { imported, failed };
+});
+
 ipcMain.handle('get-songs', async () => {
   if (!library) return [];
   return await library.getAllSongs();
@@ -208,6 +251,14 @@ ipcMain.handle('create-playlist', async (_, name: string, coverArt?: string | nu
 ipcMain.handle('get-playlist', async (_, playlistId: string) => {
   if (!playlistManager) return null;
   return await playlistManager.getPlaylist(playlistId);
+});
+
+ipcMain.handle('update-playlist', async (_, playlistId: string, updates: { name?: string; coverArt?: string | null }) => {
+  if (!playlistManager) throw new Error('Playlist manager not initialized');
+  const updateData: any = {};
+  if (updates.name !== undefined) updateData.name = updates.name;
+  if (updates.coverArt !== undefined) updateData.coverArt = updates.coverArt || undefined;
+  return await playlistManager.updatePlaylist(playlistId, updateData);
 });
 
 ipcMain.handle('add-to-playlist', async (_, playlistId: string, songId: string) => {
@@ -243,6 +294,10 @@ ipcMain.handle('sync', async () => {
 
 ipcMain.handle('get-config', async () => {
   return await loadOrCreateConfig();
+});
+
+ipcMain.handle('reveal-in-finder', async (_, filePath: string) => {
+  shell.showItemInFolder(filePath);
 });
 
 console.log('Electron main process ready');

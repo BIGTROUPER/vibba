@@ -6,6 +6,7 @@ export default defineConfig({
   base: './',
   build: {
     outDir: 'dist',
+    emptyOutDir: false, // Don't clear dist folder (TypeScript output is there)
   },
   server: {
     port: 5173,

@@ -94,3 +94,11 @@ export const GridIcon: React.FC<IconProps> = ({ size = 20, color = 'currentColor
     <rect x="3" y="14" width="7" height="7"></rect>
   </svg>
 );
+
+export const MoreIcon: React.FC<IconProps> = ({ size = 20, color = 'currentColor' }) => (
+  <svg width={size} height={size} viewBox="0 0 24 24" fill={color} stroke="none">
+    <circle cx="12" cy="5" r="2"></circle>
+    <circle cx="12" cy="12" r="2"></circle>
+    <circle cx="12" cy="19" r="2"></circle>
+  </svg>
+);

@@ -36,10 +36,28 @@ export class PlaylistManager {
   }
 
   /**
-   * Gets all playlists
+   * Gets all playlists with song counts
    */
   async getAllPlaylists() {
-    return await this.db.select().from(playlists).orderBy(desc(playlists.createdAt)).all();
+    const allPlaylists = await this.db.select().from(playlists).orderBy(desc(playlists.createdAt)).all();
+
+    // Add song count to each playlist
+    const playlistsWithCounts = await Promise.all(
+      allPlaylists.map(async (playlist) => {
+        const items = await this.db
+          .select()
+          .from(playlistItems)
+          .where(eq(playlistItems.playlistId, playlist.id))
+          .all();
+
+        return {
+          ...playlist,
+          songCount: items.length,
+        };
+      })
+    );
+
+    return playlistsWithCounts;
   }
 
   /**
