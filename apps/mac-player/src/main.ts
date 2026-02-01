@@ -113,6 +113,11 @@ function createWindow() {
   });
 }
 
+// Register custom protocol privileges
+protocol.registerSchemesAsPrivileged([
+  { scheme: 'local-audio', privileges: { bypassCSP: true, stream: true, supportFetchAPI: true, secure: true } }
+]);
+
 // Register custom protocol for serving local audio files
 app.whenReady().then(async () => {
   // Register the local-audio protocol
@@ -259,6 +264,11 @@ ipcMain.handle('update-playlist', async (_, playlistId: string, updates: { name?
   if (updates.name !== undefined) updateData.name = updates.name;
   if (updates.coverArt !== undefined) updateData.coverArt = updates.coverArt || undefined;
   return await playlistManager.updatePlaylist(playlistId, updateData);
+});
+
+ipcMain.handle('reorder-playlist', async (_, playlistId: string, songIds: string[]) => {
+  if (!playlistManager) throw new Error('Playlist manager not initialized');
+  return await playlistManager.reorderPlaylist(playlistId, songIds);
 });
 
 ipcMain.handle('add-to-playlist', async (_, playlistId: string, songId: string) => {
