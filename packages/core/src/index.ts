@@ -3,3 +3,5 @@ export * from './library';
 export * from './playlist';
 export * from './favorites';
 export * from './history';
+export * from './downloader';
+

@@ -56,7 +56,10 @@ export async function scanMusicDirectory(options: ScannerOptions): Promise<Scann
 /**
  * Recursively finds all music files in a directory
  */
-async function findMusicFiles(directory: string, recursive: boolean): Promise<string[]> {
+/**
+ * Recursively finds all music files in a directory
+ */
+export async function findMusicFiles(directory: string, recursive: boolean): Promise<string[]> {
   const musicFiles: string[] = [];
 
   async function scan(dir: string) {
@@ -83,7 +86,7 @@ async function findMusicFiles(directory: string, recursive: boolean): Promise<st
 /**
  * Extracts metadata from a music file
  */
-async function extractMetadata(filePath: string): Promise<ScannedSong> {
+export async function extractMetadata(filePath: string): Promise<ScannedSong> {
   const parse = await loadMusicMetadata();
   const metadata = await parse(filePath);
   const stats = await fs.promises.stat(filePath);

@@ -82,6 +82,22 @@ export const devices = sqliteTable('devices', {
   syncthingId: text('syncthing_id'),
 });
 
+// Downloads table
+export const downloads = sqliteTable('downloads', {
+  id: text('id').primaryKey(),
+  sourceUrl: text('source_url').notNull(),
+  title: text('title').notNull(),
+  status: text('status').notNull(), // 'queued', 'processing', 'done', 'failed'
+  progress: integer('progress').notNull().default(0), // percentage 0-100
+  filePath: text('file_path'),
+  thumbnailUrl: text('thumbnail_url'),
+  duration: real('duration'),
+  error: text('error'),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+  updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
+
 export type Song = typeof songs.$inferSelect;
 export type InsertSong = typeof songs.$inferInsert;
 export type Playlist = typeof playlists.$inferSelect;
@@ -96,3 +112,6 @@ export type SyncMetadata = typeof syncMetadata.$inferSelect;
 export type InsertSyncMetadata = typeof syncMetadata.$inferInsert;
 export type Device = typeof devices.$inferSelect;
 export type InsertDevice = typeof devices.$inferInsert;
+export type Download = typeof downloads.$inferSelect;
+export type InsertDownload = typeof downloads.$inferInsert;
+

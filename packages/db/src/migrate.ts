@@ -79,6 +79,21 @@ export async function runMigrations(connection: DatabaseConnection) {
       last_seen_at INTEGER NOT NULL,
       syncthing_id TEXT
     );
+
+    CREATE TABLE IF NOT EXISTS downloads (
+      id TEXT PRIMARY KEY,
+      source_url TEXT NOT NULL,
+      title TEXT NOT NULL,
+      status TEXT NOT NULL,
+      progress INTEGER NOT NULL DEFAULT 0,
+      file_path TEXT,
+      thumbnail_url TEXT,
+      duration REAL,
+      error TEXT,
+      created_at INTEGER NOT NULL DEFAULT (unixepoch()),
+      updated_at INTEGER NOT NULL DEFAULT (unixepoch())
+    );
+
   `);
 
   console.log('Database tables created successfully');

@@ -1,7 +1,8 @@
 import { app, BrowserWindow, ipcMain, dialog, protocol, shell } from 'electron';
 import * as path from 'path';
+import { autoUpdater } from 'electron-updater';
 import { createDatabase, runMigrations } from '@vibba/db';
-import { MusicLibrary, PlaylistManager, FavoritesManager, HistoryManager } from '@vibba/core';
+import { MusicLibrary, PlaylistManager, FavoritesManager, HistoryManager, YouTubeDownloader } from '@vibba/core';
 import { SyncthingManager, generateDeviceId } from '@vibba/sync';
 import * as os from 'os';
 import * as fs from 'fs';
@@ -13,6 +14,25 @@ let playlistManager: PlaylistManager | null = null;
 let favoritesManager: FavoritesManager | null = null;
 let historyManager: HistoryManager | null = null;
 let syncManager: SyncthingManager | null = null;
+let downloader: YouTubeDownloader | null = null;
+
+// Configure autoUpdater
+autoUpdater.autoDownload = true; // For this app, let's download in bg and notify when ready
+autoUpdater.logger = console;
+
+// Update events
+autoUpdater.on('update-available', (info) => {
+  mainWindow?.webContents.send('update-available', info);
+});
+
+autoUpdater.on('update-downloaded', (info) => {
+  mainWindow?.webContents.send('update-ready', info);
+});
+
+autoUpdater.on('error', (err) => {
+  console.error('Updater error:', err);
+});
+
 
 const APP_DATA_DIR = path.join(os.homedir(), '.vibba');
 const DB_PATH = path.join(APP_DATA_DIR, 'vibba.db');
@@ -23,7 +43,10 @@ interface AppConfig {
   musicDirectory?: string;
   deviceId: string;
   deviceName: string;
+  downloadFormat: 'mp3' | 'wav';
 }
+
+
 
 async function loadOrCreateConfig(): Promise<AppConfig> {
   try {
@@ -33,7 +56,9 @@ async function loadOrCreateConfig(): Promise<AppConfig> {
     const config: AppConfig = {
       deviceId: generateDeviceId('mac'),
       deviceName: os.hostname() || 'Mac',
+      downloadFormat: 'mp3',
     };
+
 
     await fs.promises.mkdir(APP_DATA_DIR, { recursive: true });
     await fs.promises.writeFile(CONFIG_PATH, JSON.stringify(config, null, 2));
@@ -83,7 +108,27 @@ async function initializeApp() {
     console.log(`Library initialized with directory: ${config.musicDirectory}`);
   }
 
+  // Initialize downloader
+  downloader = new YouTubeDownloader(db.db);
+
+  // Forward downloader events to renderer
+  downloader.on('progress', (data) => {
+    mainWindow?.webContents.send('download-progress', data);
+  });
+
+  downloader.on('completed', (data) => {
+    mainWindow?.webContents.send('download-completed', data);
+    // Trigger library scan to pick up new song if not already indexed
+    // Note: downloader already adds it to the DB, so we just need UI to refresh
+    mainWindow?.webContents.send('library-changed');
+  });
+
+  downloader.on('error', (data) => {
+    mainWindow?.webContents.send('download-error', data);
+  });
+
   console.log('App initialized');
+
 }
 
 function createWindow() {
@@ -108,8 +153,9 @@ function createWindow() {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));
   }
 
-  mainWindow.on('closed', () => {
-    mainWindow = null;
+  // Check for updates after window is created - handle offline gracefully
+  autoUpdater.checkForUpdatesAndNotify().catch(err => {
+    console.log('Initial update check failed (likely offline):', err.message);
   });
 }
 
@@ -186,8 +232,14 @@ ipcMain.handle('scan-library', async () => {
     throw new Error('Library not initialized. Please select a music directory first.');
   }
 
-  const result = await library.fullScan();
-  return result;
+  try {
+    const result = await library.fullScan();
+    return result;
+  } catch (error) {
+    console.error('Full scan failed:', error);
+    // Return a valid result structure even on error to prevent frontend crash
+    return { added: 0, updated: 0, removed: 0, error: (error as Error).message };
+  }
 });
 
 ipcMain.handle('import-files', async (_, filePaths: string[]) => {
@@ -209,10 +261,18 @@ ipcMain.handle('import-files', async (_, filePaths: string[]) => {
       const fileName = path.basename(filePath);
       const destPath = path.join(config.musicDirectory, fileName);
 
-      // Check if file already exists
+      // Check if file is already in the destination
+      if (filePath === destPath) {
+        // Source is same as destination, just ensure it gets scanned
+        imported++;
+        continue;
+      }
+
+      // Check if file already exists at destination
       if (fs.existsSync(destPath)) {
         console.log(`File already exists: ${fileName}`);
-        failed++;
+        // We consider this a success for "import" purposes (it's there), so we'll scan it
+        imported++;
         continue;
       }
 
@@ -225,9 +285,13 @@ ipcMain.handle('import-files', async (_, filePaths: string[]) => {
     }
   }
 
-  // Scan the imported files
+  // Scan if we have files to process (scan will pick up new/changed files)
   if (imported > 0) {
-    await library.fullScan();
+    try {
+      await library.incrementalScan();
+    } catch (scanError) {
+      console.error('Error during post-import scan:', scanError);
+    }
   }
 
   return { imported, failed };
@@ -307,7 +371,46 @@ ipcMain.handle('get-config', async () => {
 });
 
 ipcMain.handle('reveal-in-finder', async (_, filePath: string) => {
+  console.log(`Reveal in Finder requested for: ${filePath}`);
   shell.showItemInFolder(filePath);
 });
+
+
+// YouTube Downloader Handlers
+ipcMain.handle('fetch-playlist', async (_, url: string) => {
+  if (!downloader) throw new Error('Downloader not initialized');
+  return await downloader.fetchPlaylist(url);
+});
+
+ipcMain.handle('start-download', async (_, item: any) => {
+  if (!downloader) throw new Error('Downloader not initialized');
+  const config = await loadOrCreateConfig();
+  const musicDir = config.musicDirectory || path.join(os.homedir(), 'Music', 'Vibba');
+  return await downloader.startDownload(item, musicDir, config.downloadFormat);
+});
+
+
+ipcMain.handle('get-downloads', async () => {
+  if (!downloader) return [];
+  return await downloader.getAllDownloads();
+});
+
+ipcMain.handle('set-download-format', async (_, format: 'mp3' | 'wav') => {
+  const config = await loadOrCreateConfig();
+  config.downloadFormat = format;
+  await fs.promises.writeFile(CONFIG_PATH, JSON.stringify(config, null, 2));
+  return true;
+});
+
+
+
+ipcMain.handle('get-app-version', () => app.getVersion());
+ipcMain.handle('check-for-updates', () => {
+  return autoUpdater.checkForUpdatesAndNotify().catch(err => {
+    console.error('Manual update check failed:', err);
+    throw err;
+  });
+});
+ipcMain.handle('restart-and-update', () => autoUpdater.quitAndInstall());
 
 console.log('Electron main process ready');
