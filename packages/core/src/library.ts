@@ -48,12 +48,16 @@ export class MusicLibrary {
         .get();
 
       if (existing) {
+        // Remove ID from updated data to preserve the existing primary key
+        // and avoid foreign key constraint violations
+        const { id, ...songData } = song;
         await this.db
           .update(songs)
-          .set({ ...song, updatedAt: new Date() })
+          .set({ ...songData, updatedAt: new Date() })
           .where(eq(songs.id, existing.id));
         updated++;
       } else {
+
         await this.db.insert(songs).values(song);
         added++;
       }
@@ -85,54 +89,58 @@ export class MusicLibrary {
   async incrementalScan(): Promise<{ added: number; updated: number; removed: number }> {
     console.log('Performing incremental scan...');
 
+    // 1. Get all current files in directory
+    const { findMusicFiles, extractMetadata } = await import('./scanner');
+    const diskFiles = await findMusicFiles(this.musicDirectory, true);
+    
+    // 2. Get all songs from DB to map and compare
     const allSongs = await this.db.select().from(songs).all();
-    const scannedSongs = await scanMusicDirectory({
-      directory: this.musicDirectory,
-      recursive: true,
-      onProgress: this.onProgress,
-    });
-
+    const dbSongsMap = new Map(allSongs.map((s) => [s.filePath, s]));
+    
     let added = 0;
     let updated = 0;
+    let removed = 0;
 
-    const existingPaths = new Map(allSongs.map((s) => [s.filePath, s]));
+    // 3. Process disk files: Check for New or Modified
+    for (let i = 0; i < diskFiles.length; i++) {
+        const filePath = diskFiles[i];
+        const existing = dbSongsMap.get(filePath);
 
-    for (const scannedSong of scannedSongs) {
-      const existing = existingPaths.get(scannedSong.filePath);
+        this.onProgress?.(i + 1, diskFiles.length, filePath);
 
-      if (!existing) {
-        // New song
-        await this.db.insert(songs).values(scannedSong);
-        added++;
-      } else if (
-        existing.lastScannedAt &&
-        (await hasFileChanged(scannedSong.filePath, existing.lastScannedAt))
-      ) {
-        // Modified song
-        await this.db
-          .update(songs)
-          .set({ ...scannedSong, updatedAt: new Date() })
-          .where(eq(songs.id, existing.id));
-        updated++;
-      }
+        try {
+            if (!existing) {
+                // New file: extract metadata and insert
+                const song = await extractMetadata(filePath);
+                await this.db.insert(songs).values(song);
+                added++;
+            } else if (existing.lastScannedAt && await hasFileChanged(filePath, existing.lastScannedAt)) {
+                // Modified file: extract metadata and update
+                const song = await extractMetadata(filePath);
+                // Remove ID from updated data to preserve the existing primary key
+                const { id, ...songData } = song;
+                await this.db.update(songs)
+                    .set({ ...songData, updatedAt: new Date() })
+                    .where(eq(songs.id, existing.id));
+                updated++;
+            }
+
+        } catch (err) {
+            console.error(`Error processing file ${filePath}:`, err);
+            // Skip this file but continue scan
+        }
     }
 
-    // Check for removed files
-    let removed = 0;
-    const scannedPaths = new Set(scannedSongs.map((s) => s.filePath));
-
+    // 4. Check for removed files (in DB but not on disk)
+    const diskFilesSet = new Set(diskFiles);
     for (const song of allSongs) {
-      if (!scannedPaths.has(song.filePath)) {
-        const exists = await fileExists(song.filePath);
-        if (!exists) {
-          await this.db.delete(songs).where(eq(songs.id, song.id));
-          removed++;
+        if (!diskFilesSet.has(song.filePath)) {
+            await this.db.delete(songs).where(eq(songs.id, song.id));
+            removed++;
         }
-      }
     }
 
     console.log(`Incremental scan complete: ${added} added, ${updated} updated, ${removed} removed`);
-
     return { added, updated, removed };
   }
 
@@ -172,6 +180,26 @@ export class MusicLibrary {
   async getSongsByAlbum(album: string) {
     const allSongs = await this.getAllSongs();
     return allSongs.filter((song) => song.album === album);
+  }
+
+  /**
+   * Updates editable beat/song metadata (BPM, key, beat flag)
+   */
+  async updateSongMeta(
+    songId: string,
+    updates: { bpm?: number | null; musicalKey?: string | null; isBeat?: boolean }
+  ) {
+    await this.db
+      .update(songs)
+      .set({
+        ...(updates.bpm !== undefined ? { bpm: updates.bpm } : {}),
+        ...(updates.musicalKey !== undefined ? { musicalKey: updates.musicalKey } : {}),
+        ...(updates.isBeat !== undefined ? { isBeat: updates.isBeat } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(songs.id, songId));
+
+    return await this.db.select().from(songs).where(eq(songs.id, songId)).get();
   }
 
   /**

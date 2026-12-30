@@ -1,6 +1,6 @@
 {
   "name": "vibba-mac",
-  "version": "0.1.0",
+  "version": "0.1.2",
   "description": "Vibba music player for macOS",
   "main": "dist/main.js",
   "author": "BigTrouper",
@@ -10,15 +10,25 @@
     "dev:renderer": "vite",
     "build": "tsc && vite build",
     "build:electron": "npm run build && electron-builder --mac",
-    "dist": "npm run build && electron-builder --mac --publish never",
+    "dist": "bash scripts/build-dist.sh",
     "preview": "vite preview"
   },
   "dependencies": {
-    "@vibba/core": "*",
-    "@vibba/db": "*",
-    "@vibba/sync": "*",
+    "@dnd-kit/core": "^6.3.1",
+    "@dnd-kit/sortable": "^10.0.0",
+    "@vibba/core": "workspace:*",
+    "@vibba/db": "workspace:*",
+    "@vibba/sync": "workspace:*",
     "chokidar": "^4.0.3",
-    "howler": "^2.2.4"
+    "electron-updater": "^6.8.3",
+    "howler": "^2.2.4",
+    "yt-dlp-exec": "^1.0.1",
+    "ffmpeg-static": "^5.3.0",
+    "fluent-ffmpeg": "^2.1.3",
+    "music-metadata": "^10.5.1",
+    "nanoid": "^5.0.9",
+    "better-sqlite3": "^11.8.1",
+    "drizzle-orm": "^0.36.4"
   },
   "devDependencies": {
     "@types/howler": "^2.2.12",
@@ -27,7 +37,7 @@
     "@types/react-dom": "^18.3.7",
     "@vitejs/plugin-react": "^4.3.4",
     "concurrently": "^9.1.2",
-    "electron": "33.3.1",
+    "electron": "^33.3.1",
     "electron-builder": "^25.1.8",
     "react": "^18.3.1",
     "react-dom": "^18.3.1",
@@ -40,12 +50,27 @@
     "files": [
       "dist/**/*",
       "assets/**/*",
+      "bin/**/*",
       "node_modules/**/*",
-      "package.json"
+      "package.json",
+      "!**/node_modules/*/{.turbo,test,examples}/**",
+      "!**/node_modules/.pnpm/*/{.turbo,test,examples}/**"
     ],
     "directories": {
       "output": "release"
     },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "BIGTROUPER",
+        "repo": "vibba"
+      }
+    ],
+    "asarUnpack": [
+      "**/node_modules/@vibba/core/bin/yt-dlp",
+      "**/node_modules/yt-dlp-exec/**",
+      "**/node_modules/ffmpeg-static/**"
+    ],
     "mac": {
       "category": "public.app-category.music",
       "icon": "assets/icon.icns",

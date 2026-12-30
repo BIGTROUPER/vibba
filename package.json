@@ -2,7 +2,9 @@
   "name": "vibba",
   "version": "0.1.0",
   "private": true,
+  "packageManager": "pnpm@10.13.1",
   "description": "Cross-platform local music player with P2P sync",
+
   "workspaces": [
     "apps/*",
     "packages/*"
@@ -22,5 +24,15 @@
   "engines": {
     "node": ">=18.0.0",
     "npm": ">=9.0.0"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "electron",
+      "ffmpeg-static",
+      "better-sqlite3",
+      "yt-dlp-exec"
+    ]
+
   }
 }
+

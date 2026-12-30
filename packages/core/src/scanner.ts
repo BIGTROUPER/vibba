@@ -56,8 +56,13 @@ export async function scanMusicDirectory(options: ScannerOptions): Promise<Scann
 /**
  * Recursively finds all music files in a directory
  */
-async function findMusicFiles(directory: string, recursive: boolean): Promise<string[]> {
+/**
+ * Recursively finds all music files in a directory
+ */
+export async function findMusicFiles(directory: string, recursive: boolean): Promise<string[]> {
   const musicFiles: string[] = [];
+
+  const IGNORED_DIRS = new Set(['Release Packs', 'Stems', 'node_modules', '.git']);
 
   async function scan(dir: string) {
     const entries = await fs.promises.readdir(dir, { withFileTypes: true });
@@ -66,6 +71,7 @@ async function findMusicFiles(directory: string, recursive: boolean): Promise<st
       const fullPath = path.join(dir, entry.name);
 
       if (entry.isDirectory() && recursive) {
+        if (entry.name.startsWith('.') || IGNORED_DIRS.has(entry.name)) continue;
         await scan(fullPath);
       } else if (entry.isFile()) {
         const ext = path.extname(entry.name).toLowerCase();
@@ -83,7 +89,7 @@ async function findMusicFiles(directory: string, recursive: boolean): Promise<st
 /**
  * Extracts metadata from a music file
  */
-async function extractMetadata(filePath: string): Promise<ScannedSong> {
+export async function extractMetadata(filePath: string): Promise<ScannedSong> {
   const parse = await loadMusicMetadata();
   const metadata = await parse(filePath);
   const stats = await fs.promises.stat(filePath);
