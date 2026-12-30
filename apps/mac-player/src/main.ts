@@ -180,6 +180,9 @@ async function initializeApp() {
 }
 
 function createWindow() {
+  if (!app.isPackaged && process.platform === 'darwin' && app.dock) {
+    app.dock.setIcon(path.join(__dirname, '../assets/icon.png'));
+  }
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
