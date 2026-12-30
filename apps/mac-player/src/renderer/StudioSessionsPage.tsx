@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from 'react';
+import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { PlayIcon, PauseIcon, PlusIcon, MusicNoteIcon, GridIcon, ListIcon, MoreIcon } from './Icons';
 import { MediaImage } from './MediaImage';
 
@@ -43,6 +43,20 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
   const [editDraft, setEditDraft] = useState('');
   const [menuSessionId, setMenuSessionId] = useState<string | null>(null);
   const [headerMenuOpen, setHeaderMenuOpen] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [lastClickedId, setLastClickedId] = useState<string | null>(null);
+  const [marqueeBox, setMarqueeBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const pageRef = useRef<HTMLDivElement | null>(null);
+  const marqueeRef = useRef<{
+    startX: number;
+    startY: number;
+    currX: number;
+    currY: number;
+    additive: boolean;
+    baseIds: string[];
+    moved: boolean;
+  } | null>(null);
+  const suppressNextClickRef = useRef(false);
 
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -52,6 +66,122 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
       return hay.includes(q);
     });
   }, [sessions, search]);
+
+  const selectedSet = useMemo(() => new Set(selectedIds), [selectedIds]);
+
+  const handleSessionCardClick = (e: React.MouseEvent, sessionId: string) => {
+    if (suppressNextClickRef.current) {
+      suppressNextClickRef.current = false;
+      return;
+    }
+    if (editingId === sessionId) return;
+
+    if (e.metaKey || e.ctrlKey) {
+      e.stopPropagation();
+      setSelectedIds((prev) =>
+        prev.includes(sessionId) ? prev.filter((id) => id !== sessionId) : [...prev, sessionId]
+      );
+      setLastClickedId(sessionId);
+      return;
+    }
+
+    if (e.shiftKey) {
+      e.stopPropagation();
+      const anchor = lastClickedId || selectedIds[0];
+      const aIdx = filtered.findIndex((s) => s.id === anchor);
+      const bIdx = filtered.findIndex((s) => s.id === sessionId);
+      if (aIdx >= 0 && bIdx >= 0) {
+        const [lo, hi] = [Math.min(aIdx, bIdx), Math.max(aIdx, bIdx)];
+        const range = filtered.slice(lo, hi + 1).map((s) => s.id);
+        setSelectedIds((prev) => Array.from(new Set([...prev, ...range])));
+      } else {
+        setSelectedIds((prev) => (prev.includes(sessionId) ? prev : [...prev, sessionId]));
+      }
+      setLastClickedId(sessionId);
+      return;
+    }
+
+    setSelectedIds([]);
+    onOpenSession(sessionId);
+  };
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      const m = marqueeRef.current;
+      const container = pageRef.current;
+      if (!m || !container) return;
+      const rect = container.getBoundingClientRect();
+      const currX = e.clientX - rect.left + container.scrollLeft;
+      const currY = e.clientY - rect.top + container.scrollTop;
+      if (!m.moved && Math.hypot(currX - m.startX, currY - m.startY) > 6) {
+        m.moved = true;
+        document.body.classList.add('is-dragging');
+        window.getSelection()?.removeAllRanges();
+      }
+      if (!m.moved) return;
+      m.currX = currX;
+      m.currY = currY;
+      const left = Math.min(m.startX, currX);
+      const top = Math.min(m.startY, currY);
+      const width = Math.abs(currX - m.startX);
+      const height = Math.abs(currY - m.startY);
+      setMarqueeBox({ left, top, width, height });
+
+      const vLeft = Math.min(m.startX, currX) - container.scrollLeft + rect.left;
+      const vRight = vLeft + width;
+      const vTop = Math.min(m.startY, currY) - container.scrollTop + rect.top;
+      const vBottom = vTop + height;
+
+      const hitIds: string[] = [];
+      container.querySelectorAll<HTMLElement>('[data-session-id]').forEach((el) => {
+        const sid = el.dataset.sessionId;
+        if (!sid) return;
+        const r = el.getBoundingClientRect();
+        if (r.left < vRight && r.right > vLeft && r.top < vBottom && r.bottom > vTop) {
+          hitIds.push(sid);
+        }
+      });
+      setSelectedIds(m.additive ? Array.from(new Set([...m.baseIds, ...hitIds])) : hitIds);
+    };
+
+    const onUp = () => {
+      const m = marqueeRef.current;
+      if (!m) return;
+      marqueeRef.current = null;
+      document.body.classList.remove('is-dragging');
+      setMarqueeBox(null);
+      if (m.moved) {
+        suppressNextClickRef.current = true;
+        window.setTimeout(() => {
+          suppressNextClickRef.current = false;
+        }, 60);
+      } else if (!m.additive) {
+        setSelectedIds([]);
+      }
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement;
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA') return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+        e.preventDefault();
+        setSelectedIds(filtered.map((s) => s.id));
+      } else if (e.key === 'Escape' && selectedIds.length > 0) {
+        setSelectedIds([]);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [filtered, selectedIds.length]);
 
   const commitRename = async (sessionId: string, origTitle: string) => {
     const clean = editDraft.trim();
@@ -141,7 +271,26 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
   };
 
   return (
+    <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden', background: '#0a0a0a' }}>
     <div
+      ref={pageRef}
+      onMouseDown={(e) => {
+        if (e.button !== 0) return;
+        const target = e.target as HTMLElement;
+        if (target.closest('button, input, textarea, select')) return;
+        const rect = e.currentTarget.getBoundingClientRect();
+        const x = e.clientX - rect.left + e.currentTarget.scrollLeft;
+        const y = e.clientY - rect.top + e.currentTarget.scrollTop;
+        marqueeRef.current = {
+          startX: x,
+          startY: y,
+          currX: x,
+          currY: y,
+          additive: e.metaKey || e.ctrlKey || e.shiftKey,
+          baseIds: selectedIds,
+          moved: false,
+        };
+      }}
       onClick={() => {
         setMenuSessionId(null);
         setHeaderMenuOpen(false);
@@ -155,8 +304,25 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
         flexDirection: 'column',
         padding: '24px 32px',
         overflowY: 'auto',
+        position: 'relative',
       }}
     >
+      {marqueeBox && (
+        <div
+          style={{
+            position: 'absolute',
+            left: `${marqueeBox.left}px`,
+            top: `${marqueeBox.top}px`,
+            width: `${marqueeBox.width}px`,
+            height: `${marqueeBox.height}px`,
+            border: '1.5px solid #24CF5F',
+            background: 'rgba(36, 207, 95, 0.14)',
+            borderRadius: '4px',
+            pointerEvents: 'none',
+            zIndex: 400,
+          }}
+        />
+      )}
       {/* Header */}
       <div style={{
         display: 'flex',
@@ -333,13 +499,15 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             const isEditing = editingId === session.id;
             const isPreviewing = previewSessionId === session.id;
             const isLoadingPreview = previewLoadingId === session.id;
+            const isSelected = selectedSet.has(session.id);
             return (
               <div
                 key={session.id}
-                onClick={() => !isEditing && onOpenSession(session.id)}
+                data-session-id={session.id}
+                onClick={(e) => handleSessionCardClick(e, session.id)}
                 style={{
-                  background: '#141417',
-                  border: isPreviewing ? '1px solid #24CF5F' : '1px solid #202028',
+                  background: isSelected ? 'rgba(36, 207, 95, 0.1)' : '#141417',
+                  border: isSelected || isPreviewing ? '1.5px solid #24CF5F' : '1px solid #202028',
                   borderRadius: '10px',
                   padding: '14px',
                   cursor: isEditing ? 'default' : 'pointer',
@@ -349,8 +517,12 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                   position: 'relative',
                   transition: 'background 0.15s, border-color 0.15s',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#1b1b20')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = '#141417')}
+                onMouseEnter={(e) => {
+                  if (!isSelected) e.currentTarget.style.background = '#1b1b20';
+                }}
+                onMouseLeave={(e) => {
+                  if (!isSelected) e.currentTarget.style.background = '#141417';
+                }}
               >
                 {/* 1:1 Cover Art + Preview Play Button */}
                 <div style={{
@@ -487,10 +659,12 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
           {filtered.map((session) => {
             const isEditing = editingId === session.id;
             const isPreviewing = previewSessionId === session.id;
+            const isSelected = selectedSet.has(session.id);
             return (
               <div
                 key={session.id}
-                onClick={() => !isEditing && onOpenSession(session.id)}
+                data-session-id={session.id}
+                onClick={(e) => handleSessionCardClick(e, session.id)}
                 style={{
                   display: 'grid',
                   gridTemplateColumns: '48px minmax(220px, 2fr) 90px 90px 110px 120px 120px 84px',
@@ -498,12 +672,16 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                   alignItems: 'center',
                   padding: '10px 14px',
                   borderRadius: '8px',
-                  background: '#111114',
-                  border: isPreviewing ? '1px solid #24CF5F' : '1px solid #1d1d24',
+                  background: isSelected ? 'rgba(36, 207, 95, 0.1)' : '#111114',
+                  border: isSelected || isPreviewing ? '1px solid #24CF5F' : '1px solid #1d1d24',
                   cursor: isEditing ? 'default' : 'pointer',
                 }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#18181d')}
-                onMouseLeave={(e) => (e.currentTarget.style.background = '#111114')}
+                onMouseEnter={(e) => {
+                  if (!isSelected) e.currentTarget.style.background = '#18181d';
+                }}
+                onMouseLeave={(e) => {
+                  if (!isSelected) e.currentTarget.style.background = '#111114';
+                }}
               >
                 <div style={{ width: '40px', height: '40px', borderRadius: '6px', overflow: 'hidden', background: '#1c1c22' }}>
                   <MediaImage key={session.coverArt || session.id} src={session.coverArt || undefined} alt={session.title} iconSize={16} />
@@ -594,6 +772,85 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
           })}
         </div>
       )}
+
+      {selectedIds.length > 0 && (
+        <div
+          className="vibba-bottom-action-dock"
+          onClick={(e) => e.stopPropagation()}
+          onMouseDown={(e) => e.stopPropagation()}
+          style={{
+            position: 'absolute',
+            bottom: '16px',
+            left: '50%',
+            background: '#000000',
+            border: '1px solid #2e2e36',
+            borderRadius: '999px',
+            padding: '8px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            boxShadow: '0 12px 32px rgba(0,0,0,0.85)',
+            zIndex: 500,
+          }}
+        >
+          <span style={{ fontSize: '12px', fontWeight: '700', color: '#24CF5F', padding: '0 4px' }}>
+            {selectedIds.length} session{selectedIds.length === 1 ? '' : 's'} selected
+          </span>
+          {selectedIds.length === 1 && (
+            <button
+              onClick={() => onOpenSession(selectedIds[0])}
+              style={{
+                padding: '5px 12px',
+                background: '#24CF5F',
+                border: '1px solid #24CF5F',
+                borderRadius: '999px',
+                color: '#000',
+                fontSize: '11.5px',
+                fontWeight: '700',
+                cursor: 'pointer',
+              }}
+            >
+              Open
+            </button>
+          )}
+          <button
+            onClick={async () => {
+              const toDelete = [...selectedIds];
+              setSelectedIds([]);
+              for (const id of toDelete) {
+                await onDeleteSession(id);
+              }
+            }}
+            style={{
+              padding: '5px 11px',
+              background: '#0a0a0a',
+              border: '1px solid #7f1d1d',
+              borderRadius: '999px',
+              color: '#f87171',
+              fontSize: '11.5px',
+              fontWeight: '600',
+              cursor: 'pointer',
+            }}
+          >
+            Delete ({selectedIds.length})
+          </button>
+          <button
+            onClick={() => setSelectedIds([])}
+            style={{
+              padding: '5px 10px',
+              background: '#0a0a0a',
+              border: '1px solid #2e2e36',
+              borderRadius: '999px',
+              color: '#a1a1aa',
+              fontSize: '11.5px',
+              cursor: 'pointer',
+            }}
+          >
+            Clear
+          </button>
+        </div>
+      )}
+    </div>
     </div>
   );
 };

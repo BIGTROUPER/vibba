@@ -48,10 +48,11 @@ interface SongRowProps {
   index: number;
   currentSong: Song | null;
   isPlaying: boolean;
+  isSelected?: boolean;
   favorites: Song[];
   songMenuOpen: string | null;
   windowWidth: number;
-  playSong: (song: Song, index: number) => void;
+  onRowClick: (song: Song, index: number, e: React.MouseEvent) => void;
   formatDuration: (seconds?: number) => string;
   handleToggleFavoriteClick: (songId: string, event?: React.MouseEvent) => void;
   setSongMenuOpen: (id: string | null) => void;
@@ -70,10 +71,11 @@ const SongRow: React.FC<SongRowProps> = ({
   index,
   currentSong,
   isPlaying,
+  isSelected = false,
   favorites,
   songMenuOpen,
   windowWidth,
-  playSong,
+  onRowClick,
   formatDuration,
   handleToggleFavoriteClick,
   setSongMenuOpen,
@@ -88,26 +90,28 @@ const SongRow: React.FC<SongRowProps> = ({
 
   return (
     <div
-      onClick={() => playSong(song, index)}
+      data-song-id={song.id}
+      onClick={(e) => onRowClick(song, index, e)}
       style={{
         padding: '12px 16px',
-        background: isNowPlaying ? '#1a1a1a' : 'transparent',
+        background: isSelected ? 'rgba(36, 207, 95, 0.14)' : isNowPlaying ? '#1a1a1a' : 'transparent',
+        border: isSelected ? '1px solid rgba(36, 207, 95, 0.55)' : '1px solid transparent',
         borderRadius: '6px',
         cursor: 'pointer',
         display: 'flex',
         justifyContent: 'space-between',
         alignItems: 'center',
-        transition: 'all 0.2s',
+        transition: 'background 0.15s, border-color 0.15s',
         gap: '12px',
       }}
       className="song-row-item"
       onMouseEnter={(e) => {
-        if (!isNowPlaying) {
+        if (!isNowPlaying && !isSelected) {
           e.currentTarget.style.background = '#151515';
         }
       }}
       onMouseLeave={(e) => {
-        if (!isNowPlaying) {
+        if (!isNowPlaying && !isSelected) {
           e.currentTarget.style.background = 'transparent';
         }
       }}
@@ -392,6 +396,7 @@ const SortableSongItem: React.FC<SortableSongItemProps> = (props) => {
 
   const dragHandle = (
     <div 
+      data-dnd-handle="1"
       {...attributes}
       {...listeners}
       style={{
@@ -445,7 +450,23 @@ const App: React.FC = () => {
 
   const [favorites, setFavorites] = useState<Song[]>([]);
   const [studioInitialBeat, setStudioInitialBeat] = useState<Song | null>(null);
+  const [studioInitialStems, setStudioInitialStems] = useState<Song[] | null>(null);
   const [studioOpenLyrics, setStudioOpenLyrics] = useState<boolean>(true);
+  const [selectedSongIds, setSelectedSongIds] = useState<string[]>([]);
+  const [lastClickedSongId, setLastClickedSongId] = useState<string | null>(null);
+  const [batchPlaylistMenuOpen, setBatchPlaylistMenuOpen] = useState(false);
+  const [modalSelectedIds, setModalSelectedIds] = useState<string[]>([]);
+  const [modalLastClickedId, setModalLastClickedId] = useState<string | null>(null);
+  const [songMarqueeBox, setSongMarqueeBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
+  const mainScrollRef = useRef<HTMLDivElement | null>(null);
+  const songMarqueeRef = useRef<{
+    startX: number;
+    startY: number;
+    additive: boolean;
+    baseIds: string[];
+    moved: boolean;
+  } | null>(null);
+  const suppressSongClickRef = useRef(false);
   const [showCreatePlaylistDialog, setShowCreatePlaylistDialog] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
   const [newPlaylistKind, setNewPlaylistKind] = useState<'general' | 'beats'>('general');
@@ -595,6 +616,7 @@ const App: React.FC = () => {
     if (howl) howl.pause();
     setStudioSongId(song?.id || null);
     setStudioInitialBeat(song || null);
+    setStudioInitialStems(null);
     setStudioOpenLyrics(true);
     setCurrentView('studio');
   };
@@ -607,9 +629,154 @@ const App: React.FC = () => {
     }
     setStudioSongId(song?.id || null);
     setStudioInitialBeat(song || null);
+    setStudioInitialStems(null);
     setStudioOpenLyrics(true);
     setCurrentView('studio');
   };
+
+  const openMultipleInStudio = (pickedSongs: Song[]) => {
+    if (pickedSongs.length === 0) return;
+    if (howl) howl.pause();
+    setStudioSongId(pickedSongs[0].id);
+    setStudioInitialBeat(pickedSongs[0]);
+    setStudioInitialStems(pickedSongs);
+    setStudioOpenLyrics(false);
+    setSelectedSongIds([]);
+    setCurrentView('studio');
+  };
+
+  const getVisibleLibrarySongs = (): Song[] => {
+    if (currentView === 'favorites') return favorites;
+    if (currentView === 'playlists' && selectedPlaylist) return playlistSongs;
+    if (currentView === 'songs') return filteredSongs;
+    return [];
+  };
+
+  const handleSongRowClick = (song: Song, index: number, e: React.MouseEvent) => {
+    if (suppressSongClickRef.current) {
+      suppressSongClickRef.current = false;
+      return;
+    }
+    const visibleList = getVisibleLibrarySongs();
+    if (e.metaKey || e.ctrlKey) {
+      e.stopPropagation();
+      setSelectedSongIds((prev) =>
+        prev.includes(song.id) ? prev.filter((id) => id !== song.id) : [...prev, song.id]
+      );
+      setLastClickedSongId(song.id);
+      return;
+    }
+    if (e.shiftKey) {
+      e.stopPropagation();
+      const anchor = lastClickedSongId || currentSong?.id || selectedSongIds[0];
+      const aIdx = visibleList.findIndex((s) => s.id === anchor);
+      const bIdx = visibleList.findIndex((s) => s.id === song.id);
+      if (aIdx >= 0 && bIdx >= 0) {
+        const [lo, hi] = [Math.min(aIdx, bIdx), Math.max(aIdx, bIdx)];
+        const rangeIds = visibleList.slice(lo, hi + 1).map((s) => s.id);
+        setSelectedSongIds((prev) => Array.from(new Set([...prev, ...rangeIds])));
+      } else {
+        setSelectedSongIds((prev) => (prev.includes(song.id) ? prev : [...prev, song.id]));
+      }
+      setLastClickedSongId(song.id);
+      return;
+    }
+    setSelectedSongIds([]);
+    setLastClickedSongId(song.id);
+    playSong(song, index);
+  };
+
+  useEffect(() => {
+    const onMove = (e: MouseEvent) => {
+      const m = songMarqueeRef.current;
+      const container = mainScrollRef.current;
+      if (!m || !container) return;
+      const rect = container.getBoundingClientRect();
+      const currX = e.clientX - rect.left + container.scrollLeft;
+      const currY = e.clientY - rect.top + container.scrollTop;
+      if (!m.moved && Math.hypot(currX - m.startX, currY - m.startY) > 6) {
+        m.moved = true;
+        document.body.classList.add('is-dragging');
+        window.getSelection()?.removeAllRanges();
+      }
+      if (!m.moved) return;
+
+      const left = Math.min(m.startX, currX);
+      const top = Math.min(m.startY, currY);
+      const width = Math.abs(currX - m.startX);
+      const height = Math.abs(currY - m.startY);
+      setSongMarqueeBox({ left, top, width, height });
+
+      const vLeft = left - container.scrollLeft + rect.left;
+      const vRight = vLeft + width;
+      const vTop = top - container.scrollTop + rect.top;
+      const vBottom = vTop + height;
+
+      const hitIds: string[] = [];
+      container.querySelectorAll<HTMLElement>('[data-song-id]').forEach((el) => {
+        const sid = el.dataset.songId;
+        if (!sid) return;
+        const r = el.getBoundingClientRect();
+        if (r.left < vRight && r.right > vLeft && r.top < vBottom && r.bottom > vTop) {
+          hitIds.push(sid);
+        }
+      });
+      setSelectedSongIds(m.additive ? Array.from(new Set([...m.baseIds, ...hitIds])) : hitIds);
+    };
+
+    const onUp = () => {
+      const m = songMarqueeRef.current;
+      if (!m) return;
+      songMarqueeRef.current = null;
+      document.body.classList.remove('is-dragging');
+      setSongMarqueeBox(null);
+      if (m.moved) {
+        suppressSongClickRef.current = true;
+        window.setTimeout(() => {
+          suppressSongClickRef.current = false;
+        }, 60);
+      }
+    };
+
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, []);
+
+  useEffect(() => {
+    setSelectedSongIds([]);
+    setBatchPlaylistMenuOpen(false);
+  }, [currentView, selectedPlaylist?.id]);
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (currentView === 'studio' || currentView === 'downloads') return;
+      const t = e.target as HTMLElement;
+      if (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT') return;
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+        const list =
+          currentView === 'favorites'
+            ? favorites
+            : currentView === 'playlists' && selectedPlaylist
+            ? playlistSongs
+            : currentView === 'songs'
+            ? filteredSongs
+            : [];
+        if (list.length > 0) {
+          e.preventDefault();
+          setSelectedSongIds(list.map((s) => s.id));
+        }
+      } else if (e.key === 'Escape' && selectedSongIds.length > 0) {
+        setSelectedSongIds([]);
+        setBatchPlaylistMenuOpen(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [currentView, favorites, filteredSongs, playlistSongs, selectedPlaylist, selectedSongIds.length]);
 
   const handleExportBeatPlaylist = async () => {
     if (!selectedPlaylist) return;
@@ -1401,8 +1568,29 @@ const App: React.FC = () => {
 
       {/* Main Content Area with Sidebar */}
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
+        {/* Center Content Wrapper (anchors bottom action dock flush to bottom edge with zero margin) */}
+        <div style={{ flex: 1, minWidth: 0, position: 'relative', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
         {/* Song List */}
         <div
+          ref={mainScrollRef}
+          onMouseDown={(e) => {
+            if (e.button !== 0) return;
+            if (currentView !== 'songs' && currentView !== 'favorites' && !(currentView === 'playlists' && selectedPlaylist)) {
+              return;
+            }
+            const target = e.target as HTMLElement;
+            if (target.closest('button, input, textarea, select, [data-dnd-handle]')) return;
+            const rect = e.currentTarget.getBoundingClientRect();
+            const x = e.clientX - rect.left + e.currentTarget.scrollLeft;
+            const y = e.clientY - rect.top + e.currentTarget.scrollTop;
+            songMarqueeRef.current = {
+              startX: x,
+              startY: y,
+              additive: e.metaKey || e.ctrlKey || e.shiftKey,
+              baseIds: selectedSongIds,
+              moved: false,
+            };
+          }}
           onDragOver={currentView === 'studio' ? undefined : handleDragOver}
           onDragLeave={currentView === 'studio' ? undefined : handleDragLeave}
           onDrop={currentView === 'studio' ? undefined : handleDrop}
@@ -1415,6 +1603,22 @@ const App: React.FC = () => {
             flexDirection: 'column',
           }}
         >
+          {songMarqueeBox && currentView !== 'studio' && (
+            <div
+              style={{
+                position: 'absolute',
+                left: `${songMarqueeBox.left}px`,
+                top: `${songMarqueeBox.top}px`,
+                width: `${songMarqueeBox.width}px`,
+                height: `${songMarqueeBox.height}px`,
+                border: '1.5px solid #24CF5F',
+                background: 'rgba(36, 207, 95, 0.14)',
+                borderRadius: '4px',
+                pointerEvents: 'none',
+                zIndex: 900,
+              }}
+            />
+          )}
           {/* Drag overlay */}
           {isDraggingOver && currentView !== 'studio' && (
             <div style={{
@@ -1455,6 +1659,7 @@ const App: React.FC = () => {
                   playlists={playlists}
                   favorites={favorites}
                   initialBeatSong={studioInitialBeat}
+                  initialStems={studioInitialStems}
                   initialLyricsOpen={studioOpenLyrics}
                   initialLyricSongId={studioSongId}
                   onLibraryChanged={loadSongs}
@@ -1493,6 +1698,8 @@ const App: React.FC = () => {
                           <button
                             onClick={() => {
                               setAddSongsSearch('');
+                              setModalSelectedIds([]);
+                              setModalLastClickedId(null);
                               setShowAddSongsModal(true);
                             }}
                             style={{
@@ -1658,10 +1865,11 @@ const App: React.FC = () => {
                                 index={i}
                                 currentSong={currentSong}
                                 isPlaying={isPlaying}
+                                isSelected={selectedSongIds.includes(s.id)}
                                 favorites={favorites}
                                 songMenuOpen={songMenuOpen}
                                 windowWidth={windowWidth}
-                                playSong={playSong}
+                                onRowClick={handleSongRowClick}
                                 formatDuration={formatDuration}
                                 handleToggleFavoriteClick={handleToggleFavoriteClick}
                                 setSongMenuOpen={setSongMenuOpen}
@@ -1901,10 +2109,11 @@ const App: React.FC = () => {
                     index={index}
                     currentSong={currentSong}
                     isPlaying={isPlaying}
+                    isSelected={selectedSongIds.includes(song.id)}
                     favorites={favorites}
                     songMenuOpen={songMenuOpen}
                     windowWidth={windowWidth}
-                    playSong={playSong}
+                    onRowClick={handleSongRowClick}
                     formatDuration={formatDuration}
                     handleToggleFavoriteClick={handleToggleFavoriteClick}
                     setSongMenuOpen={setSongMenuOpen}
@@ -1917,6 +2126,197 @@ const App: React.FC = () => {
               </div>
             );
 
+          })()}
+        </div>
+
+          {selectedSongIds.length > 0 && currentView !== 'studio' && currentView !== 'downloads' && (() => {
+            const visible = getVisibleLibrarySongs();
+            const picked = visible.filter((s) => selectedSongIds.includes(s.id));
+            if (picked.length === 0) return null;
+            return (
+              <div
+                className="vibba-bottom-action-dock"
+                onClick={(e) => e.stopPropagation()}
+                onMouseDown={(e) => e.stopPropagation()}
+                style={{
+                  position: 'absolute',
+                  bottom: '16px',
+                  left: '50%',
+                  width: 'fit-content',
+                  maxWidth: '94%',
+                  background: '#000000',
+                  border: '1px solid #2e2e36',
+                  borderRadius: '999px',
+                  padding: '8px 14px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  flexWrap: 'wrap',
+                  boxShadow: '0 12px 32px rgba(0,0,0,0.85)',
+                  zIndex: 950,
+                }}
+              >
+                <span style={{ fontSize: '12px', fontWeight: '700', color: '#24CF5F', padding: '0 4px' }}>
+                  {picked.length} selected
+                </span>
+
+                <button
+                  onClick={() => openMultipleInStudio(picked)}
+                  style={{
+                    padding: '5px 12px',
+                    background: '#24CF5F',
+                    border: '1px solid #24CF5F',
+                    borderRadius: '999px',
+                    color: '#000',
+                    fontSize: '11.5px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Open in Studio ({picked.length})
+                </button>
+
+                <div style={{ position: 'relative' }}>
+                  <button
+                    onClick={() => setBatchPlaylistMenuOpen((v) => !v)}
+                    style={{
+                      padding: '5px 12px',
+                      background: '#0a0a0a',
+                      border: '1px solid #2e2e36',
+                      borderRadius: '999px',
+                      color: '#fff',
+                      fontSize: '11.5px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    + Add to Playlist
+                  </button>
+                  {batchPlaylistMenuOpen && (
+                    <div
+                      style={{
+                        position: 'absolute',
+                        bottom: 'calc(100% + 8px)',
+                        left: 0,
+                        background: '#0a0a0a',
+                        border: '1px solid #2e2e36',
+                        borderRadius: '8px',
+                        padding: '5px',
+                        minWidth: '190px',
+                        maxHeight: '240px',
+                        overflowY: 'auto',
+                        boxShadow: '0 10px 28px rgba(0,0,0,0.85)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '2px',
+                      }}
+                    >
+                      {playlists.length === 0 ? (
+                        <div style={{ padding: '8px 10px', fontSize: '11px', color: '#71717a' }}>No playlists yet</div>
+                      ) : (
+                        playlists.map((pl) => (
+                          <button
+                            key={pl.id}
+                            onClick={async () => {
+                              for (const s of picked) {
+                                await window.vibba.addToPlaylist(pl.id, s.id);
+                              }
+                              await loadPlaylists();
+                              if (selectedPlaylist?.id === pl.id) {
+                                await loadPlaylistSongs(pl.id);
+                              }
+                              setBatchPlaylistMenuOpen(false);
+                              setSelectedSongIds([]);
+                            }}
+                            style={{
+                              width: '100%',
+                              textAlign: 'left',
+                              padding: '7px 10px',
+                              background: 'transparent',
+                              border: 'none',
+                              borderRadius: '5px',
+                              color: '#fff',
+                              fontSize: '12px',
+                              cursor: 'pointer',
+                            }}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = '#1b1b22')}
+                            onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                          >
+                            {pl.name}
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  )}
+                </div>
+
+                <button
+                  onClick={async () => {
+                    for (const s of picked) {
+                      if (!favorites.some((f) => f.id === s.id)) {
+                        await window.vibba.toggleFavorite(s.id);
+                      }
+                    }
+                    await loadFavorites();
+                    setSelectedSongIds([]);
+                  }}
+                  style={{
+                    padding: '5px 11px',
+                    background: '#0a0a0a',
+                    border: '1px solid #2e2e36',
+                    borderRadius: '999px',
+                    color: '#fff',
+                    fontSize: '11.5px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Favorite All
+                </button>
+
+                {currentView === 'playlists' && selectedPlaylist && (
+                  <button
+                    onClick={async () => {
+                      for (const s of picked) {
+                        await window.vibba.removeFromPlaylist(selectedPlaylist.id, s.id);
+                      }
+                      await loadPlaylistSongs(selectedPlaylist.id);
+                      await loadPlaylists();
+                      setSelectedSongIds([]);
+                    }}
+                    style={{
+                      padding: '5px 11px',
+                      background: '#0a0a0a',
+                      border: '1px solid #7f1d1d',
+                      borderRadius: '999px',
+                      color: '#f87171',
+                      fontSize: '11.5px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Remove ({picked.length})
+                  </button>
+                )}
+
+                <button
+                  onClick={() => {
+                    setSelectedSongIds([]);
+                    setBatchPlaylistMenuOpen(false);
+                  }}
+                  style={{
+                    padding: '5px 10px',
+                    background: '#0a0a0a',
+                    border: '1px solid #2e2e36',
+                    borderRadius: '999px',
+                    color: '#a1a1aa',
+                    fontSize: '11.5px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Clear
+                </button>
+              </div>
+            );
           })()}
         </div>
 
@@ -2938,23 +3338,54 @@ const App: React.FC = () => {
             onClick={(e) => e.stopPropagation()}
           >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h2 style={{ fontSize: '18px', fontWeight: '600', margin: 0 }}>
-                Add to {selectedPlaylist.name}
-              </h2>
-              <button
-                onClick={() => setShowAddSongsModal(false)}
-                style={{
-                  background: '#222',
-                  border: '1px solid #333',
-                  borderRadius: '6px',
-                  color: '#fff',
-                  padding: '6px 12px',
-                  fontSize: '12px',
-                  cursor: 'pointer',
-                }}
-              >
-                Done
-              </button>
+              <div>
+                <h2 style={{ fontSize: '18px', fontWeight: '600', margin: 0 }}>
+                  Add to {selectedPlaylist.name}
+                </h2>
+                <div style={{ fontSize: '11px', color: '#71717a', marginTop: '2px' }}>
+                  Click or ⌘/Shift+click multiple songs to batch add
+                </div>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                {modalSelectedIds.length > 0 && (
+                  <button
+                    onClick={async () => {
+                      for (const sid of modalSelectedIds) {
+                        await window.vibba.addToPlaylist(selectedPlaylist.id, sid);
+                      }
+                      await loadPlaylistSongs(selectedPlaylist.id);
+                      await loadPlaylists();
+                      setModalSelectedIds([]);
+                    }}
+                    style={{
+                      background: '#24CF5F',
+                      border: 'none',
+                      borderRadius: '6px',
+                      color: '#000',
+                      padding: '6px 12px',
+                      fontSize: '12px',
+                      fontWeight: '700',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    Add Selected ({modalSelectedIds.length})
+                  </button>
+                )}
+                <button
+                  onClick={() => setShowAddSongsModal(false)}
+                  style={{
+                    background: '#222',
+                    border: '1px solid #333',
+                    borderRadius: '6px',
+                    color: '#fff',
+                    padding: '6px 12px',
+                    fontSize: '12px',
+                    cursor: 'pointer',
+                  }}
+                >
+                  Done
+                </button>
+              </div>
             </div>
             <input
               type="text"
@@ -2973,25 +3404,49 @@ const App: React.FC = () => {
               }}
             />
             <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-              {songs
-                .filter((s) =>
-                  !addSongsSearch.trim() ||
-                  s.title.toLowerCase().includes(addSongsSearch.toLowerCase()) ||
-                  (s.artist || '').toLowerCase().includes(addSongsSearch.toLowerCase())
-                )
-                .map((s) => {
+              {(() => {
+                const modalList = songs.filter(
+                  (s) =>
+                    !addSongsSearch.trim() ||
+                    s.title.toLowerCase().includes(addSongsSearch.toLowerCase()) ||
+                    (s.artist || '').toLowerCase().includes(addSongsSearch.toLowerCase())
+                );
+                return modalList.map((s) => {
                   const alreadyIn = playlistSongs.some((ps) => ps.id === s.id);
+                  const isChecked = modalSelectedIds.includes(s.id);
                   return (
                     <div
                       key={s.id}
+                      onClick={(e) => {
+                        if (alreadyIn) return;
+                        if (e.shiftKey && modalLastClickedId) {
+                          const aIdx = modalList.findIndex((x) => x.id === modalLastClickedId);
+                          const bIdx = modalList.findIndex((x) => x.id === s.id);
+                          if (aIdx >= 0 && bIdx >= 0) {
+                            const [lo, hi] = [Math.min(aIdx, bIdx), Math.max(aIdx, bIdx)];
+                            const addIds = modalList
+                              .slice(lo, hi + 1)
+                              .filter((x) => !playlistSongs.some((ps) => ps.id === x.id))
+                              .map((x) => x.id);
+                            setModalSelectedIds((prev) => Array.from(new Set([...prev, ...addIds])));
+                          }
+                        } else {
+                          setModalSelectedIds((prev) =>
+                            prev.includes(s.id) ? prev.filter((id) => id !== s.id) : [...prev, s.id]
+                          );
+                        }
+                        setModalLastClickedId(s.id);
+                      }}
                       style={{
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'space-between',
                         gap: '12px',
                         padding: '10px 12px',
-                        background: '#121212',
+                        background: isChecked ? 'rgba(36, 207, 95, 0.14)' : '#121212',
+                        border: isChecked ? '1px solid rgba(36, 207, 95, 0.5)' : '1px solid transparent',
                         borderRadius: '6px',
+                        cursor: alreadyIn ? 'default' : 'pointer',
                       }}
                     >
                       <div style={{ minWidth: 0, flex: 1 }}>
@@ -3011,7 +3466,8 @@ const App: React.FC = () => {
                       </div>
                       <button
                         disabled={alreadyIn}
-                        onClick={async () => {
+                        onClick={async (e) => {
+                          e.stopPropagation();
                           await window.vibba.addToPlaylist(selectedPlaylist.id, s.id);
                           await loadPlaylistSongs(selectedPlaylist.id);
                           await loadPlaylists();
@@ -3031,7 +3487,8 @@ const App: React.FC = () => {
                       </button>
                     </div>
                   );
-                })}
+                });
+              })()}
             </div>
           </div>
         </div>

@@ -19,6 +19,24 @@ body {
   overflow: hidden;
   background-color: #0a0a0a;
   color: #ffffff;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input,
+textarea,
+select,
+[contenteditable='true'],
+.selectable-text,
+.selectable-text * {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+body.is-dragging,
+body.is-dragging * {
+  -webkit-user-select: none !important;
+  user-select: none !important;
 }
 
 #root {
@@ -105,4 +123,19 @@ input[type='range'].vibba-vslider::-webkit-slider-thumb {
   margin-left: -4px;
   width: 12px;
   height: 12px;
+}
+
+@keyframes vibbaSlideUpDock {
+  from {
+    transform: translate(-50%, 24px);
+    opacity: 0;
+  }
+  to {
+    transform: translate(-50%, 0);
+    opacity: 1;
+  }
+}
+
+.vibba-bottom-action-dock {
+  animation: vibbaSlideUpDock 0.18s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }

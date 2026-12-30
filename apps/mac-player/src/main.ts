@@ -101,7 +101,16 @@ function setupAppMenu() {
       ],
     },
     { role: 'editMenu' },
-    { role: 'viewMenu' },
+    {
+      label: 'View',
+      submenu: [
+        { role: 'reload' },
+        { role: 'forceReload' },
+        { role: 'toggleDevTools' },
+        { type: 'separator' },
+        { role: 'togglefullscreen' },
+      ],
+    },
     { role: 'windowMenu' },
   ];
   Menu.setApplicationMenu(Menu.buildFromTemplate(template));
@@ -195,6 +204,12 @@ function createWindow() {
     },
     titleBarStyle: 'hiddenInset',
     title: 'Vibba',
+  });
+
+  // Disable Chromium window-level pinch/page zoom so trackpad pinch & Cmd+/Cmd- control the Studio timeline only
+  mainWindow.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
+  mainWindow.webContents.on('did-finish-load', () => {
+    mainWindow?.webContents.setVisualZoomLevelLimits(1, 1).catch(() => {});
   });
 
   if (process.env.NODE_ENV === 'development') {

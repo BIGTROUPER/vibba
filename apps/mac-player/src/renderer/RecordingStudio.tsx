@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useCallback, useMemo } from 'react';
 import {
   StudioAudioEngine,
   StudioProjectData,
@@ -49,6 +49,7 @@ interface RecordingStudioProps {
   playlists: any[];
   favorites?: any[];
   initialBeatSong?: any | null;
+  initialStems?: any[] | null;
   initialLyricsOpen?: boolean;
   initialLyricSongId?: string | null;
   onLibraryChanged?: () => void;
@@ -416,13 +417,15 @@ const RotaryKnob: React.FC<{
     const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
       e.preventDefault();
       e.stopPropagation();
+      window.getSelection()?.removeAllRanges();
+      document.body.classList.add('is-dragging');
       e.currentTarget.setPointerCapture(e.pointerId);
       dragRef.current = { startY: e.clientY, startVal: clamped };
     };
 
     const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
       if (!dragRef.current) return;
-      const sensitivity = e.shiftKey ? 380 : 135;
+      const sensitivity = e.shiftKey ? 450 : 135;
       const delta = (dragRef.current.startY - e.clientY) / sensitivity;
       const raw = dragRef.current.startVal + delta * (max - min);
       const stepped = Math.round(raw / step) * step;
@@ -431,6 +434,7 @@ const RotaryKnob: React.FC<{
     };
 
     const handlePointerUp = (e: React.PointerEvent<SVGSVGElement>) => {
+      document.body.classList.remove('is-dragging');
       if (dragRef.current) {
         dragRef.current = null;
         try {
@@ -703,6 +707,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   songs,
   playlists,
   initialBeatSong = null,
+  initialStems = null,
   initialLyricsOpen = true,
   initialLyricSongId = null,
   onLibraryChanged,
@@ -714,7 +719,22 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const [isStudioLoading, setIsStudioLoading] = useState(true);
   const [presets, setPresets] = useState<PresetRecord[]>([]);
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
-  const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
+  const [selectedTrackIds, setSelectedTrackIds] = useState<string[]>([]);
+  const [selectedClipIds, setSelectedClipIds] = useState<string[]>([]);
+  const [primaryClipId, setPrimaryClipId] = useState<string | null>(null);
+  const [lastClickedClipId, setLastClickedClipId] = useState<string | null>(null);
+  const selectedClipId = primaryClipId || selectedClipIds[0] || null;
+  const selectedClipIdsSet = useMemo(() => new Set(selectedClipIds), [selectedClipIds]);
+  const selectedTrackIdsSet = useMemo(() => new Set(selectedTrackIds), [selectedTrackIds]);
+  const selectedClipIdsRef = useRef<string[]>(selectedClipIds);
+  selectedClipIdsRef.current = selectedClipIds;
+  const selectedTrackIdsRef = useRef<string[]>(selectedTrackIds);
+  selectedTrackIdsRef.current = selectedTrackIds;
+  const setSelectedClipId = useCallback((id: string | null) => {
+    setSelectedClipIds(id ? [id] : []);
+    setPrimaryClipId(id);
+    setLastClickedClipId(id);
+  }, []);
 
   // Deep Undo / Redo + Persistent Session History
   const [undoStack, setUndoStack] = useState<StudioHistoryEntry[]>([]);
@@ -798,7 +818,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const [statusBanner, setStatusBanner] = useState<string | null>(null);
   const [buffersVersion, setBuffersVersion] = useState(0);
   const [studioScreen, setStudioScreen] = useState<'sessions' | 'workspace'>(
-    initialBeatSong || initialLyricSongId ? 'workspace' : 'sessions'
+    initialBeatSong || (initialStems && initialStems.length > 0) || initialLyricSongId ? 'workspace' : 'sessions'
   );
   const [showDeliveryModal, setShowDeliveryModal] = useState(false);
   const [refABActive, setRefABActive] = useState(false);
@@ -815,7 +835,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const [frozenTracks, setFrozenTracks] = useState<Record<string, { origBypass: boolean; origClips: StudioClipData[] }>>({});
   const [freezingTrackId, setFreezingTrackId] = useState<string | null>(null);
   const trackNameInputRefs = useRef<Map<string, HTMLInputElement>>(new Map());
-  const [clipClipboard, setClipClipboard] = useState<StudioClipData | null>(null);
+  const [clipClipboard, setClipClipboard] = useState<StudioClipData[]>([]);
+  const [timelineMarqueeBox, setTimelineMarqueeBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [renamingClipId, setRenamingClipId] = useState<string | null>(null);
   const [renameClipDraft, setRenameClipDraft] = useState('');
   const [analysisBanner, setAnalysisBanner] = useState<{
@@ -886,6 +907,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     origFadeOut: number;
     origTrackId: string;
     preDragSnapshot: StudioProjectData;
+    multiOrigins?: { id: string; startSeconds: number; trackId: string }[];
+    narrowToClipIdOnNoDrag?: string | null;
   } | null>(null);
 
   const loopDragRef = useRef<{
@@ -905,7 +928,27 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     preDragSnapshot: StudioProjectData;
   } | null>(null);
 
+  const timelineMarqueeRef = useRef<{
+    startX: number;
+    startY: number;
+    additive: boolean;
+    baseClipIds: string[];
+    moved: boolean;
+    clickedTrackId: string;
+  } | null>(null);
+
+  const trackHeaderMarqueeRef = useRef<{
+    anchorTrackId: string;
+    additive: boolean;
+    baseTrackIds: string[];
+    moved: boolean;
+  } | null>(null);
+
   const timelineScrollRef = useRef<HTMLDivElement | null>(null);
+  const timelinePaneRef = useRef<HTMLDivElement | null>(null);
+  const timelineInnerRef = useRef<HTMLDivElement | null>(null);
+  const trackHeadersColRef = useRef<HTMLDivElement | null>(null);
+  const pendingZoomScrollRef = useRef<number | null>(null);
 
   // Order created playlists with "Beat Packs" first
   const orderedPacks = useMemo(() => {
@@ -1143,12 +1186,13 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         setUndoStack([]);
         setRedoStack([]);
       }
-      setSelectedTrackId(
+      const defaultTrackId =
         full.tracks.find((t: StudioTrackData) => t.armed)?.id ||
-          full.tracks[1]?.id ||
-          full.tracks[0]?.id ||
-          null
-      );
+        full.tracks[1]?.id ||
+        full.tracks[0]?.id ||
+        null;
+      setSelectedTrackId(defaultTrackId);
+      setSelectedTrackIds(defaultTrackId ? [defaultTrackId] : []);
       setSelectedClipId(full.clips[0]?.id || null);
       if (full.linkedLyric) {
         setLyricId(full.linkedLyric.id);
@@ -1201,7 +1245,54 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         setDictionary(dictList);
         await refreshDevices();
 
-        if (initialBeatSong) {
+        if (initialStems && initialStems.length > 0) {
+          const lead = initialStems[0];
+          const created = await window.vibba.studioCreateProject({
+            title:
+              initialStems.length > 1
+                ? `${lead.title} (+${initialStems.length - 1} Stems)`
+                : `${lead.title} — Session`,
+            bpm: lead.bpm || 140,
+            musicalKey: lead.musicalKey || 'F# min',
+            template: 'bigtrouper-stack',
+            beatSongId: lead.id,
+          });
+          if (created) {
+            // Place additional selected stems onto consecutive tracks
+            for (let i = 1; i < initialStems.length; i++) {
+              const stem = initialStems[i];
+              let targetTrack = created.tracks[i];
+              if (!targetTrack) {
+                targetTrack = await window.vibba.studioAddTrack(created.id, {
+                  name: stem.title || `Stem ${i + 1}`,
+                  trackType: 'vocal',
+                  presetName: 'None',
+                });
+              }
+              try {
+                const buf = await engineRef.current.loadAudioBuffer(stem.filePath);
+                const peaks = extractPeaks(buf, 1000);
+                await window.vibba.studioAddClip({
+                  projectId: created.id,
+                  trackId: targetTrack.id,
+                  name: stem.title || `Stem ${i + 1}`,
+                  filePath: stem.filePath,
+                  startSeconds: 0,
+                  offsetSeconds: 0,
+                  durationSeconds: buf.duration,
+                  sourceDurationSeconds: buf.duration,
+                  peaks,
+                  color: targetTrack.color,
+                  overwriteOverlap: true,
+                });
+              } catch (err) {
+                console.warn('Could not load initial stem:', stem.filePath, err);
+              }
+            }
+            setProjects(await window.vibba.studioListProjects());
+            await loadProjectById(created.id);
+          }
+        } else if (initialBeatSong) {
           const created = await window.vibba.studioCreateProject({
             title: `${initialBeatSong.title} — Session`,
             bpm: initialBeatSong.bpm || 140,
@@ -1938,11 +2029,94 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     startTransportLoop(punchPoint);
   };
 
-  const selectedClip = project?.clips.find((c) => c.id === selectedClipId) || null;
+  const selectedClips = useMemo(() => {
+    if (!project) return [] as StudioClipData[];
+    if (selectedClipIds.length === 0) return [];
+    return project.clips.filter((c) => selectedClipIdsSet.has(c.id));
+  }, [project, selectedClipIds.length, selectedClipIdsSet]);
+
+  const selectedClip = project?.clips.find((c) => c.id === selectedClipId) || selectedClips[0] || null;
   const selectedTrack =
     project?.tracks.find((t) => t.id === (selectedClip?.trackId || selectedTrackId)) ||
     project?.tracks[0] ||
     null;
+
+  const getOrderedClips = useCallback((curr: StudioProjectData) => {
+    const posMap = new Map(curr.tracks.map((t, i) => [t.id, i]));
+    return [...curr.clips].sort((a, b) => {
+      const ta = posMap.get(a.trackId) ?? 0;
+      const tb = posMap.get(b.trackId) ?? 0;
+      if (ta !== tb) return ta - tb;
+      return a.startSeconds - b.startSeconds;
+    });
+  }, []);
+
+  const selectClipWithModifiers = useCallback(
+    (clipId: string, trackId: string, e: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean }) => {
+      const curr = projectRef.current;
+      setSelectedTrackId(trackId);
+      setSelectedTrackIds([trackId]);
+      if (e.metaKey || e.ctrlKey) {
+        setSelectedClipIds((prev) => {
+          const exists = prev.includes(clipId);
+          const next = exists ? prev.filter((id) => id !== clipId) : [...prev, clipId];
+          setPrimaryClipId(exists ? (next[next.length - 1] || null) : clipId);
+          return next;
+        });
+        setLastClickedClipId(clipId);
+        return;
+      }
+      if (e.shiftKey && curr) {
+        const ordered = getOrderedClips(curr);
+        const anchor = lastClickedClipId || primaryClipId || selectedClipIdsRef.current[0] || clipId;
+        const aIdx = ordered.findIndex((c) => c.id === anchor);
+        const bIdx = ordered.findIndex((c) => c.id === clipId);
+        if (aIdx >= 0 && bIdx >= 0) {
+          const [lo, hi] = [Math.min(aIdx, bIdx), Math.max(aIdx, bIdx)];
+          const rangeIds = ordered.slice(lo, hi + 1).map((c) => c.id);
+          setSelectedClipIds((prev) => Array.from(new Set([...prev, ...rangeIds])));
+        } else {
+          setSelectedClipIds((prev) => (prev.includes(clipId) ? prev : [...prev, clipId]));
+        }
+        setPrimaryClipId(clipId);
+        setLastClickedClipId(clipId);
+        return;
+      }
+      setSelectedClipId(clipId);
+    },
+    [getOrderedClips, lastClickedClipId, primaryClipId, setSelectedClipId]
+  );
+
+  const handleTrackHeaderSelect = useCallback(
+    (trackId: string, e: { metaKey?: boolean; ctrlKey?: boolean; shiftKey?: boolean }) => {
+      const curr = projectRef.current;
+      setDockTab('fx');
+      if (e.metaKey || e.ctrlKey) {
+        setSelectedTrackIds((prev) => {
+          const exists = prev.includes(trackId);
+          const next = exists ? prev.filter((id) => id !== trackId) : [...prev, trackId];
+          setSelectedTrackId(exists ? (next[next.length - 1] || trackId) : trackId);
+          return next.length > 0 ? next : [trackId];
+        });
+        return;
+      }
+      if (e.shiftKey && curr) {
+        const anchor = selectedTrackId || selectedTrackIdsRef.current[0] || trackId;
+        const aIdx = curr.tracks.findIndex((t) => t.id === anchor);
+        const bIdx = curr.tracks.findIndex((t) => t.id === trackId);
+        if (aIdx >= 0 && bIdx >= 0) {
+          const [lo, hi] = [Math.min(aIdx, bIdx), Math.max(aIdx, bIdx)];
+          const range = curr.tracks.slice(lo, hi + 1).map((t) => t.id);
+          setSelectedTrackIds((prev) => Array.from(new Set([...prev, ...range])));
+        }
+        setSelectedTrackId(trackId);
+        return;
+      }
+      setSelectedTrackId(trackId);
+      setSelectedTrackIds([trackId]);
+    },
+    [selectedTrackId]
+  );
 
   const handleSplitSelectedClip = async () => {
     const curr = projectRef.current;
@@ -1962,30 +2136,65 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     }
   };
 
-  const handleDuplicateSelectedClip = async () => {
+  const handleDuplicateSelectedClip = async (overrideClips?: StudioClipData[]) => {
     const curr = projectRef.current;
-    if (!curr || !selectedClip) return;
-    pushUndo(curr, `Duplicate "${selectedClip.name}"`, true);
-    const dup = await window.vibba.studioDuplicateClip(selectedClip.id);
-    const nextProj = { ...curr, clips: [...curr.clips, dup] };
+    const targets =
+      overrideClips && overrideClips.length > 0
+        ? overrideClips
+        : selectedClips.length > 0
+        ? selectedClips
+        : selectedClip
+        ? [selectedClip]
+        : [];
+    if (!curr || targets.length === 0) return;
+
+    pushUndo(
+      curr,
+      targets.length > 1 ? `Duplicate ${targets.length} clips` : `Duplicate "${targets[0].name}"`,
+      true
+    );
+    const created: StudioClipData[] = [];
+    for (const target of targets) {
+      const dup = await window.vibba.studioDuplicateClip(target.id);
+      created.push(dup);
+    }
+    const nextProj = { ...curr, clips: [...curr.clips, ...created] };
     projectRef.current = nextProj;
     setProject(nextProj);
-    setSelectedClipId(dup.id);
+    const newIds = created.map((c) => c.id);
+    setSelectedClipIds(newIds);
+    setPrimaryClipId(newIds[0] || null);
     hotReschedulePlayback(nextProj);
-    flashBanner('Duplicated clip');
+    flashBanner(targets.length > 1 ? `Duplicated ${targets.length} clips` : 'Duplicated clip');
   };
 
-  const handleDeleteSelectedClip = async () => {
+  const handleDeleteSelectedClip = async (overrideClips?: StudioClipData[]) => {
     const curr = projectRef.current;
-    if (!curr || !selectedClip) return;
-    pushUndo(curr, `Delete "${selectedClip.name}"`, true);
-    await window.vibba.studioDeleteClip(selectedClip.id);
-    const nextProj = { ...curr, clips: curr.clips.filter((c) => c.id !== selectedClip.id) };
+    const targets =
+      overrideClips && overrideClips.length > 0
+        ? overrideClips
+        : selectedClips.length > 0
+        ? selectedClips
+        : selectedClip
+        ? [selectedClip]
+        : [];
+    if (!curr || targets.length === 0) return;
+
+    const targetIds = new Set(targets.map((c) => c.id));
+    pushUndo(
+      curr,
+      targets.length > 1 ? `Delete ${targets.length} clips` : `Delete "${targets[0].name}"`,
+      true
+    );
+    for (const id of targetIds) {
+      await window.vibba.studioDeleteClip(id);
+    }
+    const nextProj = { ...curr, clips: curr.clips.filter((c) => !targetIds.has(c.id)) };
     projectRef.current = nextProj;
     setProject(nextProj);
     setSelectedClipId(null);
     hotReschedulePlayback(nextProj);
-    flashBanner('Deleted clip');
+    flashBanner(targets.length > 1 ? `Deleted ${targets.length} clips` : 'Deleted clip');
   };
 
   const toggleTrackCollapsed = (trackId: string) => {
@@ -2014,58 +2223,124 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     });
   };
 
-  const handleCopyClip = (clip: StudioClipData) => {
-    setClipClipboard({ ...clip });
-    flashBanner(`Copied "${clip.name}"`);
+  const handleCopyClip = (clipOrList: StudioClipData | StudioClipData[]) => {
+    const list = Array.isArray(clipOrList) ? clipOrList : [clipOrList];
+    if (list.length === 0) return;
+    setClipClipboard(list.map((c) => ({ ...c })));
+    flashBanner(list.length > 1 ? `Copied ${list.length} clips` : `Copied "${list[0].name}"`);
   };
 
-  const handleCutClip = async (clip: StudioClipData) => {
+  const handleCutClip = async (clipOrList: StudioClipData | StudioClipData[]) => {
     const curr = projectRef.current;
-    if (!curr) return;
-    setClipClipboard({ ...clip });
-    pushUndo(curr, `Cut "${clip.name}"`, true);
-    await window.vibba.studioDeleteClip(clip.id);
-    const nextProj = { ...curr, clips: curr.clips.filter((c) => c.id !== clip.id) };
+    const list = Array.isArray(clipOrList) ? clipOrList : [clipOrList];
+    if (!curr || list.length === 0) return;
+    const cutIds = new Set(list.map((c) => c.id));
+    setClipClipboard(list.map((c) => ({ ...c })));
+    pushUndo(curr, list.length > 1 ? `Cut ${list.length} clips` : `Cut "${list[0].name}"`, true);
+    for (const id of cutIds) {
+      await window.vibba.studioDeleteClip(id);
+    }
+    const nextProj = { ...curr, clips: curr.clips.filter((c) => !cutIds.has(c.id)) };
     projectRef.current = nextProj;
     setProject(nextProj);
-    if (selectedClipId === clip.id) setSelectedClipId(null);
+    setSelectedClipIds((prev) => prev.filter((id) => !cutIds.has(id)));
+    if (primaryClipId && cutIds.has(primaryClipId)) setPrimaryClipId(null);
     hotReschedulePlayback(nextProj);
-    flashBanner(`Cut "${clip.name}"`);
+    flashBanner(list.length > 1 ? `Cut ${list.length} clips` : `Cut "${list[0].name}"`);
   };
 
   const handlePasteClip = async (targetTrackId?: string, atSeconds?: number) => {
     const curr = projectRef.current;
-    const src = clipClipboard;
-    if (!curr || !src) return;
-    const track =
+    if (!curr || clipClipboard.length === 0) return;
+    const baseTrack =
       curr.tracks.find((t) => t.id === (targetTrackId || selectedTrackId)) || curr.tracks[0];
-    if (!track) return;
+    if (!baseTrack) return;
 
-    pushUndo(curr, `Paste "${src.name}"`, true);
-    const startAt = Math.max(0, atSeconds ?? playheadSecRef.current);
-    const { clip: pasted, trackClips } = await window.vibba.studioAddClip({
-      projectId: curr.id,
-      trackId: track.id,
-      name: `${src.name} (Copy)`,
-      filePath: src.filePath,
-      startSeconds: startAt,
-      offsetSeconds: src.offsetSeconds,
-      durationSeconds: src.durationSeconds,
-      sourceDurationSeconds: src.sourceDurationSeconds,
-      peaks: src.peaks,
-      color: track.color,
-      overwriteOverlap: true,
-    });
+    const sorted = [...clipClipboard].sort((a, b) => a.startSeconds - b.startSeconds);
+    const minStart = sorted[0].startSeconds;
+    const baseStart = Math.max(0, atSeconds ?? playheadSecRef.current);
+    const uniqueSrcTracks = Array.from(new Set(sorted.map((c) => c.trackId)));
+    const baseTrackIdx = Math.max(0, curr.tracks.findIndex((t) => t.id === baseTrack.id));
+
+    pushUndo(
+      curr,
+      sorted.length > 1 ? `Paste ${sorted.length} clips` : `Paste "${sorted[0].name}"`,
+      true
+    );
+
+    const touchedTrackClips = new Map<string, StudioClipData[]>();
+    const pastedIds: string[] = [];
+
+    for (const src of sorted) {
+      let dstTrack = baseTrack;
+      if (uniqueSrcTracks.length > 1) {
+        const srcIdx = curr.tracks.findIndex((t) => t.id === src.trackId);
+        const minSrcIdx = curr.tracks.findIndex((t) => t.id === sorted[0].trackId);
+        const offsetIdx = srcIdx >= 0 && minSrcIdx >= 0 ? srcIdx - minSrcIdx : 0;
+        const clampedIdx = Math.max(0, Math.min(curr.tracks.length - 1, baseTrackIdx + offsetIdx));
+        dstTrack = curr.tracks[clampedIdx] || baseTrack;
+      }
+      const { clip: pasted, trackClips } = await window.vibba.studioAddClip({
+        projectId: curr.id,
+        trackId: dstTrack.id,
+        name: `${src.name} (Copy)`,
+        filePath: src.filePath,
+        startSeconds: baseStart + Math.max(0, src.startSeconds - minStart),
+        offsetSeconds: src.offsetSeconds,
+        durationSeconds: src.durationSeconds,
+        sourceDurationSeconds: src.sourceDurationSeconds,
+        peaks: src.peaks,
+        color: dstTrack.color,
+        overwriteOverlap: true,
+      });
+      pastedIds.push(pasted.id);
+      touchedTrackClips.set(dstTrack.id, trackClips);
+    }
+
     const nextProj = {
       ...curr,
-      clips: curr.clips.filter((c) => c.trackId !== track.id).concat(trackClips),
+      clips: curr.clips
+        .filter((c) => !touchedTrackClips.has(c.trackId))
+        .concat(Array.from(touchedTrackClips.values()).flat()),
     };
     projectRef.current = nextProj;
     setProject(nextProj);
-    setSelectedClipId(pasted.id);
-    setSelectedTrackId(track.id);
+    setSelectedClipIds(pastedIds);
+    setPrimaryClipId(pastedIds[0] || null);
+    setSelectedTrackId(baseTrack.id);
+    setSelectedTrackIds([baseTrack.id]);
     hotReschedulePlayback(nextProj);
-    flashBanner(`Pasted "${src.name}"`);
+    flashBanner(sorted.length > 1 ? `Pasted ${sorted.length} clips` : `Pasted "${sorted[0].name}"`);
+  };
+
+  const handleBatchTrackMute = async (clickedTrack: StudioTrackData) => {
+    const curr = projectRef.current;
+    if (!curr) return;
+    if (selectedTrackIds.length > 1 && selectedTrackIdsSet.has(clickedTrack.id)) {
+      const nextMuted = !clickedTrack.muted;
+      const targets = curr.tracks.filter((t) => selectedTrackIdsSet.has(t.id));
+      pushUndo(curr, `${nextMuted ? 'Mute' : 'Unmute'} ${targets.length} tracks`, true);
+      for (const tr of targets) {
+        await patchTrack(tr.id, { muted: nextMuted }, 'silent');
+      }
+      return;
+    }
+    await patchTrack(clickedTrack.id, { muted: !clickedTrack.muted });
+  };
+
+  const handleBatchTrackSolo = async (clickedTrack: StudioTrackData) => {
+    const curr = projectRef.current;
+    if (!curr) return;
+    if (selectedTrackIds.length > 1 && selectedTrackIdsSet.has(clickedTrack.id)) {
+      const nextSolo = !clickedTrack.solo;
+      const targets = curr.tracks.filter((t) => selectedTrackIdsSet.has(t.id));
+      pushUndo(curr, `${nextSolo ? 'Solo' : 'Unsolo'} ${targets.length} tracks`, true);
+      for (const tr of targets) {
+        await patchTrack(tr.id, { solo: nextSolo }, 'silent');
+      }
+      return;
+    }
+    await patchTrack(clickedTrack.id, { solo: !clickedTrack.solo });
   };
 
   const handleSliceClipAt = async (clip: StudioClipData, splitSec: number) => {
@@ -2729,6 +3004,56 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         e.preventDefault();
         if (e.shiftKey) void handleRedoRef.current();
         else void handleUndoRef.current();
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'a') {
+        const curr = projectRef.current;
+        if (curr && curr.clips.length > 0 && studioScreen === 'workspace') {
+          e.preventDefault();
+          setSelectedClipIds(curr.clips.map((c) => c.id));
+          setPrimaryClipId(curr.clips[0].id);
+          flashBanner(`Selected all ${curr.clips.length} clips`);
+        }
+      } else if ((e.metaKey || e.ctrlKey) && (e.key === '=' || e.key === '+' || e.code === 'Equal')) {
+        if (studioScreen === 'workspace' && !isStudioLoading) {
+          e.preventDefault();
+          const el = timelineScrollRef.current;
+          const oldZoom = pxPerSecRef.current;
+          const nextZoom = Math.min(240, Number((oldZoom * 1.25).toFixed(2)));
+          if (el) {
+            const centerX = el.clientWidth * 0.5;
+            const anchorSec = Math.max(0, (el.scrollLeft + centerX) / oldZoom);
+            pendingZoomScrollRef.current = Math.max(0, anchorSec * nextZoom - centerX);
+          }
+          pxPerSecRef.current = nextZoom;
+          setPxPerSec(nextZoom);
+        }
+      } else if ((e.metaKey || e.ctrlKey) && (e.key === '-' || e.key === '_' || e.code === 'Minus')) {
+        if (studioScreen === 'workspace' && !isStudioLoading) {
+          e.preventDefault();
+          const el = timelineScrollRef.current;
+          const oldZoom = pxPerSecRef.current;
+          const nextZoom = Math.max(6, Number((oldZoom / 1.25).toFixed(2)));
+          if (el) {
+            const centerX = el.clientWidth * 0.5;
+            const anchorSec = Math.max(0, (el.scrollLeft + centerX) / oldZoom);
+            pendingZoomScrollRef.current = Math.max(0, anchorSec * nextZoom - centerX);
+          }
+          pxPerSecRef.current = nextZoom;
+          setPxPerSec(nextZoom);
+        }
+      } else if ((e.metaKey || e.ctrlKey) && (e.key === '0' || e.code === 'Digit0')) {
+        if (studioScreen === 'workspace' && !isStudioLoading) {
+          e.preventDefault();
+          const el = timelineScrollRef.current;
+          const oldZoom = pxPerSecRef.current;
+          const nextZoom = 34;
+          if (el) {
+            const centerX = el.clientWidth * 0.5;
+            const anchorSec = Math.max(0, (el.scrollLeft + centerX) / oldZoom);
+            pendingZoomScrollRef.current = Math.max(0, anchorSec * nextZoom - centerX);
+          }
+          pxPerSecRef.current = nextZoom;
+          setPxPerSec(nextZoom);
+        }
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         handleDuplicateSelectedClip();
@@ -2738,30 +3063,144 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       } else if ((e.key === 'Backspace' || e.key === 'Delete') && e.shiftKey && selectedTrack) {
         e.preventDefault();
         handleDeleteTrack(selectedTrack);
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c' && selectedClip) {
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'c' && selectedClips.length > 0) {
         e.preventDefault();
-        handleCopyClip(selectedClip);
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'x' && selectedClip) {
+        handleCopyClip(selectedClips);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'x' && selectedClips.length > 0) {
         e.preventDefault();
-        handleCutClip(selectedClip);
-      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v' && clipClipboard) {
+        handleCutClip(selectedClips);
+      } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'v' && clipClipboard.length > 0) {
         e.preventDefault();
         handlePasteClip(selectedTrack?.id, playheadSecRef.current);
       } else if (e.key === 'Escape') {
         setContextMenu(null);
         setRenamingClipId(null);
-      } else if ((e.key === 'Backspace' || e.key === 'Delete') && selectedClipId) {
+        if (selectedClipIds.length > 0) setSelectedClipId(null);
+        if (selectedTrackIds.length > 1 && selectedTrackId) setSelectedTrackIds([selectedTrackId]);
+      } else if ((e.key === 'Backspace' || e.key === 'Delete') && selectedClipIds.length > 0) {
         e.preventDefault();
         handleDeleteSelectedClip();
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [selectedClipId, isPlaying, isRecording, clipClipboard, selectedTrackId]);
+  }, [selectedClipId, selectedClipIds, selectedClips, isPlaying, isRecording, clipClipboard, selectedTrackId, selectedTrackIds, studioScreen, isStudioLoading]);
 
-  // Global clip + loop cycle + automation point drag/trim/fade handler
+  // Lock scrollLeft to zoom anchor in the same layout frame as pxPerSec update
+  useLayoutEffect(() => {
+    if (pendingZoomScrollRef.current !== null && timelineScrollRef.current) {
+      timelineScrollRef.current.scrollLeft = pendingZoomScrollRef.current;
+      pendingZoomScrollRef.current = null;
+    }
+  }, [pxPerSec]);
+
+  // Native macOS trackpad pinch-to-zoom & Ctrl/Cmd/Alt + wheel timeline-only cursor-anchored zoom
+  useEffect(() => {
+    const paneEl = timelinePaneRef.current;
+    const scrollEl = timelineScrollRef.current;
+    if (!paneEl || !scrollEl || studioScreen !== 'workspace' || isStudioLoading) return;
+
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey || e.altKey)) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const delta = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
+      if (delta === 0) return;
+
+      const scrollRect = scrollEl.getBoundingClientRect();
+      const inScrollViewport = e.clientX >= scrollRect.left && e.clientX <= scrollRect.right;
+      const anchorXInViewport = inScrollViewport ? e.clientX - scrollRect.left : scrollEl.clientWidth * 0.5;
+      const oldZoom = pxPerSecRef.current;
+      const anchorSec = Math.max(0, (scrollEl.scrollLeft + anchorXInViewport) / oldZoom);
+
+      const factor = Math.exp(-delta * (e.ctrlKey ? 0.012 : 0.005));
+      const nextZoom = Math.max(6, Math.min(240, Number((oldZoom * factor).toFixed(2))));
+      if (Math.abs(nextZoom - oldZoom) < 0.01) return;
+
+      pendingZoomScrollRef.current = Math.max(0, anchorSec * nextZoom - anchorXInViewport);
+      pxPerSecRef.current = nextZoom;
+      setPxPerSec(nextZoom);
+    };
+
+    paneEl.addEventListener('wheel', onWheel, { passive: false });
+    return () => paneEl.removeEventListener('wheel', onWheel);
+  }, [studioScreen, project?.id, isStudioLoading]);
+
+  // Global clip + loop cycle + automation point + marquee + group drag handler
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
+      const thMarquee = trackHeaderMarqueeRef.current;
+      const currP = projectRef.current;
+      if (thMarquee && currP && trackHeadersColRef.current) {
+        const elAt = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
+        const headerEl = elAt?.closest<HTMLElement>('[data-track-header-id]');
+        const hoverId = headerEl?.dataset.trackHeaderId;
+        if (hoverId && (hoverId !== thMarquee.anchorTrackId || thMarquee.moved)) {
+          if (!thMarquee.moved) {
+            thMarquee.moved = true;
+            document.body.classList.add('is-dragging');
+            window.getSelection()?.removeAllRanges();
+          }
+          const aIdx = currP.tracks.findIndex((t) => t.id === thMarquee.anchorTrackId);
+          const bIdx = currP.tracks.findIndex((t) => t.id === hoverId);
+          if (aIdx >= 0 && bIdx >= 0) {
+            const [lo, hi] = [Math.min(aIdx, bIdx), Math.max(aIdx, bIdx)];
+            const range = currP.tracks.slice(lo, hi + 1).map((t) => t.id);
+            setSelectedTrackIds(
+              thMarquee.additive ? Array.from(new Set([...thMarquee.baseTrackIds, ...range])) : range
+            );
+            setSelectedTrackId(hoverId);
+          }
+        }
+        return;
+      }
+
+      const tMarquee = timelineMarqueeRef.current;
+      if (tMarquee && currP && timelineInnerRef.current) {
+        const innerRect = timelineInnerRef.current.getBoundingClientRect();
+        const currX = Math.max(0, e.clientX - innerRect.left);
+        const currY = Math.max(26, e.clientY - innerRect.top);
+        if (!tMarquee.moved && Math.hypot(currX - tMarquee.startX, currY - tMarquee.startY) > 4) {
+          tMarquee.moved = true;
+          document.body.classList.add('is-dragging');
+          window.getSelection()?.removeAllRanges();
+        }
+        if (!tMarquee.moved) return;
+
+        const left = Math.min(tMarquee.startX, currX);
+        const top = Math.min(tMarquee.startY, currY);
+        const width = Math.abs(currX - tMarquee.startX);
+        const height = Math.abs(currY - tMarquee.startY);
+        setTimelineMarqueeBox({ left, top, width, height });
+
+        // Compute Y intervals for each track below the 26px sticky ruler
+        let accY = 26;
+        const trackBoxes = new Map<string, { top: number; bottom: number }>();
+        for (const tr of currP.tracks) {
+          const h = collapsedTrackIds.has(tr.id) ? 36 : automationTrackIds.has(tr.id) ? 146 : 90;
+          trackBoxes.set(tr.id, { top: accY + 4, bottom: accY + h - 4 });
+          accY += h;
+        }
+
+        const hitIds: string[] = [];
+        for (const cl of currP.clips) {
+          const tb = trackBoxes.get(cl.trackId);
+          if (!tb) continue;
+          const clLeft = cl.startSeconds * pxPerSec;
+          const clRight = clLeft + Math.max(14, cl.durationSeconds * pxPerSec);
+          if (clLeft < left + width && clRight > left && tb.top < top + height && tb.bottom > top) {
+            hitIds.push(cl.id);
+          }
+        }
+        const mergedIds = tMarquee.additive
+          ? Array.from(new Set([...tMarquee.baseClipIds, ...hitIds]))
+          : hitIds;
+        setSelectedClipIds(mergedIds);
+        setPrimaryClipId(mergedIds[0] || null);
+        return;
+      }
+
       const aSt = autoPointDragRef.current;
       const proj = projectRef.current;
       if (aSt && proj) {
@@ -2824,7 +3263,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       const snap = (sec: number) => (proj.snapToGrid ? Math.round(sec / snapInterval) * snapInterval : sec);
 
       if (st.mode === 'move') {
-        const nextStart = Math.max(0, snap(st.origStart + dxSec));
+        const snappedLeadStart = Math.max(0, snap(st.origStart + dxSec));
+        const deltaSec = snappedLeadStart - st.origStart;
         const dy = e.clientY - st.startY;
         const origIdx = proj.tracks.findIndex((t) => t.id === st.origTrackId);
         let nextIdx = origIdx;
@@ -2846,16 +3286,41 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             }
           }
         }
-        const targetTrackId = proj.tracks[nextIdx]?.id || st.origTrackId;
+        const deltaTrackIdx = origIdx >= 0 ? nextIdx - origIdx : 0;
 
-        const nextProj = {
-          ...proj,
-          clips: proj.clips.map((c) =>
-            c.id === st.clip.id ? { ...c, startSeconds: nextStart, trackId: targetTrackId } : c
-          ),
-        };
-        projectRef.current = nextProj;
-        setProject(nextProj);
+        if (st.multiOrigins && st.multiOrigins.length > 1) {
+          const originMap = new Map(st.multiOrigins.map((o) => [o.id, o]));
+          const nextProj = {
+            ...proj,
+            clips: proj.clips.map((c) => {
+              const orig = originMap.get(c.id);
+              if (!orig) return c;
+              const srcTrackIdx = proj.tracks.findIndex((t) => t.id === orig.trackId);
+              const dstIdx =
+                srcTrackIdx >= 0
+                  ? Math.max(0, Math.min(proj.tracks.length - 1, srcTrackIdx + deltaTrackIdx))
+                  : srcTrackIdx;
+              const dstTrackId = dstIdx >= 0 ? proj.tracks[dstIdx]?.id || orig.trackId : orig.trackId;
+              return {
+                ...c,
+                startSeconds: Math.max(0, orig.startSeconds + deltaSec),
+                trackId: dstTrackId,
+              };
+            }),
+          };
+          projectRef.current = nextProj;
+          setProject(nextProj);
+        } else {
+          const targetTrackId = proj.tracks[nextIdx]?.id || st.origTrackId;
+          const nextProj = {
+            ...proj,
+            clips: proj.clips.map((c) =>
+              c.id === st.clip.id ? { ...c, startSeconds: snappedLeadStart, trackId: targetTrackId } : c
+            ),
+          };
+          projectRef.current = nextProj;
+          setProject(nextProj);
+        }
       } else if (st.mode === 'trim-left') {
         const maxShift = st.origDuration - 0.15;
         const rawShift = Math.min(maxShift, Math.max(-st.origOffset, dxSec));
@@ -2903,6 +3368,26 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     };
 
     const onUp = async () => {
+      document.body.classList.remove('is-dragging');
+
+      const thMarquee = trackHeaderMarqueeRef.current;
+      if (thMarquee) {
+        trackHeaderMarqueeRef.current = null;
+        return;
+      }
+
+      const tMarquee = timelineMarqueeRef.current;
+      if (tMarquee) {
+        timelineMarqueeRef.current = null;
+        setTimelineMarqueeBox(null);
+        if (!tMarquee.moved && !tMarquee.additive) {
+          setSelectedClipId(null);
+          setSelectedTrackId(tMarquee.clickedTrackId);
+          setSelectedTrackIds([tMarquee.clickedTrackId]);
+        }
+        return;
+      }
+
       const aSt = autoPointDragRef.current;
       const proj = projectRef.current;
       if (aSt && proj) {
@@ -2939,6 +3424,42 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       const st = dragStateRef.current;
       if (!st || !proj) return;
       dragStateRef.current = null;
+
+      if (st.mode === 'move' && st.multiOrigins && st.multiOrigins.length > 1) {
+        const anyMoved = st.multiOrigins.some((o) => {
+          const fc = proj.clips.find((c) => c.id === o.id);
+          return fc && (fc.trackId !== o.trackId || Math.abs(fc.startSeconds - o.startSeconds) > 0.001);
+        });
+        if (!anyMoved) {
+          if (st.narrowToClipIdOnNoDrag) {
+            setSelectedClipId(st.narrowToClipIdOnNoDrag);
+          }
+          return;
+        }
+        pushUndo(st.preDragSnapshot, `Move ${st.multiOrigins.length} clips`, true);
+        for (const o of st.multiOrigins) {
+          const fc = proj.clips.find((c) => c.id === o.id);
+          if (!fc) continue;
+          const dstTrack = proj.tracks.find((t) => t.id === fc.trackId);
+          const syncedColor = resolveTrackColor(dstTrack?.color, dstTrack?.trackType);
+          await window.vibba.studioUpdateClip(fc.id, {
+            trackId: fc.trackId,
+            startSeconds: fc.startSeconds,
+            color: syncedColor,
+            resolveOverlap: true,
+          });
+        }
+        const refreshed = await window.vibba.studioGetProject(proj.id);
+        if (refreshed) {
+          projectRef.current = refreshed;
+          setProject(refreshed);
+          hotReschedulePlayback(refreshed);
+        } else {
+          hotReschedulePlayback(proj);
+        }
+        return;
+      }
+
       const finalClip = proj.clips.find((c) => c.id === st.clip.id);
       if (finalClip) {
         const changed =
@@ -4276,20 +4797,28 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               </button>
 
               <button
-                onClick={handleDuplicateSelectedClip}
-                disabled={!selectedClip}
-                style={{ padding: '4px 9px', background: 'transparent', border: '1px solid #2c2c2c', borderRadius: '5px', color: selectedClip ? '#fff' : '#555', fontSize: '11px', cursor: selectedClip ? 'pointer' : 'default' }}
+                onClick={() => handleDuplicateSelectedClip()}
+                disabled={selectedClipIds.length === 0}
+                style={{ padding: '4px 9px', background: 'transparent', border: '1px solid #2c2c2c', borderRadius: '5px', color: selectedClipIds.length > 0 ? '#fff' : '#555', fontSize: '11px', cursor: selectedClipIds.length > 0 ? 'pointer' : 'default' }}
               >
-                Duplicate
+                {selectedClipIds.length > 1 ? `Duplicate (${selectedClipIds.length})` : 'Duplicate'}
               </button>
 
               <button
-                onClick={handleDeleteSelectedClip}
-                disabled={!selectedClip}
-                style={{ padding: '4px 9px', background: 'transparent', border: '1px solid #2c2c2c', borderRadius: '5px', color: selectedClip ? '#f87171' : '#555', fontSize: '11px', cursor: selectedClip ? 'pointer' : 'default' }}
+                onClick={() => handleDeleteSelectedClip()}
+                disabled={selectedClipIds.length === 0}
+                style={{ padding: '4px 9px', background: 'transparent', border: '1px solid #2c2c2c', borderRadius: '5px', color: selectedClipIds.length > 0 ? '#f87171' : '#555', fontSize: '11px', cursor: selectedClipIds.length > 0 ? 'pointer' : 'default' }}
               >
-                Delete
+                {selectedClipIds.length > 1 ? `Delete (${selectedClipIds.length})` : 'Delete'}
               </button>
+
+              {(selectedClipIds.length > 1 || selectedTrackIds.length > 1) && (
+                <span style={{ fontSize: '10.5px', fontWeight: '700', color: '#24CF5F', background: 'rgba(36,207,95,0.12)', border: '1px solid rgba(36,207,95,0.35)', padding: '2px 8px', borderRadius: '999px' }}>
+                  {selectedClipIds.length > 1 ? `${selectedClipIds.length} clips` : ''}
+                  {selectedClipIds.length > 1 && selectedTrackIds.length > 1 ? ' · ' : ''}
+                  {selectedTrackIds.length > 1 ? `${selectedTrackIds.length} tracks` : ''}
+                </span>
+              )}
 
               <button
                 onClick={async () => {
@@ -4338,15 +4867,22 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               )}
               {statusBanner && <span style={{ color: '#24CF5F', fontWeight: '600', fontSize: '11px' }}>{statusBanner}</span>}
               <span style={{ color: '#666', fontSize: '11px' }}>Zoom</span>
-              <button onClick={() => setPxPerSec((z) => Math.max(12, z - 8))} style={{ padding: '2px 8px', background: '#1a1a1a', border: '1px solid #2c2c2c', borderRadius: '4px', color: '#fff', cursor: 'pointer' }}>-</button>
-              <button onClick={() => setPxPerSec((z) => Math.min(120, z + 8))} style={{ padding: '2px 8px', background: '#1a1a1a', border: '1px solid #2c2c2c', borderRadius: '4px', color: '#fff', cursor: 'pointer' }}>+</button>
+              <button onClick={() => setPxPerSec((z) => Math.max(6, Number((z / 1.22).toFixed(2))))} style={{ padding: '2px 8px', background: '#1a1a1a', border: '1px solid #2c2c2c', borderRadius: '4px', color: '#fff', cursor: 'pointer' }} title="Zoom Out (Cmd+-)">-</button>
+              <button
+                onClick={() => setPxPerSec(34)}
+                style={{ padding: '2px 6px', background: 'transparent', border: '1px solid #24242b', borderRadius: '4px', color: '#a1a1aa', fontSize: '10px', cursor: 'pointer', fontVariantNumeric: 'tabular-nums' }}
+                title="Reset Zoom to 100% (Cmd+0 · Pinch or Ctrl+Scroll on timeline to zoom at cursor)"
+              >
+                {Math.round((pxPerSec / 34) * 100)}%
+              </button>
+              <button onClick={() => setPxPerSec((z) => Math.min(240, Number((z * 1.22).toFixed(2))))} style={{ padding: '2px 8px', background: '#1a1a1a', border: '1px solid #2c2c2c', borderRadius: '4px', color: '#fff', cursor: 'pointer' }} title="Zoom In (Cmd+=)">+</button>
             </div>
           </div>
 
           {/* Multi-Track Timeline */}
-          <div style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
+          <div ref={timelinePaneRef} style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
             {/* Left Track Headers */}
-            <div style={{ width: '256px', flexShrink: 0, background: '#0e0e0e', borderRight: '1px solid #222', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <div ref={trackHeadersColRef} style={{ width: '256px', flexShrink: 0, background: '#0e0e0e', borderRight: '1px solid #222', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
               <div style={{ height: '26px', borderBottom: '1px solid #222', padding: '0 8px 0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '10px', color: '#777', flexShrink: 0, letterSpacing: '0.06em' }}>
                 <span>TRACKS ({project.tracks.length})</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -4380,7 +4916,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               </div>
 
               {project.tracks.map((track) => {
-                const isSel = selectedTrack?.id === track.id;
+                const isSel = selectedTrackIdsSet.has(track.id) || selectedTrack?.id === track.id;
+                const isMultiTrackSel = selectedTrackIds.length > 1 && selectedTrackIdsSet.has(track.id);
                 const isCollapsed = collapsedTrackIds.has(track.id);
                 const isFrozen = Boolean(frozenTracks[track.id]);
                 const isAutoOpen = !isCollapsed && automationTrackIds.has(track.id);
@@ -4393,14 +4930,29 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 return (
                   <div
                     key={track.id}
-                    onClick={() => {
-                      setSelectedTrackId(track.id);
-                      setDockTab('fx');
+                    data-track-header-id={track.id}
+                    onMouseDown={(e) => {
+                      if (e.button !== 0) return;
+                      const tgt = e.target as HTMLElement;
+                      if (tgt.closest('button, input, svg')) return;
+                      window.getSelection()?.removeAllRanges();
+                      trackHeaderMarqueeRef.current = {
+                        anchorTrackId: track.id,
+                        additive: e.metaKey || e.ctrlKey || e.shiftKey,
+                        baseTrackIds: [...selectedTrackIds],
+                        moved: false,
+                      };
                     }}
+                    onClick={(e) => handleTrackHeaderSelect(track.id, e)}
                     onContextMenu={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
-                      setSelectedTrackId(track.id);
+                      if (!selectedTrackIdsSet.has(track.id)) {
+                        setSelectedTrackId(track.id);
+                        setSelectedTrackIds([track.id]);
+                      } else {
+                        setSelectedTrackId(track.id);
+                      }
                       setContextMenu({
                         type: 'track',
                         x: e.clientX,
@@ -4413,7 +4965,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       padding: isCollapsed ? '4px 8px' : '7px 10px',
                       borderBottom: '1px solid #1a1a1a',
                       borderLeft: `3px solid ${isSilenced ? '#52525b' : trackColor}`,
-                      background: isSel ? '#161618' : 'transparent',
+                      boxShadow: isMultiTrackSel ? 'inset 0 0 0 1px rgba(36,207,95,0.45)' : 'none',
+                      background: isMultiTrackSel ? 'rgba(36,207,95,0.09)' : isSel ? '#161618' : 'transparent',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: isCollapsed ? 'center' : 'space-between',
@@ -4461,8 +5014,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         >
                           <MoreIcon size={13} />
                         </button>
-                        <button onClick={() => patchTrack(track.id, { muted: !track.muted })} style={{ width: '19px', height: '18px', borderRadius: '4px', border: '1px solid #2c2c2c', background: track.muted ? '#eab308' : 'transparent', color: track.muted ? '#000' : '#aaa', fontSize: '9px', fontWeight: '700', cursor: 'pointer' }}>M</button>
-                        <button onClick={() => patchTrack(track.id, { solo: !track.solo })} style={{ width: '19px', height: '18px', borderRadius: '4px', border: '1px solid #2c2c2c', background: track.solo ? '#24CF5F' : 'transparent', color: track.solo ? '#000' : '#aaa', fontSize: '9px', fontWeight: '700', cursor: 'pointer' }}>S</button>
+                        <button onClick={() => void handleBatchTrackMute(track)} style={{ width: '19px', height: '18px', borderRadius: '4px', border: '1px solid #2c2c2c', background: track.muted ? '#eab308' : 'transparent', color: track.muted ? '#000' : '#aaa', fontSize: '9px', fontWeight: '700', cursor: 'pointer' }}>M</button>
+                        <button onClick={() => void handleBatchTrackSolo(track)} style={{ width: '19px', height: '18px', borderRadius: '4px', border: '1px solid #2c2c2c', background: track.solo ? '#24CF5F' : 'transparent', color: track.solo ? '#000' : '#aaa', fontSize: '9px', fontWeight: '700', cursor: 'pointer' }}>S</button>
                         <RotaryKnob
                           value={track.pan}
                           min={-100}
@@ -4551,8 +5104,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }} onClick={(e) => e.stopPropagation()}>
-                          <button onClick={() => patchTrack(track.id, { muted: !track.muted })} style={{ width: '22px', height: '20px', borderRadius: '4px', border: '1px solid #2c2c2c', background: track.muted ? '#eab308' : 'transparent', color: track.muted ? '#000' : '#aaa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>M</button>
-                          <button onClick={() => patchTrack(track.id, { solo: !track.solo })} style={{ width: '22px', height: '20px', borderRadius: '4px', border: '1px solid #2c2c2c', background: track.solo ? '#24CF5F' : 'transparent', color: track.solo ? '#000' : '#aaa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>S</button>
+                          <button onClick={() => void handleBatchTrackMute(track)} style={{ width: '22px', height: '20px', borderRadius: '4px', border: '1px solid #2c2c2c', background: track.muted ? '#eab308' : 'transparent', color: track.muted ? '#000' : '#aaa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>M</button>
+                          <button onClick={() => void handleBatchTrackSolo(track)} style={{ width: '22px', height: '20px', borderRadius: '4px', border: '1px solid #2c2c2c', background: track.solo ? '#24CF5F' : 'transparent', color: track.solo ? '#000' : '#aaa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>S</button>
                           <button
                             onClick={async () => {
                               const nextArm = !track.armed;
@@ -4753,7 +5306,23 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               }}
               style={{ flex: 1, overflow: 'auto', position: 'relative', background: '#0a0a0a' }}
             >
-              <div style={{ width: `${timelineWidthPx}px`, position: 'relative', minHeight: '100%' }}>
+              <div ref={timelineInnerRef} style={{ width: `${timelineWidthPx}px`, position: 'relative', minHeight: '100%' }}>
+                {timelineMarqueeBox && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      left: `${timelineMarqueeBox.left}px`,
+                      top: `${timelineMarqueeBox.top}px`,
+                      width: `${timelineMarqueeBox.width}px`,
+                      height: `${timelineMarqueeBox.height}px`,
+                      border: '1.5px solid #24CF5F',
+                      background: 'rgba(36, 207, 95, 0.14)',
+                      borderRadius: '4px',
+                      pointerEvents: 'none',
+                      zIndex: 45,
+                    }}
+                  />
+                )}
                 {/* Ruler */}
                 <div
                   onMouseDown={(e) => {
@@ -4864,14 +5433,27 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   return (
                     <div
                       key={track.id}
-                      onClick={() => {
-                        setSelectedTrackId(track.id);
+                      onMouseDown={(e) => {
+                        if (e.button !== 0 || !timelineInnerRef.current) return;
+                        const tgt = e.target as HTMLElement;
+                        if (tgt.closest('[data-clip-box="1"], button, input, svg')) return;
+                        window.getSelection()?.removeAllRanges();
+                        const innerRect = timelineInnerRef.current.getBoundingClientRect();
+                        timelineMarqueeRef.current = {
+                          startX: Math.max(0, e.clientX - innerRect.left),
+                          startY: Math.max(26, e.clientY - innerRect.top),
+                          additive: e.metaKey || e.ctrlKey || e.shiftKey,
+                          baseClipIds: [...selectedClipIds],
+                          moved: false,
+                          clickedTrackId: track.id,
+                        };
                         setContextMenu(null);
                       }}
                       onContextMenu={(e) => {
                         e.preventDefault();
                         e.stopPropagation();
                         setSelectedTrackId(track.id);
+                        setSelectedTrackIds([track.id]);
                         setContextMenu({
                           type: 'lane',
                           x: e.clientX,
@@ -4946,7 +5528,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       {trackClips.map((clip) => {
                         const leftPx = clip.startSeconds * pxPerSec;
                         const widthPx = Math.max(14, clip.durationSeconds * pxPerSec);
-                        const isClipSel = selectedClipId === clip.id;
+                        const isClipSel = selectedClipIdsSet.has(clip.id);
                         const peaks = clip.peaks && clip.peaks.length > 0 ? clip.peaks : [0.4, 0.7, 0.5, 0.8];
                         const isClipCollapsed = isTrackCollapsed || collapsedClipIds.has(clip.id);
                         const mutedLook = Boolean(clip.muted || trackSilenced);
@@ -4958,10 +5540,15 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         return (
                           <div
                             key={clip.id}
+                            data-clip-box="1"
                             onContextMenu={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
-                              setSelectedClipId(clip.id);
+                              if (!selectedClipIdsSet.has(clip.id)) {
+                                setSelectedClipId(clip.id);
+                              } else {
+                                setPrimaryClipId(clip.id);
+                              }
                               setSelectedTrackId(track.id);
                               setContextMenu({
                                 type: 'clip',
@@ -4976,9 +5563,32 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               if (e.button !== 0) return;
                               e.stopPropagation();
                               setContextMenu(null);
-                              setSelectedClipId(clip.id);
-                              setSelectedTrackId(track.id);
+                              window.getSelection()?.removeAllRanges();
                               if (renamingClipId === clip.id) return;
+
+                              if (e.metaKey || e.ctrlKey || e.shiftKey) {
+                                selectClipWithModifiers(clip.id, track.id, e);
+                                return;
+                              }
+
+                              document.body.classList.add('is-dragging');
+                              setSelectedTrackId(track.id);
+
+                              const inGroup = selectedClipIdsSet.has(clip.id) && selectedClipIds.length > 1;
+                              const activeIds = inGroup ? selectedClipIds : [clip.id];
+                              if (!inGroup) {
+                                setSelectedClipId(clip.id);
+                              } else {
+                                setPrimaryClipId(clip.id);
+                              }
+
+                              const multiOrigins =
+                                activeIds.length > 1
+                                  ? project.clips
+                                      .filter((c) => activeIds.includes(c.id))
+                                      .map((c) => ({ id: c.id, startSeconds: c.startSeconds, trackId: c.trackId }))
+                                  : undefined;
+
                               dragStateRef.current = {
                                 mode: 'move',
                                 clip,
@@ -4991,6 +5601,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 origFadeOut: clip.fadeOutSeconds,
                                 origTrackId: track.id,
                                 preDragSnapshot: JSON.parse(JSON.stringify(project)),
+                                multiOrigins,
+                                narrowToClipIdOnNoDrag: inGroup ? clip.id : null,
                               };
                             }}
                             style={{
@@ -5835,8 +6447,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           <button onClick={() => patchClip(selectedClip.id, { muted: !selectedClip.muted })} style={{ padding: '7px 6px', background: selectedClip.muted ? '#eab308' : 'transparent', color: selectedClip.muted ? '#000' : '#fff', border: '1px solid #303038', borderRadius: '6px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>{selectedClip.muted ? 'Unmute' : 'Mute'}</button>
                           <button onClick={() => handleExportClipWav(selectedClip)} style={{ padding: '7px 6px', background: 'transparent', color: '#fff', border: '1px solid #303038', borderRadius: '6px', fontSize: '11px', cursor: 'pointer' }}>Export WAV</button>
                           <button onClick={handleSplitSelectedClip} style={{ padding: '7px 6px', background: 'transparent', color: '#fff', border: '1px solid #303038', borderRadius: '6px', fontSize: '11px', cursor: 'pointer' }}>Slice</button>
-                          <button onClick={handleDuplicateSelectedClip} style={{ padding: '7px 6px', background: 'transparent', color: '#fff', border: '1px solid #303038', borderRadius: '6px', fontSize: '11px', cursor: 'pointer' }}>Duplicate</button>
-                          <button onClick={handleDeleteSelectedClip} style={{ padding: '7px 6px', background: 'transparent', color: '#f87171', border: '1px solid #7f1d1d', borderRadius: '6px', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><TrashIcon size={13} color="#f87171" /></button>
+                          <button onClick={() => handleDuplicateSelectedClip()} style={{ padding: '7px 6px', background: 'transparent', color: '#fff', border: '1px solid #303038', borderRadius: '6px', fontSize: '11px', cursor: 'pointer' }}>Duplicate</button>
+                          <button onClick={() => handleDeleteSelectedClip()} style={{ padding: '7px 6px', background: 'transparent', color: '#f87171', border: '1px solid #7f1d1d', borderRadius: '6px', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><TrashIcon size={13} color="#f87171" /></button>
                           <button onClick={() => handleGlitchChopClip(selectedClip, 'repeat-2x')} style={{ padding: '6px 4px', background: 'rgba(192,132,252,0.1)', color: '#c084fc', border: '1px solid rgba(192,132,252,0.35)', borderRadius: '6px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>Fimi 2x Rpt</button>
                           <button onClick={() => handleGlitchChopClip(selectedClip, 'reverse-glitch')} style={{ padding: '6px 4px', background: 'rgba(192,132,252,0.1)', color: '#c084fc', border: '1px solid rgba(192,132,252,0.35)', borderRadius: '6px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>Rev Glitch</button>
                           <button onClick={() => handleGlitchChopClip(selectedClip, 'stutter-16th')} style={{ padding: '6px 4px', background: 'rgba(192,132,252,0.1)', color: '#c084fc', border: '1px solid rgba(192,132,252,0.35)', borderRadius: '6px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>1/16 Stutter</button>
@@ -6666,8 +7278,34 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 gap: '1px',
               }}
             >
-              {contextMenu.type === 'track' && ctxTrack ? (
+              {contextMenu.type === 'track' && ctxTrack ? (() => {
+                const batchTracks =
+                  selectedTrackIds.length > 1 && selectedTrackIdsSet.has(ctxTrack.id)
+                    ? project.tracks.filter((t) => selectedTrackIdsSet.has(t.id))
+                    : [ctxTrack];
+                const isBatchTracks = batchTracks.length > 1;
+                return (
                 <>
+                  {isBatchTracks && (
+                    <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: '700', color: '#24CF5F', borderBottom: '1px solid #26262e', marginBottom: '2px' }}>
+                      {batchTracks.length} Tracks Selected
+                    </div>
+                  )}
+                  <button
+                    style={itemBtnStyle}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
+                    onClick={() => {
+                      const btIds = new Set(batchTracks.map((t) => t.id));
+                      const matching = project.clips.filter((c) => btIds.has(c.trackId)).map((c) => c.id);
+                      setSelectedClipIds(matching);
+                      setPrimaryClipId(matching[0] || null);
+                      setContextMenu(null);
+                      flashBanner(`Selected ${matching.length} clips across ${batchTracks.length} track(s)`);
+                    }}
+                  >
+                    <span>Select Clips on Track{isBatchTracks ? `s (${batchTracks.length})` : ''}</span>
+                  </button>
                   <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); focusRenameTrack(ctxTrack.id); }}>
                     <span>Rename</span>
                   </button>
@@ -6687,7 +7325,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
                   <div style={{ height: '1px', background: '#26262e', margin: '4px 6px' }} />
                   <div style={{ padding: '4px 10px 6px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-                    <span style={{ fontSize: '11px', color: '#a1a1aa' }}>Change Color</span>
+                    <span style={{ fontSize: '11px', color: '#a1a1aa' }}>Change Color{isBatchTracks ? ` (${batchTracks.length})` : ''}</span>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '5px' }}>
                       {VIBBA_BRAND_SWATCHES.map((sw) => {
                         const currColor = resolveTrackColor(ctxTrack.color, ctxTrack.trackType);
@@ -6696,9 +7334,12 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           <button
                             key={sw}
                             onClick={async () => {
-                              await patchTrack(ctxTrack.id, { color: sw });
-                              for (const cl of project.clips.filter((c) => c.trackId === ctxTrack.id)) {
-                                await patchClip(cl.id, { color: sw }, true);
+                              pushUndo(project, `Color ${batchTracks.length} track(s)`, true);
+                              for (const bt of batchTracks) {
+                                await patchTrack(bt.id, { color: sw }, 'silent');
+                                for (const cl of project.clips.filter((c) => c.trackId === bt.id)) {
+                                  await patchClip(cl.id, { color: sw }, 'silent');
+                                }
                               }
                               setContextMenu(null);
                             }}
@@ -6758,24 +7399,24 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     style={itemBtnStyle}
                     onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                    onClick={() => {
-                      patchTrack(ctxTrack.id, { muted: !ctxTrack.muted });
+                    onClick={async () => {
                       setContextMenu(null);
+                      await handleBatchTrackMute(ctxTrack);
                     }}
                   >
-                    <span>{ctxTrack.muted ? 'Unmute Track' : 'Mute Track'}</span>
+                    <span>{ctxTrack.muted ? 'Unmute' : 'Mute'} Track{isBatchTracks ? `s (${batchTracks.length})` : ''}</span>
                     <span style={{ fontSize: '10px', color: ctxTrack.muted ? '#eab308' : '#71717a' }}>{ctxTrack.muted ? 'ON' : ''}</span>
                   </button>
                   <button
                     style={itemBtnStyle}
                     onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                    onClick={() => {
-                      patchTrack(ctxTrack.id, { solo: !ctxTrack.solo });
+                    onClick={async () => {
                       setContextMenu(null);
+                      await handleBatchTrackSolo(ctxTrack);
                     }}
                   >
-                    <span>{ctxTrack.solo ? 'Unsolo Track' : 'Solo Track'}</span>
+                    <span>{ctxTrack.solo ? 'Unsolo' : 'Solo'} Track{isBatchTracks ? `s (${batchTracks.length})` : ''}</span>
                     <span style={{ fontSize: '10px', color: ctxTrack.solo ? '#24CF5F' : '#71717a' }}>{ctxTrack.solo ? 'ON' : ''}</span>
                   </button>
                   {ctxTrack.trackType === 'beat' && (
@@ -6892,47 +7533,76 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     style={itemBtnStyle}
                     onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                    onClick={() => {
+                    onClick={async () => {
                       setContextMenu(null);
-                      handleDuplicateTrack(ctxTrack);
+                      for (const bt of batchTracks) {
+                        await handleDuplicateTrack(bt);
+                      }
                     }}
                   >
-                    <span>Duplicate</span><span style={{ fontSize: '10px', color: '#71717a' }}>⇧D</span>
+                    <span>Duplicate{isBatchTracks ? ` (${batchTracks.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⇧D</span>
                   </button>
                   <button
                     disabled={project.tracks.length <= 1}
                     style={{ ...itemBtnStyle, color: project.tracks.length <= 1 ? '#52525b' : '#f87171', cursor: project.tracks.length <= 1 ? 'default' : 'pointer' }}
                     onMouseEnter={(e) => project.tracks.length > 1 && (e.currentTarget.style.background = '#222228')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
-                    onClick={() => {
+                    onClick={async () => {
                       if (project.tracks.length <= 1) return;
                       setContextMenu(null);
-                      handleDeleteTrack(ctxTrack);
+                      const maxDeletable = project.tracks.length - 1;
+                      const toDel = batchTracks.slice(0, maxDeletable);
+                      if (toDel.length > 1) {
+                        pushUndo(project, `Delete ${toDel.length} tracks`, true);
+                        for (const bt of toDel) {
+                          await window.vibba.studioDeleteTrack(bt.id);
+                        }
+                        const delSet = new Set(toDel.map((t) => t.id));
+                        const remTracks = project.tracks.filter((t) => !delSet.has(t.id));
+                        const nextProj = {
+                          ...project,
+                          tracks: remTracks,
+                          clips: project.clips.filter((c) => !delSet.has(c.trackId)),
+                        };
+                        projectRef.current = nextProj;
+                        setProject(nextProj);
+                        setSelectedTrackId(remTracks[0]?.id || null);
+                        setSelectedTrackIds(remTracks[0]?.id ? [remTracks[0].id] : []);
+                        hotReschedulePlayback(nextProj);
+                        flashBanner(`Deleted ${toDel.length} tracks`);
+                      } else if (toDel[0]) {
+                        await handleDeleteTrack(toDel[0]);
+                      }
                     }}
                   >
-                    <span>Delete</span><span style={{ fontSize: '10px', color: '#71717a' }}>⇧⌫</span>
+                    <span>Delete{isBatchTracks ? ` (${Math.min(batchTracks.length, project.tracks.length - 1)})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⇧⌫</span>
                   </button>
                 </>
-              ) : ctxClip ? (
+                );
+              })() : ctxClip ? (() => {
+                const batchClips =
+                  selectedClipIds.length > 1 && selectedClipIdsSet.has(ctxClip.id)
+                    ? project.clips.filter((c) => selectedClipIdsSet.has(c.id))
+                    : [ctxClip];
+                const isBatchClips = batchClips.length > 1;
+                return (
                 <>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); handleCutClip(ctxClip); }}>
-                    <span>Cut</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘X</span>
+                  {isBatchClips && (
+                    <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: '700', color: '#24CF5F', borderBottom: '1px solid #26262e', marginBottom: '2px' }}>
+                      {batchClips.length} Regions Selected
+                    </div>
+                  )}
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); void handleCutClip(batchClips); }}>
+                    <span>Cut{isBatchClips ? ` (${batchClips.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘X</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); handleCopyClip(ctxClip); }}>
-                    <span>Copy</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘C</span>
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); handleCopyClip(batchClips); }}>
+                    <span>Copy{isBatchClips ? ` (${batchClips.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘C</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={async () => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
-                    pushUndo(project, `Duplicate "${ctxClip.name}"`, true);
-                    const dup = await window.vibba.studioDuplicateClip(ctxClip.id);
-                    const nextProj = { ...project, clips: [...project.clips, dup] };
-                    projectRef.current = nextProj;
-                    setProject(nextProj);
-                    setSelectedClipId(dup.id);
-                    hotReschedulePlayback(nextProj);
-                    flashBanner(`Duplicated "${ctxClip.name}"`);
+                    void handleDuplicateSelectedClip(batchClips);
                   }}>
-                    <span>Duplicate</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘D</span>
+                    <span>Duplicate{isBatchClips ? ` (${batchClips.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘D</span>
                   </button>
                   <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
@@ -6945,18 +7615,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   }}>
                     <span>Slice</span><span style={{ fontSize: '10px', color: '#71717a' }}>S</span>
                   </button>
-                  <button style={{ ...itemBtnStyle, color: '#f87171' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={async () => {
+                  <button style={{ ...itemBtnStyle, color: '#f87171' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
-                    pushUndo(project, `Delete "${ctxClip.name}"`, true);
-                    await window.vibba.studioDeleteClip(ctxClip.id);
-                    const nextProj = { ...project, clips: project.clips.filter((c) => c.id !== ctxClip.id) };
-                    projectRef.current = nextProj;
-                    setProject(nextProj);
-                    if (selectedClipId === ctxClip.id) setSelectedClipId(null);
-                    hotReschedulePlayback(nextProj);
-                    flashBanner('Deleted clip');
+                    void handleDeleteSelectedClip(batchClips);
                   }}>
-                    <span>Delete</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌫</span>
+                    <span>Delete{isBatchClips ? ` (${batchClips.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌫</span>
                   </button>
 
                   <div style={{ height: '1px', background: '#26262e', margin: '4px 6px' }} />
@@ -6970,9 +7633,19 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
-                    handleSetCycleToClip(ctxClip);
+                    if (isBatchClips) {
+                      const spb = (60 / project.bpm) * (project.timeSigNum || 4);
+                      const minS = Math.min(...batchClips.map((c) => c.startSeconds));
+                      const maxE = Math.max(...batchClips.map((c) => c.startSeconds + c.durationSeconds));
+                      const sBar = Math.max(1, Number((minS / spb + 1).toFixed(2)));
+                      const eBar = Math.max(sBar + 0.25, Number((maxE / spb + 1).toFixed(2)));
+                      void patchProject({ loopEnabled: true, loopStartBar: sBar, loopEndBar: eBar });
+                      flashBanner(`Cycle locked to ${batchClips.length} regions`);
+                    } else {
+                      void handleSetCycleToClip(ctxClip);
+                    }
                   }}>
-                    <span>Set Cycle to Selection</span>
+                    <span>Set Cycle to Selection{isBatchClips ? ` (${batchClips.length})` : ''}</span>
                   </button>
                   <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
@@ -6983,11 +7656,19 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
                   <div style={{ height: '1px', background: '#26262e', margin: '4px 6px' }} />
 
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={async () => {
                     setContextMenu(null);
-                    patchClip(ctxClip.id, { muted: !ctxClip.muted });
+                    const nextMuted = !ctxClip.muted;
+                    if (isBatchClips) {
+                      pushUndo(project, `${nextMuted ? 'Mute' : 'Unmute'} ${batchClips.length} clips`, true);
+                      for (const bc of batchClips) {
+                        await patchClip(bc.id, { muted: nextMuted }, 'silent');
+                      }
+                    } else {
+                      await patchClip(ctxClip.id, { muted: nextMuted });
+                    }
                   }}>
-                    <span>{ctxClip.muted ? 'Unmute Region' : 'Mute Region'}</span>
+                    <span>{ctxClip.muted ? 'Unmute' : 'Mute'} Region{isBatchClips ? `s (${batchClips.length})` : ''}</span>
                   </button>
                   <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
@@ -7091,21 +7772,22 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     </div>
                   </div>
                 </>
-              ) : (
+                );
+              })() : (
                 <>
                   <button
-                    disabled={!clipClipboard}
-                    style={{ ...itemBtnStyle, color: clipClipboard ? '#fff' : '#52525b', cursor: clipClipboard ? 'pointer' : 'default' }}
-                    onMouseEnter={(e) => clipClipboard && (e.currentTarget.style.background = '#222228')}
+                    disabled={clipClipboard.length === 0}
+                    style={{ ...itemBtnStyle, color: clipClipboard.length > 0 ? '#fff' : '#52525b', cursor: clipClipboard.length > 0 ? 'pointer' : 'default' }}
+                    onMouseEnter={(e) => clipClipboard.length > 0 && (e.currentTarget.style.background = '#222228')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
-                      if (!clipClipboard) return;
+                      if (clipClipboard.length === 0) return;
                       const pasteSec = 'cursorSec' in contextMenu ? contextMenu.cursorSec : playheadSecRef.current;
                       setContextMenu(null);
-                      handlePasteClip(contextMenu.trackId, pasteSec);
+                      void handlePasteClip(contextMenu.trackId, pasteSec);
                     }}
                   >
-                    <span>Paste Region Here</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘V</span>
+                    <span>Paste Region{clipClipboard.length > 1 ? `s (${clipClipboard.length})` : ''} Here</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘V</span>
                   </button>
                   <button
                     style={itemBtnStyle}
