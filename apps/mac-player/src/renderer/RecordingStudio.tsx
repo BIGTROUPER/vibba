@@ -37,6 +37,7 @@ import {
   DownloadIcon,
   UndoIcon,
   RedoIcon,
+  ClockIcon,
   MusicNoteIcon,
   SidebarRightIcon,
   ScissorsIcon,
@@ -62,6 +63,99 @@ interface PresetRecord {
   category?: string;
   isBuiltin?: boolean;
   fxChain: StudioFxModule[];
+}
+
+const MAX_UNDO_STEPS = 200;
+
+interface StudioHistoryEntry {
+  id?: string;
+  label: string;
+  state: StudioProjectData;
+  createdAt: number;
+}
+
+interface StudioSnapshotMeta {
+  id: string;
+  projectId: string;
+  label: string;
+  kind: 'auto' | 'manual';
+  trackCount: number;
+  clipCount: number;
+  createdAt: string | Date;
+}
+
+function projectFingerprint(p: StudioProjectData | null | undefined): string {
+  if (!p) return '';
+  try {
+    return JSON.stringify({
+      title: p.title,
+      bpm: p.bpm,
+      timeSigNum: p.timeSigNum,
+      timeSigDen: p.timeSigDen,
+      musicalKey: p.musicalKey,
+      masterVolumeDb: p.masterVolumeDb,
+      masteringPreset: p.masteringPreset,
+      snapToGrid: p.snapToGrid,
+      metronomeEnabled: p.metronomeEnabled,
+      loopEnabled: p.loopEnabled,
+      loopStartBar: p.loopStartBar,
+      loopEndBar: p.loopEndBar,
+      lyricsId: p.lyricsId,
+      tracks: (p.tracks || []).map((t) => ({
+        id: t.id,
+        name: t.name,
+        position: t.position,
+        trackType: t.trackType,
+        volumeDb: t.volumeDb,
+        pan: t.pan,
+        reverbSend: t.reverbSend,
+        muted: t.muted,
+        solo: t.solo,
+        fxPresetName: t.fxPresetName,
+        fxBlend: t.fxBlend,
+        fxBypass: t.fxBypass,
+        fxChain: t.fxChain,
+        autopitchEnabled: t.autopitchEnabled,
+        autopitchStyle: t.autopitchStyle,
+        autopitchAmount: t.autopitchAmount,
+        autopitchRetuneMs: t.autopitchRetuneMs,
+        autopitchFormant: t.autopitchFormant,
+        autopitchHumanize: t.autopitchHumanize,
+        sidechainDucking: t.sidechainDucking,
+        automation: t.automation,
+        color: t.color,
+      })),
+      clips: (p.clips || []).map((c) => ({
+        id: c.id,
+        trackId: c.trackId,
+        name: c.name,
+        filePath: c.filePath,
+        startSeconds: Number((c.startSeconds || 0).toFixed(4)),
+        offsetSeconds: Number((c.offsetSeconds || 0).toFixed(4)),
+        durationSeconds: Number((c.durationSeconds || 0).toFixed(4)),
+        gainDb: c.gainDb,
+        pitchSemitones: c.pitchSemitones,
+        playbackRate: c.playbackRate,
+        fadeInSeconds: c.fadeInSeconds,
+        fadeOutSeconds: c.fadeOutSeconds,
+        reversed: c.reversed,
+        muted: c.muted,
+        color: c.color,
+      })),
+    });
+  } catch {
+    return String(Date.now());
+  }
+}
+
+function formatHistoryTime(dt: string | Date): string {
+  const d = typeof dt === 'string' ? new Date(dt) : dt;
+  const diffSec = Math.max(0, Math.floor((Date.now() - d.getTime()) / 1000));
+  if (diffSec < 10) return 'just now';
+  if (diffSec < 60) return `${diffSec}s ago`;
+  if (diffSec < 3600) return `${Math.floor(diffSec / 60)}m ago`;
+  if (diffSec < 86400) return `${Math.floor(diffSec / 3600)}h ago`;
+  return d.toLocaleDateString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 }
 
 const MUSICAL_KEYS = [
@@ -621,9 +715,19 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const [selectedTrackId, setSelectedTrackId] = useState<string | null>(null);
   const [selectedClipId, setSelectedClipId] = useState<string | null>(null);
 
-  // Undo / Redo
-  const [undoStack, setUndoStack] = useState<StudioProjectData[]>([]);
-  const [redoStack, setRedoStack] = useState<StudioProjectData[]>([]);
+  // Deep Undo / Redo + Persistent Session History
+  const [undoStack, setUndoStack] = useState<StudioHistoryEntry[]>([]);
+  const [redoStack, setRedoStack] = useState<StudioHistoryEntry[]>([]);
+  const undoStackRef = useRef<StudioHistoryEntry[]>([]);
+  const redoStackRef = useRef<StudioHistoryEntry[]>([]);
+  const [historySnapshots, setHistorySnapshots] = useState<StudioSnapshotMeta[]>([]);
+  const [showHistoryPopover, setShowHistoryPopover] = useState(false);
+  const [snapshotLabelInput, setSnapshotLabelInput] = useState('');
+  const [isSavingSnapshot, setIsSavingSnapshot] = useState(false);
+  const autoSnapshotTimerRef = useRef<number | null>(null);
+  const gestureUndoRef = useRef<{ timer: number | null; active: boolean }>({ timer: null, active: false });
+  const handleUndoRef = useRef<() => Promise<void>>(async () => {});
+  const handleRedoRef = useRef<() => Promise<void>>(async () => {});
 
   // Transport & Recording state (60fps animations go through DOM refs, NOT setState!)
   const [isPlaying, setIsPlaying] = useState(false);
@@ -780,6 +884,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     origFadeIn: number;
     origFadeOut: number;
     origTrackId: string;
+    preDragSnapshot: StudioProjectData;
   } | null>(null);
 
   const loopDragRef = useRef<{
@@ -787,6 +892,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     startX: number;
     origStartBar: number;
     origEndBar: number;
+    preDragSnapshot: StudioProjectData;
   } | null>(null);
 
   const autoPointDragRef = useRef<{
@@ -795,6 +901,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     laneRect: DOMRect;
     pointIndex: number;
     laneHeight: number;
+    preDragSnapshot: StudioProjectData;
   } | null>(null);
 
   const timelineScrollRef = useRef<HTMLDivElement | null>(null);
@@ -846,10 +953,66 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     [formatTimeDisplay, liveRecStartSec]
   );
 
-  const pushUndo = useCallback((snapshot: StudioProjectData) => {
-    setUndoStack((prev) => [...prev.slice(-24), JSON.parse(JSON.stringify(snapshot))]);
-    setRedoStack([]);
+  const refreshHistorySnapshots = useCallback(async (projId: string) => {
+    try {
+      const list = await window.vibba.studioListSnapshots(projId, 0);
+      setHistorySnapshots(list);
+    } catch {
+      // ignore
+    }
   }, []);
+
+  const scheduleAutoSnapshot = useCallback(
+    (label: string, delayMs = 360) => {
+      if (autoSnapshotTimerRef.current) {
+        window.clearTimeout(autoSnapshotTimerRef.current);
+      }
+      autoSnapshotTimerRef.current = window.setTimeout(async () => {
+        autoSnapshotTimerRef.current = null;
+        const curr = projectRef.current;
+        if (!curr) return;
+        try {
+          const saved = await window.vibba.studioSaveSnapshot(curr.id, label, 'auto', curr);
+          setHistorySnapshots((prev) => [saved, ...prev].slice(0, 240));
+        } catch (err) {
+          console.warn('Auto history snapshot failed:', err);
+        }
+      }, delayMs);
+    },
+    []
+  );
+
+  const setUndoEntries = useCallback((updater: (prev: StudioHistoryEntry[]) => StudioHistoryEntry[]) => {
+    const next = updater(undoStackRef.current).slice(-MAX_UNDO_STEPS);
+    undoStackRef.current = next;
+    setUndoStack(next);
+  }, []);
+
+  const setRedoEntries = useCallback((updater: (prev: StudioHistoryEntry[]) => StudioHistoryEntry[]) => {
+    const next = updater(redoStackRef.current).slice(-MAX_UNDO_STEPS);
+    redoStackRef.current = next;
+    setRedoStack(next);
+  }, []);
+
+  const pushUndo = useCallback(
+    (snapshot: StudioProjectData, label = 'Edit', immediatePersist = false) => {
+      const cloned: StudioProjectData = JSON.parse(JSON.stringify(snapshot));
+      const fp = projectFingerprint(cloned);
+      const top = undoStackRef.current[undoStackRef.current.length - 1];
+      if (top && projectFingerprint(top.state) === fp) {
+        return;
+      }
+      const entry: StudioHistoryEntry = {
+        label,
+        state: cloned,
+        createdAt: Date.now(),
+      };
+      setUndoEntries((prev) => [...prev, entry]);
+      setRedoEntries(() => []);
+      scheduleAutoSnapshot(label, immediatePersist ? 50 : 380);
+    },
+    [setUndoEntries, setRedoEntries, scheduleAutoSnapshot]
+  );
 
   const refreshDevices = useCallback(async () => {
     try {
@@ -936,11 +1099,49 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       const full = await window.vibba.studioGetProject(id);
       if (!full) return;
       setProject(full);
+      projectRef.current = full;
       setStudioScreen('workspace');
-      setUndoStack([]);
-      setRedoStack([]);
+      setShowHistoryPopover(false);
       setPlayheadSec(0);
       playheadSecRef.current = 0;
+
+      // Hydrate persistent version history & seed deep Cmd/Ctrl+Z stack across restarts / tab switches
+      try {
+        let snaps = await window.vibba.studioListSnapshots(id, MAX_UNDO_STEPS);
+        if (snaps.length === 0) {
+          const initial = await window.vibba.studioSaveSnapshot(id, 'Session Opened', 'auto', full);
+          snaps = [{ ...initial, snapshot: JSON.parse(JSON.stringify(full)) }];
+        }
+        setHistorySnapshots(
+          snaps.map(({ snapshot: _s, ...meta }) => meta)
+        );
+        const autoWithPayload = snaps
+          .filter((s) => s.kind === 'auto' && s.snapshot)
+          .reverse(); // oldest -> newest
+        const currFp = projectFingerprint(full);
+        // Drop trailing head if identical to current project so first Cmd+Z goes cleanly to previous edit
+        if (
+          autoWithPayload.length > 0 &&
+          projectFingerprint(autoWithPayload[autoWithPayload.length - 1].snapshot) === currFp
+        ) {
+          autoWithPayload.pop();
+        }
+        const seededUndo: StudioHistoryEntry[] = autoWithPayload.map((s) => ({
+          id: s.id,
+          label: s.label,
+          state: s.snapshot,
+          createdAt: typeof s.createdAt === 'string' ? new Date(s.createdAt).getTime() : new Date(s.createdAt).getTime(),
+        }));
+        undoStackRef.current = seededUndo;
+        redoStackRef.current = [];
+        setUndoStack(seededUndo);
+        setRedoStack([]);
+      } catch {
+        undoStackRef.current = [];
+        redoStackRef.current = [];
+        setUndoStack([]);
+        setRedoStack([]);
+      }
       setSelectedTrackId(
         full.tracks.find((t: StudioTrackData) => t.armed)?.id ||
           full.tracks[1]?.id ||
@@ -1048,7 +1249,18 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     return () => {
       alive = false;
       if (hotRescheduleTimerRef.current) window.clearTimeout(hotRescheduleTimerRef.current);
-      pendingDbRef.current.forEach((entry) => window.clearTimeout(entry.timer));
+      if (autoSnapshotTimerRef.current) {
+        window.clearTimeout(autoSnapshotTimerRef.current);
+        autoSnapshotTimerRef.current = null;
+      }
+      if (gestureUndoRef.current.timer) {
+        window.clearTimeout(gestureUndoRef.current.timer);
+        gestureUndoRef.current.timer = null;
+      }
+      pendingDbRef.current.forEach((entry) => {
+        window.clearTimeout(entry.timer);
+        void entry.flush();
+      });
       pendingDbRef.current.clear();
       engineRef.current.dispose();
       if (rafRef.current) cancelAnimationFrame(rafRef.current);
@@ -1178,10 +1390,46 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     pendingDbRef.current.set(key, { timer, flush: fn });
   }, []);
 
-  const patchProject = async (updates: Partial<StudioProjectData>, skipUndo = false) => {
+  const beginGestureUndo = useCallback(
+    (curr: StudioProjectData, label = 'Adjust Mix / FX') => {
+      if (!gestureUndoRef.current.active) {
+        gestureUndoRef.current.active = true;
+        pushUndo(curr, label, false);
+      }
+      if (gestureUndoRef.current.timer) {
+        window.clearTimeout(gestureUndoRef.current.timer);
+      }
+      gestureUndoRef.current.timer = window.setTimeout(() => {
+        gestureUndoRef.current.active = false;
+        gestureUndoRef.current.timer = null;
+      }, 650);
+    },
+    [pushUndo]
+  );
+
+  const patchProject = async (
+    updates: Partial<StudioProjectData>,
+    skipUndo: boolean | 'silent' = false,
+    undoLabel?: string
+  ) => {
     const curr = projectRef.current;
     if (!curr) return;
-    if (!skipUndo) pushUndo(curr);
+    if (skipUndo === false) {
+      const autoLabel =
+        undoLabel ||
+        (updates.bpm !== undefined
+          ? `Tempo ${updates.bpm} BPM`
+          : updates.musicalKey !== undefined
+          ? `Key ${updates.musicalKey}`
+          : updates.masteringPreset !== undefined
+          ? `Mastering: ${updates.masteringPreset}`
+          : updates.title !== undefined
+          ? `Rename Session`
+          : 'Project Settings');
+      pushUndo(curr, autoLabel);
+    } else if (skipUndo === true) {
+      beginGestureUndo(curr, undoLabel || 'Adjust Master Volume');
+    }
     const nextProj: StudioProjectData = { ...curr, ...updates };
     projectRef.current = nextProj;
     setProject(nextProj);
@@ -1193,7 +1441,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       hotReschedulePlayback(nextProj);
     }
 
-    if (skipUndo) {
+    if (skipUndo === true) {
       scheduleDbPersist(`project:${curr.id}`, () => window.vibba.studioUpdateProject(curr.id, updates));
     } else {
       await window.vibba.studioUpdateProject(curr.id, updates);
@@ -1203,12 +1451,49 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const patchTrack = async (
     trackId: string,
     updates: Partial<StudioTrackData>,
-    skipUndo = false,
-    fxHint?: { modId: string; paramKey: string; value: number }
+    skipUndo: boolean | 'silent' = false,
+    fxHint?: { modId: string; paramKey: string; value: number },
+    undoLabel?: string
   ) => {
     const curr = projectRef.current;
     if (!curr) return;
-    if (!skipUndo) pushUndo(curr);
+    const targetTrack = curr.tracks.find((t) => t.id === trackId);
+    const tName = targetTrack?.name || 'Track';
+    if (skipUndo === false) {
+      const autoLabel =
+        undoLabel ||
+        ('muted' in updates
+          ? `${updates.muted ? 'Mute' : 'Unmute'} "${tName}"`
+          : 'solo' in updates
+          ? `${updates.solo ? 'Solo' : 'Unsolo'} "${tName}"`
+          : 'fxPresetName' in updates
+          ? `Preset ${updates.fxPresetName} on "${tName}"`
+          : 'fxBypass' in updates
+          ? `${updates.fxBypass ? 'Bypass' : 'Enable'} FX on "${tName}"`
+          : 'fxChain' in updates
+          ? `Edit FX on "${tName}"`
+          : 'automation' in updates
+          ? `Automation on "${tName}"`
+          : 'autopitchEnabled' in updates
+          ? `${updates.autopitchEnabled ? 'Enable' : 'Disable'} AutoTune on "${tName}"`
+          : `Edit "${tName}"`);
+      pushUndo(curr, autoLabel);
+    } else if (skipUndo === true) {
+      const gestLabel =
+        undoLabel ||
+        (fxHint
+          ? `Adjust FX on "${tName}"`
+          : 'volumeDb' in updates
+          ? `Volume "${tName}"`
+          : 'pan' in updates
+          ? `Pan "${tName}"`
+          : 'reverbSend' in updates
+          ? `Reverb Send "${tName}"`
+          : 'fxBlend' in updates
+          ? `FX Blend "${tName}"`
+          : `Adjust "${tName}"`);
+      beginGestureUndo(curr, gestLabel);
+    }
     const nextProj: StudioProjectData = {
       ...curr,
       tracks: curr.tracks.map((t) => (t.id === trackId ? { ...t, ...updates } : t)),
@@ -1253,17 +1538,37 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       }
     }
 
-    if (skipUndo) {
+    if (skipUndo === true) {
       scheduleDbPersist(`track:${trackId}`, () => window.vibba.studioUpdateTrack(trackId, updates));
     } else {
       await window.vibba.studioUpdateTrack(trackId, updates);
     }
   };
 
-  const patchClip = async (clipId: string, updates: Partial<StudioClipData>, skipUndo = false) => {
+  const patchClip = async (
+    clipId: string,
+    updates: Partial<StudioClipData>,
+    skipUndo: boolean | 'silent' = false,
+    undoLabel?: string
+  ) => {
     const curr = projectRef.current;
     if (!curr) return;
-    if (!skipUndo) pushUndo(curr);
+    const targetClip = curr.clips.find((c) => c.id === clipId);
+    const cName = targetClip?.name || 'Clip';
+    if (skipUndo === false) {
+      const autoLabel =
+        undoLabel ||
+        ('muted' in updates
+          ? `${updates.muted ? 'Mute' : 'Unmute'} "${cName}"`
+          : 'reversed' in updates
+          ? `Reverse "${cName}"`
+          : 'name' in updates
+          ? `Rename "${cName}"`
+          : `Edit "${cName}"`);
+      pushUndo(curr, autoLabel);
+    } else if (skipUndo === true) {
+      beginGestureUndo(curr, undoLabel || `Adjust "${cName}"`);
+    }
     const nextProj: StudioProjectData = {
       ...curr,
       clips: curr.clips.map((c) => (c.id === clipId ? { ...c, ...updates } : c)),
@@ -1297,7 +1602,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       }
     }
 
-    if (skipUndo) {
+    if (skipUndo === true) {
       scheduleDbPersist(`clip:${clipId}`, () => window.vibba.studioUpdateClip(clipId, updates));
     } else {
       await window.vibba.studioUpdateClip(clipId, updates);
@@ -1305,68 +1610,124 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   };
 
   const applySnapshot = async (target: StudioProjectData) => {
-    projectRef.current = target;
-    setProject(target);
+    // Cancel any queued debounced slider writes or auto-snapshots so they never overwrite the restored snapshot
+    for (const pending of pendingDbRef.current.values()) {
+      window.clearTimeout(pending.timer);
+    }
+    pendingDbRef.current.clear();
+    if (autoSnapshotTimerRef.current) {
+      window.clearTimeout(autoSnapshotTimerRef.current);
+      autoSnapshotTimerRef.current = null;
+    }
+    if (gestureUndoRef.current.timer) {
+      window.clearTimeout(gestureUndoRef.current.timer);
+      gestureUndoRef.current.timer = null;
+      gestureUndoRef.current.active = false;
+    }
+
+    const clonedTarget: StudioProjectData = JSON.parse(JSON.stringify(target));
+    projectRef.current = clonedTarget;
+    setProject(clonedTarget);
     if (isPlayingRef.current && !isRecordingRef.current) {
-      hotReschedulePlayback(target);
+      hotReschedulePlayback(clonedTarget);
     }
-    await window.vibba.studioUpdateProject(target.id, {
-      title: target.title,
-      bpm: target.bpm,
-      musicalKey: target.musicalKey,
-      masterVolumeDb: target.masterVolumeDb,
-      masteringPreset: target.masteringPreset,
-    });
-    for (const tr of target.tracks) {
-      await window.vibba.studioUpdateTrack(tr.id, {
-        name: tr.name,
-        volumeDb: tr.volumeDb,
-        pan: tr.pan,
-        muted: tr.muted,
-        solo: tr.solo,
-        fxPresetName: tr.fxPresetName,
-        fxBlend: tr.fxBlend,
-        fxBypass: tr.fxBypass,
-        fxChain: tr.fxChain,
-      });
-    }
-    for (const cl of target.clips) {
-      await window.vibba.studioUpdateClip(cl.id, {
-        trackId: cl.trackId,
-        name: cl.name,
-        filePath: cl.filePath,
-        startSeconds: cl.startSeconds,
-        offsetSeconds: cl.offsetSeconds,
-        durationSeconds: cl.durationSeconds,
-        gainDb: cl.gainDb,
-        pitchSemitones: cl.pitchSemitones,
-        playbackRate: cl.playbackRate,
-        fadeInSeconds: cl.fadeInSeconds,
-        fadeOutSeconds: cl.fadeOutSeconds,
-        reversed: cl.reversed,
-        muted: cl.muted,
-        color: cl.color,
-        resolveOverlap: false,
-      });
+
+    const hydrated = await window.vibba.studioRestoreSnapshot(clonedTarget.id, clonedTarget);
+    if (hydrated) {
+      projectRef.current = hydrated;
+      setProject(hydrated);
+      engineRef.current
+        .prewarmProject(hydrated)
+        .then(() => setBuffersVersion((v) => v + 1))
+        .catch(() => {});
+      if (isPlayingRef.current && !isRecordingRef.current) {
+        hotReschedulePlayback(hydrated);
+      }
     }
   };
 
   const handleUndo = async () => {
-    if (!project || undoStack.length === 0) return;
-    const prev = undoStack[undoStack.length - 1];
-    setUndoStack((s) => s.slice(0, -1));
-    setRedoStack((r) => [...r, JSON.parse(JSON.stringify(project))]);
-    await applySnapshot(prev);
-    flashBanner('Undid last edit');
+    const curr = projectRef.current;
+    const stack = undoStackRef.current;
+    if (!curr || stack.length === 0) return;
+    const prev = stack[stack.length - 1];
+    setUndoEntries((s) => s.slice(0, -1));
+    setRedoEntries((r) => [
+      ...r,
+      { label: prev.label, state: JSON.parse(JSON.stringify(curr)), createdAt: Date.now() },
+    ]);
+    await applySnapshot(prev.state);
+    flashBanner(`Undid: ${prev.label}`);
   };
 
   const handleRedo = async () => {
-    if (!project || redoStack.length === 0) return;
-    const next = redoStack[redoStack.length - 1];
-    setRedoStack((s) => s.slice(0, -1));
-    setUndoStack((u) => [...u, JSON.parse(JSON.stringify(project))]);
-    await applySnapshot(next);
-    flashBanner('Redid edit');
+    const curr = projectRef.current;
+    const stack = redoStackRef.current;
+    if (!curr || stack.length === 0) return;
+    const next = stack[stack.length - 1];
+    setRedoEntries((s) => s.slice(0, -1));
+    setUndoEntries((u) => [
+      ...u,
+      { label: next.label, state: JSON.parse(JSON.stringify(curr)), createdAt: Date.now() },
+    ]);
+    await applySnapshot(next.state);
+    flashBanner(`Redid: ${next.label}`);
+  };
+
+  handleUndoRef.current = handleUndo;
+  handleRedoRef.current = handleRedo;
+
+  const handleSaveManualSnapshot = async () => {
+    const curr = projectRef.current;
+    if (!curr || isSavingSnapshot) return;
+    setIsSavingSnapshot(true);
+    try {
+      const label = snapshotLabelInput.trim() || `Checkpoint (${curr.clips.length} clips)`;
+      const saved = await window.vibba.studioSaveSnapshot(curr.id, label, 'manual', curr);
+      setHistorySnapshots((prev) => [saved, ...prev]);
+      setSnapshotLabelInput('');
+      flashBanner(`Saved version "${saved.label}"`);
+    } catch (err: any) {
+      flashBanner(`Save version failed: ${err.message}`);
+    } finally {
+      setIsSavingSnapshot(false);
+    }
+  };
+
+  const handleRestoreHistorySnapshot = async (meta: StudioSnapshotMeta) => {
+    const curr = projectRef.current;
+    if (!curr) return;
+    try {
+      const fullSnap = await window.vibba.studioGetSnapshot(meta.id);
+      if (!fullSnap?.snapshot) {
+        flashBanner('Snapshot data missing');
+        return;
+      }
+      // Make restoring from History itself undoable via Cmd+Z and preserve current state in History
+      const currClone: StudioProjectData = JSON.parse(JSON.stringify(curr));
+      const restoreLabel = `Restored "${meta.label}"`;
+      setUndoEntries((prev) => [
+        ...prev,
+        { label: `Restore "${meta.label}"`, state: currClone, createdAt: Date.now() },
+      ]);
+      setRedoEntries(() => []);
+      await applySnapshot(fullSnap.snapshot);
+      const saved = await window.vibba.studioSaveSnapshot(curr.id, restoreLabel, 'auto', projectRef.current || fullSnap.snapshot);
+      setHistorySnapshots((prev) => [saved, ...prev]);
+      setShowHistoryPopover(false);
+      flashBanner(restoreLabel);
+    } catch (err: any) {
+      flashBanner(`Restore failed: ${err.message}`);
+    }
+  };
+
+  const handleDeleteHistorySnapshot = async (snapshotId: string) => {
+    try {
+      await window.vibba.studioDeleteSnapshot(snapshotId);
+      setHistorySnapshots((prev) => prev.filter((s) => s.id !== snapshotId));
+    } catch (err: any) {
+      flashBanner(`Delete snapshot failed: ${err.message}`);
+    }
   };
 
   const secondsPerBeat = 60 / (project?.bpm || 140);
@@ -1423,9 +1784,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         projectRef.current.tracks[1] ||
         projectRef.current.tracks[0];
       if (targetTrack && durationSeconds > 0.15) {
-        pushUndo(projectRef.current);
         const takeNum = projectRef.current.clips.filter((c) => c.trackId === targetTrack.id).length + 1;
         const clipName = `${targetTrack.name} Take ${takeNum}`;
+        pushUndo(projectRef.current, `Record "${clipName}"`, true);
         const { filePath } = await window.vibba.studioSaveRecordingWav(
           projectRef.current.id,
           `${targetTrack.id}-take-${Date.now()}`,
@@ -1445,16 +1806,16 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           color: targetTrack.color,
           overwriteOverlap: true,
         });
-        setProject((prev) =>
-          prev
-            ? {
-                ...prev,
-                clips: prev.clips
-                  .filter((c) => c.trackId !== targetTrack.id)
-                  .concat(trackClips),
-              }
-            : prev
-        );
+        if (projectRef.current) {
+          const nextProj = {
+            ...projectRef.current,
+            clips: projectRef.current.clips
+              .filter((c) => c.trackId !== targetTrack.id)
+              .concat(trackClips),
+          };
+          projectRef.current = nextProj;
+          setProject(nextProj);
+        }
         setSelectedClipId(savedClip.id);
         engineRef.current
           .loadAudioBuffer(filePath)
@@ -1586,7 +1947,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     const curr = projectRef.current;
     if (!curr || !selectedClip) return;
     try {
-      pushUndo(curr);
+      pushUndo(curr, `Split "${selectedClip.name}"`, true);
       const res = await window.vibba.studioSplitClip(selectedClip.id, playheadSecRef.current);
       const nextClips = curr.clips.filter((c) => c.id !== selectedClip.id).concat([res.leftClip, res.rightClip]);
       const nextProj = { ...curr, clips: nextClips };
@@ -1603,7 +1964,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const handleDuplicateSelectedClip = async () => {
     const curr = projectRef.current;
     if (!curr || !selectedClip) return;
-    pushUndo(curr);
+    pushUndo(curr, `Duplicate "${selectedClip.name}"`, true);
     const dup = await window.vibba.studioDuplicateClip(selectedClip.id);
     const nextProj = { ...curr, clips: [...curr.clips, dup] };
     projectRef.current = nextProj;
@@ -1616,7 +1977,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const handleDeleteSelectedClip = async () => {
     const curr = projectRef.current;
     if (!curr || !selectedClip) return;
-    pushUndo(curr);
+    pushUndo(curr, `Delete "${selectedClip.name}"`, true);
     await window.vibba.studioDeleteClip(selectedClip.id);
     const nextProj = { ...curr, clips: curr.clips.filter((c) => c.id !== selectedClip.id) };
     projectRef.current = nextProj;
@@ -1661,7 +2022,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     const curr = projectRef.current;
     if (!curr) return;
     setClipClipboard({ ...clip });
-    pushUndo(curr);
+    pushUndo(curr, `Cut "${clip.name}"`, true);
     await window.vibba.studioDeleteClip(clip.id);
     const nextProj = { ...curr, clips: curr.clips.filter((c) => c.id !== clip.id) };
     projectRef.current = nextProj;
@@ -1679,7 +2040,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       curr.tracks.find((t) => t.id === (targetTrackId || selectedTrackId)) || curr.tracks[0];
     if (!track) return;
 
-    pushUndo(curr);
+    pushUndo(curr, `Paste "${src.name}"`, true);
     const startAt = Math.max(0, atSeconds ?? playheadSecRef.current);
     const { clip: pasted, trackClips } = await window.vibba.studioAddClip({
       projectId: curr.id,
@@ -1710,7 +2071,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     const curr = projectRef.current;
     if (!curr) return;
     try {
-      pushUndo(curr);
+      pushUndo(curr, `Slice "${clip.name}"`, true);
       const res = await window.vibba.studioSplitClip(clip.id, splitSec);
       const nextClips = curr.clips.filter((c) => c.id !== clip.id).concat([res.leftClip, res.rightClip]);
       const nextProj = { ...curr, clips: nextClips };
@@ -1768,7 +2129,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     if (!curr) return;
     try {
       flashBanner(`Denoising "${clip.name}"...`);
-      pushUndo(curr);
+      pushUndo(curr, `Denoise "${clip.name}"`, true);
       const { wavBytes, peaks } = await engineRef.current.renderClipProcessedWav(clip, 'denoise');
       const { filePath } = await window.vibba.studioSaveRecordingWav(
         curr.id,
@@ -1777,7 +2138,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       );
       await engineRef.current.loadAudioBuffer(filePath);
       const cleanName = clip.name.includes('(Denoised)') ? clip.name : `${clip.name} (Denoised)`;
-      await patchClip(clip.id, { filePath, peaks, name: cleanName }, true);
+      await patchClip(clip.id, { filePath, peaks, name: cleanName }, 'silent');
       setBuffersVersion((v) => v + 1);
       hotReschedulePlayback({
         ...curr,
@@ -1813,7 +2174,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   ) => {
     const curr = projectRef.current;
     if (!curr) return;
-    pushUndo(curr);
+    pushUndo(curr, `Glitch "${clip.name}"`, true);
 
     const beatSec = 60 / Math.max(40, curr.bpm);
     const clipEnd = clip.startSeconds + clip.durationSeconds;
@@ -1949,7 +2310,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         return;
       }
 
-      pushUndo(curr);
+      pushUndo(curr, 'Remix Vault Vocals', true);
       const leadTrack = curr.tracks.find((t) => t.trackType === 'vocal') || curr.tracks[0];
       const adlibTrack = curr.tracks.filter((t) => t.trackType === 'vocal')[1] || leadTrack;
       const spBar = (60 / Math.max(40, curr.bpm)) * (curr.timeSigNum || 4);
@@ -2020,7 +2381,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     const swapIdx = idx + direction;
     if (idx < 0 || swapIdx < 0 || swapIdx >= curr.tracks.length) return;
 
-    pushUndo(curr);
+    pushUndo(curr, `Reorder "${curr.tracks[idx]?.name || 'Track'}"`, true);
     const reordered = [...curr.tracks];
     const [moved] = reordered.splice(idx, 1);
     reordered.splice(swapIdx, 0, moved);
@@ -2037,7 +2398,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const handleDuplicateTrack = async (track: StudioTrackData) => {
     const curr = projectRef.current;
     if (!curr) return;
-    pushUndo(curr);
+    pushUndo(curr, `Duplicate Track "${track.name}"`, true);
     const created = await window.vibba.studioAddTrack(curr.id, {
       name: `${track.name} (Copy)`,
       trackType: track.trackType,
@@ -2098,7 +2459,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const handleDeleteTrack = async (track: StudioTrackData) => {
     const curr = projectRef.current;
     if (!curr || curr.tracks.length <= 1) return;
-    pushUndo(curr);
+    pushUndo(curr, `Delete Track "${track.name}"`, true);
     await window.vibba.studioDeleteTrack(track.id);
     const remainingTracks = curr.tracks.filter((t) => t.id !== track.id);
     const nextProj = {
@@ -2165,7 +2526,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           });
           restoredClips.push(restored);
         }
-        await patchTrack(track.id, { fxBypass: existingFreeze.origBypass }, true);
+        await patchTrack(track.id, { fxBypass: existingFreeze.origBypass }, 'silent');
         setFrozenTracks((prev) => {
           const copy = { ...prev };
           delete copy[track.id];
@@ -2225,7 +2586,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       });
 
       const origBypass = track.fxBypass;
-      await patchTrack(track.id, { fxBypass: true }, true);
+      await patchTrack(track.id, { fxBypass: true }, 'silent');
       setFrozenTracks((prev) => ({
         ...prev,
         [track.id]: { origBypass, origClips },
@@ -2254,17 +2615,18 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     ) => {
       const currProj = projectRef.current;
       if (!currProj) return;
-      pushUndo(currProj);
       const track =
         currProj.tracks.find((t) => t.id === targetTrackId) ||
         currProj.tracks.find((t) => t.trackType === 'beat') ||
         currProj.tracks[0];
       if (!track) return;
+      const clipTitle = source.title || source.filePath.split('/').pop()?.replace(/\.[^.]+$/, '') || 'Audio Clip';
+      pushUndo(currProj, `Import "${clipTitle}"`, true);
 
       try {
         const buffer = await engineRef.current.loadAudioBuffer(source.filePath);
         const peaks = extractPeaks(buffer, 1000);
-        const name = source.title || source.filePath.split('/').pop()?.replace(/\.[^.]+$/, '') || 'Audio Clip';
+        const name = clipTitle;
         const { clip: saved, trackClips } = await window.vibba.studioAddClip({
           projectId: currProj.id,
           trackId: track.id,
@@ -2288,10 +2650,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         setSelectedTrackId(track.id);
         hotReschedulePlayback(nextProj);
         if (source.bpm && currProj.clips.length === 0) {
-          await patchProject({ bpm: source.bpm }, true);
+          await patchProject({ bpm: source.bpm }, 'silent');
         }
         if (source.musicalKey && currProj.clips.length === 0) {
-          await patchProject({ musicalKey: source.musicalKey }, true);
+          await patchProject({ musicalKey: source.musicalKey }, 'silent');
         }
         flashBanner(`Loaded "${name}" onto ${track.name}`);
       } catch (err: any) {
@@ -2364,8 +2726,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         }
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault();
-        if (e.shiftKey) handleRedo();
-        else handleUndo();
+        if (e.shiftKey) void handleRedoRef.current();
+        else void handleUndoRef.current();
       } else if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'd') {
         e.preventDefault();
         handleDuplicateSelectedClip();
@@ -2485,16 +2847,14 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         }
         const targetTrackId = proj.tracks[nextIdx]?.id || st.origTrackId;
 
-        setProject((prev) =>
-          prev
-            ? {
-                ...prev,
-                clips: prev.clips.map((c) =>
-                  c.id === st.clip.id ? { ...c, startSeconds: nextStart, trackId: targetTrackId } : c
-                ),
-              }
-            : prev
-        );
+        const nextProj = {
+          ...proj,
+          clips: proj.clips.map((c) =>
+            c.id === st.clip.id ? { ...c, startSeconds: nextStart, trackId: targetTrackId } : c
+          ),
+        };
+        projectRef.current = nextProj;
+        setProject(nextProj);
       } else if (st.mode === 'trim-left') {
         const maxShift = st.origDuration - 0.15;
         const rawShift = Math.min(maxShift, Math.max(-st.origOffset, dxSec));
@@ -2503,49 +2863,41 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         const nextOffset = Math.max(0, st.origOffset + actualShift * st.clip.playbackRate);
         const nextDuration = Math.max(0.15, st.origDuration - actualShift);
 
-        setProject((prev) =>
-          prev
-            ? {
-                ...prev,
-                clips: prev.clips.map((c) =>
-                  c.id === st.clip.id
-                    ? { ...c, startSeconds: nextStart, offsetSeconds: nextOffset, durationSeconds: nextDuration }
-                    : c
-                ),
-              }
-            : prev
-        );
+        const nextProj = {
+          ...proj,
+          clips: proj.clips.map((c) =>
+            c.id === st.clip.id
+              ? { ...c, startSeconds: nextStart, offsetSeconds: nextOffset, durationSeconds: nextDuration }
+              : c
+          ),
+        };
+        projectRef.current = nextProj;
+        setProject(nextProj);
       } else if (st.mode === 'trim-right') {
         const maxDur = Math.max(0.2, (st.clip.sourceDurationSeconds - st.origOffset) / st.clip.playbackRate);
         const nextDur = Math.min(maxDur, Math.max(0.15, snap(st.origDuration + dxSec)));
-        setProject((prev) =>
-          prev
-            ? {
-                ...prev,
-                clips: prev.clips.map((c) => (c.id === st.clip.id ? { ...c, durationSeconds: nextDur } : c)),
-              }
-            : prev
-        );
+        const nextProj = {
+          ...proj,
+          clips: proj.clips.map((c) => (c.id === st.clip.id ? { ...c, durationSeconds: nextDur } : c)),
+        };
+        projectRef.current = nextProj;
+        setProject(nextProj);
       } else if (st.mode === 'fade-in') {
         const nextFade = Math.max(0, Math.min(st.origDuration * 0.5, st.origFadeIn + dxSec));
-        setProject((prev) =>
-          prev
-            ? {
-                ...prev,
-                clips: prev.clips.map((c) => (c.id === st.clip.id ? { ...c, fadeInSeconds: Number(nextFade.toFixed(2)) } : c)),
-              }
-            : prev
-        );
+        const nextProj = {
+          ...proj,
+          clips: proj.clips.map((c) => (c.id === st.clip.id ? { ...c, fadeInSeconds: Number(nextFade.toFixed(2)) } : c)),
+        };
+        projectRef.current = nextProj;
+        setProject(nextProj);
       } else if (st.mode === 'fade-out') {
         const nextFade = Math.max(0, Math.min(st.origDuration * 0.5, st.origFadeOut - dxSec));
-        setProject((prev) =>
-          prev
-            ? {
-                ...prev,
-                clips: prev.clips.map((c) => (c.id === st.clip.id ? { ...c, fadeOutSeconds: Number(nextFade.toFixed(2)) } : c)),
-              }
-            : prev
-        );
+        const nextProj = {
+          ...proj,
+          clips: proj.clips.map((c) => (c.id === st.clip.id ? { ...c, fadeOutSeconds: Number(nextFade.toFixed(2)) } : c)),
+        };
+        projectRef.current = nextProj;
+        setProject(nextProj);
       }
     };
 
@@ -2558,7 +2910,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         const track = proj.tracks.find((t) => t.id === aSt.trackId);
         if (track) {
           const sorted = [...(track.automation || [])].sort((a, b) => a.timeSec - b.timeSec);
-          await patchTrack(track.id, { automation: sorted }, false);
+          if (projectFingerprint(proj) !== projectFingerprint(aSt.preDragSnapshot)) {
+            pushUndo(aSt.preDragSnapshot, `Automation on "${track.name}"`, true);
+          }
+          await patchTrack(track.id, { automation: sorted }, 'silent');
           hotReschedulePlayback({
             ...proj,
             tracks: proj.tracks.map((t) => (t.id === track.id ? { ...t, automation: sorted } : t)),
@@ -2570,6 +2925,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       const lSt = loopDragRef.current;
       if (lSt && proj) {
         loopDragRef.current = null;
+        if (lSt.origStartBar !== proj.loopStartBar || lSt.origEndBar !== proj.loopEndBar) {
+          pushUndo(lSt.preDragSnapshot, 'Adjust Loop Region', true);
+        }
         await window.vibba.studioUpdateProject(proj.id, {
           loopStartBar: proj.loopStartBar,
           loopEndBar: proj.loopEndBar,
@@ -2582,6 +2940,22 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       dragStateRef.current = null;
       const finalClip = proj.clips.find((c) => c.id === st.clip.id);
       if (finalClip) {
+        const changed =
+          finalClip.trackId !== st.origTrackId ||
+          Math.abs(finalClip.startSeconds - st.origStart) > 0.001 ||
+          Math.abs(finalClip.offsetSeconds - st.origOffset) > 0.001 ||
+          Math.abs(finalClip.durationSeconds - st.origDuration) > 0.001 ||
+          Math.abs(finalClip.fadeInSeconds - st.origFadeIn) > 0.001 ||
+          Math.abs(finalClip.fadeOutSeconds - st.origFadeOut) > 0.001;
+        if (changed) {
+          const actionVerb =
+            st.mode === 'move'
+              ? 'Move'
+              : st.mode === 'trim-left' || st.mode === 'trim-right'
+              ? 'Trim'
+              : 'Fade';
+          pushUndo(st.preDragSnapshot, `${actionVerb} "${st.clip.name}"`, true);
+        }
         const dstTrack = proj.tracks.find((t) => t.id === finalClip.trackId);
         const syncedColor = resolveTrackColor(dstTrack?.color, dstTrack?.trackType);
         const updated = await window.vibba.studioUpdateClip(finalClip.id, {
@@ -2592,7 +2966,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           fadeInSeconds: finalClip.fadeInSeconds,
           fadeOutSeconds: finalClip.fadeOutSeconds,
           color: syncedColor,
-          resolveOverlap: true,
+          resolveOverlap: changed,
         });
         if (updated?.trackClips && projectRef.current) {
           const nextProj = {
@@ -2603,8 +2977,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           };
           projectRef.current = nextProj;
           setProject(nextProj);
-          hotReschedulePlayback(nextProj);
-        } else {
+          if (changed) hotReschedulePlayback(nextProj);
+        } else if (changed) {
           hotReschedulePlayback(proj);
         }
       }
@@ -3127,7 +3501,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               display: 'flex',
               alignItems: 'center',
             }}
-            title="Undo (Cmd+Z)"
+            title={
+              undoStack.length > 0
+                ? `Undo: ${undoStack[undoStack.length - 1].label} (${undoStack.length} steps) — Cmd+Z`
+                : 'Undo (Cmd+Z)'
+            }
           >
             <UndoIcon size={14} color={undoStack.length ? '#fff' : '#444'} />
           </button>
@@ -3143,10 +3521,220 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               display: 'flex',
               alignItems: 'center',
             }}
-            title="Redo (Cmd+Shift+Z)"
+            title={
+              redoStack.length > 0
+                ? `Redo: ${redoStack[redoStack.length - 1].label} — Cmd+Shift+Z`
+                : 'Redo (Cmd+Shift+Z)'
+            }
           >
             <RedoIcon size={14} color={redoStack.length ? '#fff' : '#444'} />
           </button>
+          <div style={{ position: 'relative' }}>
+            <button
+              onClick={() => {
+                const next = !showHistoryPopover;
+                setShowHistoryPopover(next);
+                if (next && project) void refreshHistorySnapshots(project.id);
+              }}
+              style={{
+                padding: '6px 8px',
+                background: showHistoryPopover ? '#1db954' : '#1a1a1a',
+                border: showHistoryPopover ? '1px solid #1db954' : '1px solid #2c2c2c',
+                borderRadius: '6px',
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+                color: showHistoryPopover ? '#000' : '#d4d4d8',
+                fontSize: '11px',
+                fontWeight: '600',
+              }}
+              title={`Version History & Snapshots (${historySnapshots.length})`}
+            >
+              <ClockIcon size={13} color={showHistoryPopover ? '#000' : '#d4d4d8'} />
+              {historySnapshots.length > 0 && (
+                <span style={{ fontSize: '10px', fontVariantNumeric: 'tabular-nums' }}>
+                  {historySnapshots.length}
+                </span>
+              )}
+            </button>
+
+            {showHistoryPopover && (
+              <>
+                <div
+                  style={{ position: 'fixed', inset: 0, zIndex: 11999 }}
+                  onClick={() => setShowHistoryPopover(false)}
+                />
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  style={{
+                    position: 'absolute',
+                    top: 'calc(100% + 6px)',
+                    left: 0,
+                    width: '350px',
+                    maxHeight: '460px',
+                    background: '#141417',
+                    border: '1px solid #2e2e36',
+                    borderRadius: '10px',
+                    boxShadow: '0 16px 40px rgba(0,0,0,0.78)',
+                    zIndex: 12000,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    overflow: 'hidden',
+                  }}
+                >
+                  <div style={{ padding: '10px 12px', borderBottom: '1px solid #24242b', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                    <div>
+                      <div style={{ fontSize: '12px', fontWeight: '700', color: '#fff' }}>Session History</div>
+                      <div style={{ fontSize: '10px', color: '#71717a' }}>
+                        {undoStack.length} deep undo steps · {historySnapshots.length} saved states
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setShowHistoryPopover(false)}
+                      style={{ background: 'none', border: 'none', color: '#71717a', cursor: 'pointer', fontSize: '14px' }}
+                    >
+                      ×
+                    </button>
+                  </div>
+
+                  <div style={{ padding: '8px 10px', borderBottom: '1px solid #24242b', display: 'flex', gap: '6px' }}>
+                    <input
+                      type="text"
+                      value={snapshotLabelInput}
+                      onChange={(e) => setSnapshotLabelInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') void handleSaveManualSnapshot();
+                      }}
+                      placeholder="Checkpoint name (e.g. Before vocal cut)..."
+                      style={{
+                        flex: 1,
+                        padding: '6px 8px',
+                        background: '#0d0d10',
+                        border: '1px solid #2a2a32',
+                        borderRadius: '6px',
+                        color: '#fff',
+                        fontSize: '11px',
+                        outline: 'none',
+                      }}
+                    />
+                    <button
+                      onClick={() => void handleSaveManualSnapshot()}
+                      disabled={isSavingSnapshot}
+                      style={{
+                        padding: '6px 10px',
+                        background: '#1db954',
+                        border: 'none',
+                        borderRadius: '6px',
+                        color: '#000',
+                        fontSize: '11px',
+                        fontWeight: '700',
+                        cursor: isSavingSnapshot ? 'default' : 'pointer',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {isSavingSnapshot ? 'Saving...' : 'Save Version'}
+                    </button>
+                  </div>
+
+                  <div style={{ overflowY: 'auto', padding: '6px', display: 'flex', flexDirection: 'column', gap: '4px' }}>
+                    {historySnapshots.length === 0 ? (
+                      <div style={{ padding: '18px 12px', textAlign: 'center', fontSize: '11px', color: '#71717a' }}>
+                        No snapshots recorded yet. Every edit automatically saves a restorable snapshot.
+                      </div>
+                    ) : (
+                      historySnapshots.map((snap, idx) => {
+                        const isManual = snap.kind === 'manual';
+                        const isCurrentHead = idx === 0 && !isManual;
+                        return (
+                          <div
+                            key={snap.id}
+                            style={{
+                              padding: '7px 8px',
+                              borderRadius: '6px',
+                              background: isManual ? 'rgba(29, 185, 84, 0.08)' : '#1a1a1f',
+                              border: isManual ? '1px solid rgba(29, 185, 84, 0.3)' : '1px solid #24242b',
+                              display: 'flex',
+                              alignItems: 'center',
+                              justifyContent: 'space-between',
+                              gap: '8px',
+                            }}
+                          >
+                            <div style={{ minWidth: 0, flex: 1 }}>
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', marginBottom: '2px' }}>
+                                <span
+                                  style={{
+                                    fontSize: '9px',
+                                    fontWeight: '700',
+                                    padding: '1px 5px',
+                                    borderRadius: '4px',
+                                    background: isManual ? '#1db954' : isCurrentHead ? '#38bdf8' : '#27272f',
+                                    color: isManual || isCurrentHead ? '#000' : '#a1a1aa',
+                                    textTransform: 'uppercase',
+                                  }}
+                                >
+                                  {isManual ? 'Version' : isCurrentHead ? 'Latest' : 'Auto'}
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: '11.5px',
+                                    fontWeight: '600',
+                                    color: '#f4f4f5',
+                                    whiteSpace: 'nowrap',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                  }}
+                                  title={snap.label}
+                                >
+                                  {snap.label}
+                                </span>
+                              </div>
+                              <div style={{ fontSize: '10px', color: '#71717a' }}>
+                                {formatHistoryTime(snap.createdAt)} · {snap.trackCount} tracks · {snap.clipCount} clips
+                              </div>
+                            </div>
+
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+                              <button
+                                onClick={() => void handleRestoreHistorySnapshot(snap)}
+                                style={{
+                                  padding: '4px 8px',
+                                  background: '#27272f',
+                                  border: '1px solid #3a3a45',
+                                  borderRadius: '5px',
+                                  color: '#fff',
+                                  fontSize: '10.5px',
+                                  fontWeight: '600',
+                                  cursor: 'pointer',
+                                }}
+                                title="Restore session to this snapshot (undoable with Cmd+Z)"
+                              >
+                                Restore
+                              </button>
+                              <button
+                                onClick={() => void handleDeleteHistorySnapshot(snap.id)}
+                                style={{
+                                  padding: '4px 6px',
+                                  background: 'transparent',
+                                  border: 'none',
+                                  color: '#71717a',
+                                  fontSize: '12px',
+                                  cursor: 'pointer',
+                                }}
+                                title="Remove snapshot"
+                              >
+                                ×
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              </>
+            )}
+          </div>
         </div>
 
         {/* Center: Transport */}
@@ -3770,8 +4358,17 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button
                     onClick={async () => {
-                      const tr = await window.vibba.studioAddTrack(project.id, { name: `Vocal ${project.tracks.length + 1}` });
-                      setProject((prev) => (prev ? { ...prev, tracks: [...prev.tracks, tr] } : prev));
+                      const curr = projectRef.current;
+                      if (!curr) return;
+                      pushUndo(curr, `Add Track "Vocal ${curr.tracks.length + 1}"`, true);
+                      const tr = await window.vibba.studioAddTrack(curr.id, { name: `Vocal ${curr.tracks.length + 1}` });
+                      const nextProj = projectRef.current
+                        ? { ...projectRef.current, tracks: [...projectRef.current.tracks, tr] }
+                        : null;
+                      if (nextProj) {
+                        projectRef.current = nextProj;
+                        setProject(nextProj);
+                      }
                       setSelectedTrackId(tr.id);
                     }}
                     style={{ background: 'transparent', border: '1px solid #303030', borderRadius: '4px', color: '#fff', fontSize: '10px', padding: '2px 7px', cursor: 'pointer' }}
@@ -4188,6 +4785,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           startX: e.clientX,
                           origStartBar: project.loopStartBar,
                           origEndBar: project.loopEndBar,
+                          preDragSnapshot: JSON.parse(JSON.stringify(project)),
                         };
                       }}
                       title="Drag to move Loop Region · Drag edges to resize"
@@ -4212,6 +4810,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             startX: e.clientX,
                             origStartBar: project.loopStartBar,
                             origEndBar: project.loopEndBar,
+                            preDragSnapshot: JSON.parse(JSON.stringify(project)),
                           };
                         }}
                         style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '7px', cursor: 'ew-resize', background: '#eab308' }}
@@ -4224,6 +4823,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             startX: e.clientX,
                             origStartBar: project.loopStartBar,
                             origEndBar: project.loopEndBar,
+                            preDragSnapshot: JSON.parse(JSON.stringify(project)),
                           };
                         }}
                         style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '7px', cursor: 'ew-resize', background: '#eab308' }}
@@ -4378,7 +4978,6 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               setSelectedClipId(clip.id);
                               setSelectedTrackId(track.id);
                               if (renamingClipId === clip.id) return;
-                              pushUndo(project);
                               dragStateRef.current = {
                                 mode: 'move',
                                 clip,
@@ -4390,6 +4989,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 origFadeIn: clip.fadeInSeconds,
                                 origFadeOut: clip.fadeOutSeconds,
                                 origTrackId: track.id,
+                                preDragSnapshot: JSON.parse(JSON.stringify(project)),
                               };
                             }}
                             style={{
@@ -4535,7 +5135,6 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               onMouseDown={(e) => {
                                 e.stopPropagation();
                                 setSelectedClipId(clip.id);
-                                pushUndo(project);
                                 dragStateRef.current = {
                                   mode: 'trim-left',
                                   clip,
@@ -4547,6 +5146,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                   origFadeIn: clip.fadeInSeconds,
                                   origFadeOut: clip.fadeOutSeconds,
                                   origTrackId: track.id,
+                                  preDragSnapshot: JSON.parse(JSON.stringify(project)),
                                 };
                               }}
                               style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: '6px', cursor: 'ew-resize' }}
@@ -4555,7 +5155,6 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               onMouseDown={(e) => {
                                 e.stopPropagation();
                                 setSelectedClipId(clip.id);
-                                pushUndo(project);
                                 dragStateRef.current = {
                                   mode: 'trim-right',
                                   clip,
@@ -4567,6 +5166,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                   origFadeIn: clip.fadeInSeconds,
                                   origFadeOut: clip.fadeOutSeconds,
                                   origTrackId: track.id,
+                                  preDragSnapshot: JSON.parse(JSON.stringify(project)),
                                 };
                               }}
                               style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: '6px', cursor: 'ew-resize' }}
@@ -4577,7 +5177,6 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 <div
                                   onMouseDown={(e) => {
                                     e.stopPropagation();
-                                    pushUndo(project);
                                     dragStateRef.current = {
                                       mode: 'fade-in',
                                       clip,
@@ -4589,6 +5188,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                       origFadeIn: clip.fadeInSeconds,
                                       origFadeOut: clip.fadeOutSeconds,
                                       origTrackId: track.id,
+                                      preDragSnapshot: JSON.parse(JSON.stringify(project)),
                                     };
                                   }}
                                   style={{ position: 'absolute', top: '18px', left: `${Math.min(widthPx * 0.45, clip.fadeInSeconds * pxPerSec)}px`, width: '10px', height: '10px', borderRadius: '50%', background: '#fff', cursor: 'ew-resize' }}
@@ -4596,7 +5196,6 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 <div
                                   onMouseDown={(e) => {
                                     e.stopPropagation();
-                                    pushUndo(project);
                                     dragStateRef.current = {
                                       mode: 'fade-out',
                                       clip,
@@ -4608,6 +5207,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                       origFadeIn: clip.fadeInSeconds,
                                       origFadeOut: clip.fadeOutSeconds,
                                       origTrackId: track.id,
+                                      preDragSnapshot: JSON.parse(JSON.stringify(project)),
                                     };
                                   }}
                                   style={{ position: 'absolute', top: '18px', right: `${Math.min(widthPx * 0.45, clip.fadeOutSeconds * pxPerSec)}px`, width: '10px', height: '10px', borderRadius: '50%', background: '#fff', cursor: 'ew-resize' }}
@@ -4746,13 +5346,13 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                     e.stopPropagation();
                                     const parentEl = e.currentTarget.parentElement;
                                     if (!parentEl) return;
-                                    pushUndo(project);
                                     autoPointDragRef.current = {
                                       trackId: track.id,
                                       param: activeParam,
                                       laneRect: parentEl.getBoundingClientRect(),
                                       pointIndex: rawIdx,
                                       laneHeight: subH,
+                                      preDragSnapshot: JSON.parse(JSON.stringify(project)),
                                     };
                                   }}
                                   onDoubleClick={(e) => {
@@ -6322,7 +6922,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={async () => {
                     setContextMenu(null);
-                    pushUndo(project);
+                    pushUndo(project, `Duplicate "${ctxClip.name}"`, true);
                     const dup = await window.vibba.studioDuplicateClip(ctxClip.id);
                     const nextProj = { ...project, clips: [...project.clips, dup] };
                     projectRef.current = nextProj;
@@ -6346,7 +6946,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button style={{ ...itemBtnStyle, color: '#f87171' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={async () => {
                     setContextMenu(null);
-                    pushUndo(project);
+                    pushUndo(project, `Delete "${ctxClip.name}"`, true);
                     await window.vibba.studioDeleteClip(ctxClip.id);
                     const nextProj = { ...project, clips: project.clips.filter((c) => c.id !== ctxClip.id) };
                     projectRef.current = nextProj;

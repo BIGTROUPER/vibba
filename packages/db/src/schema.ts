@@ -239,6 +239,18 @@ export const studioPresets = sqliteTable('studio_presets', {
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
 });
 
+// Studio Session History & Manual Version Snapshots
+export const studioSnapshots = sqliteTable('studio_snapshots', {
+  id: text('id').primaryKey(),
+  projectId: text('project_id').notNull().references(() => studioProjects.id, { onDelete: 'cascade' }),
+  label: text('label').notNull(),
+  kind: text('kind').notNull().default('auto'), // 'auto' | 'manual'
+  trackCount: integer('track_count').notNull().default(0),
+  clipCount: integer('clip_count').notNull().default(0),
+  snapshotJson: text('snapshot_json').notNull(),
+  createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
+});
+
 export type Song = typeof songs.$inferSelect;
 export type InsertSong = typeof songs.$inferInsert;
 export type Playlist = typeof playlists.$inferSelect;
@@ -267,3 +279,5 @@ export type StudioClip = typeof studioClips.$inferSelect;
 export type InsertStudioClip = typeof studioClips.$inferInsert;
 export type StudioPreset = typeof studioPresets.$inferSelect;
 export type InsertStudioPreset = typeof studioPresets.$inferInsert;
+export type StudioSnapshot = typeof studioSnapshots.$inferSelect;
+export type InsertStudioSnapshot = typeof studioSnapshots.$inferInsert;

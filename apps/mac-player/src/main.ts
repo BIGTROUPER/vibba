@@ -705,6 +705,34 @@ ipcMain.handle('studio-duplicate-clip', async (_, clipId: string) => {
   return await studioManager.duplicateClip(clipId);
 });
 
+ipcMain.handle('studio-restore-snapshot', async (_, projectId: string, snapshot: any) => {
+  if (!studioManager) throw new Error('Studio manager not initialized');
+  return await studioManager.restoreProjectSnapshot(projectId, snapshot);
+});
+
+ipcMain.handle(
+  'studio-save-snapshot',
+  async (_, projectId: string, label: string, kind: 'auto' | 'manual' = 'auto', snapshot?: any) => {
+    if (!studioManager) throw new Error('Studio manager not initialized');
+    return await studioManager.saveSnapshot(projectId, label, kind, snapshot);
+  }
+);
+
+ipcMain.handle('studio-list-snapshots', async (_, projectId: string, includePayloadLimit = 0) => {
+  if (!studioManager) return [];
+  return await studioManager.listSnapshots(projectId, includePayloadLimit);
+});
+
+ipcMain.handle('studio-get-snapshot', async (_, snapshotId: string) => {
+  if (!studioManager) return null;
+  return await studioManager.getSnapshot(snapshotId);
+});
+
+ipcMain.handle('studio-delete-snapshot', async (_, snapshotId: string) => {
+  if (!studioManager) throw new Error('Studio manager not initialized');
+  return await studioManager.deleteSnapshot(snapshotId);
+});
+
 ipcMain.handle('studio-list-presets', async () => {
   if (!studioManager) return [];
   return await studioManager.listPresets();

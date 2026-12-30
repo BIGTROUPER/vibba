@@ -6,11 +6,13 @@ import {
   studioTracks,
   studioClips,
   studioPresets,
+  studioSnapshots,
   songs,
   lyrics,
   eq,
   desc,
   asc,
+  sql,
 } from '@vibba/db';
 import { generateId } from './utils';
 
@@ -1521,5 +1523,228 @@ export class StudioManager {
       .set({ updatedAt: now })
       .where(eq(studioProjects.id, clip.projectId));
     return { ...copy, peaks: JSON.parse(copy.peaksJson || '[]') as number[] };
+  }
+
+  /**
+   * Atomically restore an entire studio session snapshot (project settings, all tracks, and all clips).
+   * Re-inserts deleted clips/tracks with their original IDs and removes any tracks/clips added after the snapshot.
+   */
+  async restoreProjectSnapshot(projectId: string, snapshot: any) {
+    const existing = await this.db.select().from(studioProjects).where(eq(studioProjects.id, projectId)).get();
+    if (!existing) throw new Error('Project not found');
+
+    const now = new Date();
+    const safeLyricsId = snapshot.lyricsId
+      ? (await this.db.select({ id: lyrics.id }).from(lyrics).where(eq(lyrics.id, snapshot.lyricsId)).get())?.id ?? null
+      : null;
+
+    this.db.transaction((tx) => {
+      tx.update(studioProjects)
+        .set({
+          title: snapshot.title ?? existing.title,
+          bpm: Number(snapshot.bpm ?? existing.bpm),
+          timeSigNum: Number(snapshot.timeSigNum ?? existing.timeSigNum),
+          timeSigDen: Number(snapshot.timeSigDen ?? existing.timeSigDen),
+          musicalKey: snapshot.musicalKey ?? existing.musicalKey,
+          masterVolumeDb: Number(snapshot.masterVolumeDb ?? existing.masterVolumeDb),
+          masteringPreset: snapshot.masteringPreset ?? existing.masteringPreset,
+          snapToGrid: snapshot.snapToGrid !== undefined ? Boolean(snapshot.snapToGrid) : existing.snapToGrid,
+          metronomeEnabled: snapshot.metronomeEnabled !== undefined ? Boolean(snapshot.metronomeEnabled) : existing.metronomeEnabled,
+          countInBars: Number(snapshot.countInBars ?? existing.countInBars),
+          loopEnabled: snapshot.loopEnabled !== undefined ? Boolean(snapshot.loopEnabled) : existing.loopEnabled,
+          loopStartBar: Number(snapshot.loopStartBar ?? existing.loopStartBar),
+          loopEndBar: Number(snapshot.loopEndBar ?? existing.loopEndBar),
+          lyricsId: safeLyricsId,
+          artist: snapshot.artist ?? existing.artist,
+          album: snapshot.album ?? existing.album,
+          genre: snapshot.genre ?? existing.genre,
+          producer: snapshot.producer ?? existing.producer,
+          songwriters: snapshot.songwriters ?? existing.songwriters,
+          isrc: snapshot.isrc ?? existing.isrc,
+          upc: snapshot.upc ?? existing.upc,
+          copyright: snapshot.copyright ?? existing.copyright,
+          explicit: snapshot.explicit !== undefined ? Boolean(snapshot.explicit) : existing.explicit,
+          coverArt: snapshot.coverArt !== undefined ? snapshot.coverArt : existing.coverArt,
+          sampleRate: Number(snapshot.sampleRate ?? existing.sampleRate),
+          bitDepth: Number(snapshot.bitDepth ?? existing.bitDepth),
+          loudnessTarget: snapshot.loudnessTarget ?? existing.loudnessTarget,
+          inputLatencyMs: Number(snapshot.inputLatencyMs ?? existing.inputLatencyMs),
+          referenceSongId: snapshot.referenceSongId !== undefined ? snapshot.referenceSongId : existing.referenceSongId,
+          checklistJson: snapshot.checklist ? JSON.stringify(snapshot.checklist) : existing.checklistJson,
+          description: snapshot.description ?? existing.description,
+          tags: snapshot.tags ?? existing.tags,
+          recordLabel: snapshot.recordLabel ?? existing.recordLabel,
+          releaseDate: snapshot.releaseDate ?? existing.releaseDate,
+          updatedAt: now,
+        })
+        .where(eq(studioProjects.id, projectId))
+        .run();
+
+      tx.delete(studioClips).where(eq(studioClips.projectId, projectId)).run();
+      tx.delete(studioTracks).where(eq(studioTracks.projectId, projectId)).run();
+
+      const tracksList: any[] = Array.isArray(snapshot.tracks) ? snapshot.tracks : [];
+      const validTrackIds = new Set<string>();
+      for (let i = 0; i < tracksList.length; i++) {
+        const tr = tracksList[i];
+        const trackId = String(tr.id || generateId());
+        validTrackIds.add(trackId);
+        tx.insert(studioTracks)
+          .values({
+            id: trackId,
+            projectId,
+            name: String(tr.name || `Track ${i + 1}`),
+            position: typeof tr.position === 'number' ? tr.position : i,
+            trackType: tr.trackType === 'beat' ? 'beat' : 'vocal',
+            volumeDb: Number(tr.volumeDb ?? 0),
+            pan: Math.round(Number(tr.pan ?? 0)),
+            reverbSend: Math.round(Number(tr.reverbSend ?? 0)),
+            muted: Boolean(tr.muted),
+            solo: Boolean(tr.solo),
+            armed: Boolean(tr.armed),
+            monitoring: Boolean(tr.monitoring),
+            fxPresetName: String(tr.fxPresetName || 'None'),
+            fxBlend: Math.round(Number(tr.fxBlend ?? 100)),
+            fxBypass: Boolean(tr.fxBypass),
+            fxChainJson: typeof tr.fxChainJson === 'string' ? tr.fxChainJson : JSON.stringify(tr.fxChain || []),
+            autopitchEnabled: Boolean(tr.autopitchEnabled),
+            autopitchStyle: String(tr.autopitchStyle || 'Dark Carti'),
+            autopitchAmount: Math.round(Number(tr.autopitchAmount ?? 88)),
+            autopitchRetuneMs: Number(tr.autopitchRetuneMs ?? 4),
+            autopitchFormant: Number(tr.autopitchFormant ?? 0),
+            autopitchHumanize: Math.round(Number(tr.autopitchHumanize ?? 12)),
+            busGroup: String(tr.busGroup || 'master'),
+            sidechainDucking: Boolean(tr.sidechainDucking),
+            automationJson:
+              typeof tr.automationJson === 'string' ? tr.automationJson : JSON.stringify(tr.automation || []),
+            color: normalizeBrandColor(tr.color, tr.trackType),
+            createdAt: tr.createdAt ? new Date(tr.createdAt) : now,
+            updatedAt: now,
+          })
+          .run();
+      }
+
+      const clipsList: any[] = Array.isArray(snapshot.clips) ? snapshot.clips : [];
+      for (const cl of clipsList) {
+        if (!validTrackIds.has(cl.trackId)) continue;
+        tx.insert(studioClips)
+          .values({
+            id: String(cl.id || generateId()),
+            projectId,
+            trackId: cl.trackId,
+            name: String(cl.name || 'Clip'),
+            filePath: String(cl.filePath || ''),
+            startSeconds: Number(cl.startSeconds ?? 0),
+            offsetSeconds: Number(cl.offsetSeconds ?? 0),
+            durationSeconds: Number(cl.durationSeconds ?? 0),
+            sourceDurationSeconds: Number(cl.sourceDurationSeconds ?? cl.durationSeconds ?? 0),
+            gainDb: Number(cl.gainDb ?? 0),
+            pitchSemitones: Number(cl.pitchSemitones ?? 0),
+            playbackRate: Number(cl.playbackRate ?? 1),
+            fadeInSeconds: Number(cl.fadeInSeconds ?? 0),
+            fadeOutSeconds: Number(cl.fadeOutSeconds ?? 0),
+            reversed: Boolean(cl.reversed),
+            muted: Boolean(cl.muted),
+            peaksJson: typeof cl.peaksJson === 'string' ? cl.peaksJson : JSON.stringify(cl.peaks || []),
+            color: String(cl.color || '#1db954'),
+            createdAt: cl.createdAt ? new Date(cl.createdAt) : now,
+            updatedAt: now,
+          })
+          .run();
+      }
+    });
+
+    return await this.getProject(projectId);
+  }
+
+  async saveSnapshot(
+    projectId: string,
+    label: string,
+    kind: 'auto' | 'manual' = 'auto',
+    rawSnapshot?: any
+  ) {
+    const snapSource = rawSnapshot || (await this.getProject(projectId));
+    if (!snapSource) throw new Error('Project not found');
+    const { linkedLyric: _ignored, ...cleanSnap } = snapSource;
+    const tracks = Array.isArray(cleanSnap.tracks) ? cleanSnap.tracks : [];
+    const clips = Array.isArray(cleanSnap.clips) ? cleanSnap.clips : [];
+    const now = new Date();
+    const row = {
+      id: generateId(),
+      projectId,
+      label: (label || 'Edit').trim().slice(0, 140),
+      kind,
+      trackCount: tracks.length,
+      clipCount: clips.length,
+      snapshotJson: JSON.stringify(cleanSnap),
+      createdAt: now,
+    };
+
+    await this.db.insert(studioSnapshots).values(row);
+
+    // Prune oldest auto checkpoints past 200 per project (keep all manual versions forever)
+    if (kind === 'auto') {
+      const autoRows = await this.db
+        .select({ id: studioSnapshots.id, kind: studioSnapshots.kind })
+        .from(studioSnapshots)
+        .where(eq(studioSnapshots.projectId, projectId))
+        .orderBy(desc(studioSnapshots.createdAt), desc(sql`rowid`))
+        .all();
+      const autoIds = autoRows.filter((r) => r.kind === 'auto').map((r) => r.id);
+      if (autoIds.length > 200) {
+        for (const staleId of autoIds.slice(200)) {
+          await this.db.delete(studioSnapshots).where(eq(studioSnapshots.id, staleId));
+        }
+      }
+    }
+
+    return {
+      id: row.id,
+      projectId: row.projectId,
+      label: row.label,
+      kind: row.kind as 'auto' | 'manual',
+      trackCount: row.trackCount,
+      clipCount: row.clipCount,
+      createdAt: row.createdAt,
+    };
+  }
+
+  async listSnapshots(projectId: string, includePayloadLimit = 0) {
+    const rows = await this.db
+      .select()
+      .from(studioSnapshots)
+      .where(eq(studioSnapshots.projectId, projectId))
+      .orderBy(desc(studioSnapshots.createdAt), desc(sql`rowid`))
+      .all();
+
+    return rows.map((r, idx) => ({
+      id: r.id,
+      projectId: r.projectId,
+      label: r.label,
+      kind: (r.kind === 'manual' ? 'manual' : 'auto') as 'auto' | 'manual',
+      trackCount: r.trackCount,
+      clipCount: r.clipCount,
+      createdAt: r.createdAt,
+      snapshot: idx < includePayloadLimit ? JSON.parse(r.snapshotJson) : undefined,
+    }));
+  }
+
+  async getSnapshot(snapshotId: string) {
+    const row = await this.db.select().from(studioSnapshots).where(eq(studioSnapshots.id, snapshotId)).get();
+    if (!row) return null;
+    return {
+      id: row.id,
+      projectId: row.projectId,
+      label: row.label,
+      kind: (row.kind === 'manual' ? 'manual' : 'auto') as 'auto' | 'manual',
+      trackCount: row.trackCount,
+      clipCount: row.clipCount,
+      createdAt: row.createdAt,
+      snapshot: JSON.parse(row.snapshotJson),
+    };
+  }
+
+  async deleteSnapshot(snapshotId: string) {
+    await this.db.delete(studioSnapshots).where(eq(studioSnapshots.id, snapshotId));
   }
 }

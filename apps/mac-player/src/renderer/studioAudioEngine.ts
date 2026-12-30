@@ -1504,14 +1504,11 @@ function buildTrackChain(
     }
   }
 
-  // Reverb Send: routes to ONE shared session AUX Convolver when provided (85% less FFT CPU across multi-track sessions)
+  // Reverb Send: routes to ONE shared session AUX Convolver when provided (connected post-muteGain below so muting/soloing silences reverb sends too)
   const reverbSendWet = ctx.createGain();
   reverbSendWet.gain.value = Math.min(1, track.reverbSend / 100) * 0.55;
   let reverbSendDry: GainNode | undefined;
-  if (sharedReverbDest) {
-    cursor.connect(reverbSendWet);
-    reverbSendWet.connect(sharedReverbDest);
-  } else {
+  if (!sharedReverbDest) {
     const sendSum = ctx.createGain();
     reverbSendDry = ctx.createGain();
     reverbSendDry.gain.value = 1;
@@ -1650,6 +1647,17 @@ function buildTrackChain(
   trackVol.connect(panner);
   panner.connect(muteGain);
   muteGain.connect(destination);
+  if (sharedReverbDest) {
+    muteGain.connect(reverbSendWet);
+    reverbSendWet.connect(sharedReverbDest);
+  }
+  disposables.push(() => {
+    try {
+      muteGain.disconnect();
+    } catch {
+      // ignore
+    }
+  });
 
   return {
     input: trackInput,
@@ -1814,9 +1822,10 @@ function scheduleTrackAutomationAndDucking(
 
   // Dynamic beat pocket sidechain ducking on dedicated duckGain node (stacks cleanly with volume automation)
   if (allowDucking && track.trackType === 'beat' && track.sidechainDucking) {
+    const anySolo = project.tracks.some((t) => t.solo);
     const vocalClips = project.clips.filter((vc) => {
       const vt = project.tracks.find((t) => t.id === vc.trackId);
-      return vt && vt.trackType === 'vocal' && !vc.muted && !vt.muted;
+      return vt && vt.trackType === 'vocal' && !vc.muted && !vt.muted && (!anySolo || vt.solo);
     });
     const duckDepth = dbToGain(-2.4);
     for (const vc of vocalClips) {

@@ -113,6 +113,38 @@ export interface VibbaAPI {
   studioDeleteClip: (clipId: string) => Promise<void>;
   studioSplitClip: (clipId: string, splitTimelineSeconds: number) => Promise<any>;
   studioDuplicateClip: (clipId: string) => Promise<any>;
+  studioRestoreSnapshot: (projectId: string, snapshot: any) => Promise<any>;
+  studioSaveSnapshot: (
+    projectId: string,
+    label: string,
+    kind?: 'auto' | 'manual',
+    snapshot?: any
+  ) => Promise<{
+    id: string;
+    projectId: string;
+    label: string;
+    kind: 'auto' | 'manual';
+    trackCount: number;
+    clipCount: number;
+    createdAt: string | Date;
+  }>;
+  studioListSnapshots: (
+    projectId: string,
+    includePayloadLimit?: number
+  ) => Promise<
+    {
+      id: string;
+      projectId: string;
+      label: string;
+      kind: 'auto' | 'manual';
+      trackCount: number;
+      clipCount: number;
+      createdAt: string | Date;
+      snapshot?: any;
+    }[]
+  >;
+  studioGetSnapshot: (snapshotId: string) => Promise<any>;
+  studioDeleteSnapshot: (snapshotId: string) => Promise<void>;
   studioListPresets: () => Promise<any[]>;
   studioSavePreset: (input: { name: string; description?: string; category?: string; fxChain: any[] }) => Promise<any>;
   studioDeletePreset: (id: string) => Promise<void>;
@@ -241,6 +273,14 @@ contextBridge.exposeInMainWorld('vibba', {
   studioDeleteClip: (clipId: string) => ipcRenderer.invoke('studio-delete-clip', clipId),
   studioSplitClip: (clipId: string, splitTimelineSeconds: number) => ipcRenderer.invoke('studio-split-clip', clipId, splitTimelineSeconds),
   studioDuplicateClip: (clipId: string) => ipcRenderer.invoke('studio-duplicate-clip', clipId),
+  studioRestoreSnapshot: (projectId: string, snapshot: any) =>
+    ipcRenderer.invoke('studio-restore-snapshot', projectId, snapshot),
+  studioSaveSnapshot: (projectId: string, label: string, kind: 'auto' | 'manual' = 'auto', snapshot?: any) =>
+    ipcRenderer.invoke('studio-save-snapshot', projectId, label, kind, snapshot),
+  studioListSnapshots: (projectId: string, includePayloadLimit = 0) =>
+    ipcRenderer.invoke('studio-list-snapshots', projectId, includePayloadLimit),
+  studioGetSnapshot: (snapshotId: string) => ipcRenderer.invoke('studio-get-snapshot', snapshotId),
+  studioDeleteSnapshot: (snapshotId: string) => ipcRenderer.invoke('studio-delete-snapshot', snapshotId),
   studioListPresets: () => ipcRenderer.invoke('studio-list-presets'),
   studioSavePreset: (input) => ipcRenderer.invoke('studio-save-preset', input),
   studioDeletePreset: (id: string) => ipcRenderer.invoke('studio-delete-preset', id),
