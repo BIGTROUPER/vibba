@@ -1,6 +1,6 @@
 {
   "name": "vibba-mac",
-  "version": "0.1.6",
+  "version": "0.1.7",
   "description": "Vibba music player for macOS",
   "main": "dist/main.js",
   "author": "BigTrouper",
