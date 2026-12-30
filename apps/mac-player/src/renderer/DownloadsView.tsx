@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { PlayIcon, ListIcon, ClockIcon, LoaderIcon, CheckIcon, AlertCircleIcon, DownloadIcon, MoreIcon } from './Icons';
+import { PlayIcon, ListIcon, ClockIcon, LoaderIcon, CheckIcon, AlertCircleIcon, DownloadIcon, MoreIcon, RefreshIcon } from './Icons';
 import { MediaImage } from './MediaImage';
 
 
@@ -387,6 +387,9 @@ const DownloadsView: React.FC = () => {
                       <span style={{ textTransform: 'capitalize' }}>
                         {download.status}
                       </span>
+                      {download.status === 'processing' && (
+                        <span>{download.progress}%</span>
+                      )}
                     </div>
                     {download.status === 'processing' && (
                       <div style={{ width: '60px', height: '3px', background: '#222', borderRadius: '2px' }}>
@@ -394,10 +397,53 @@ const DownloadsView: React.FC = () => {
                       </div>
                     )}
                   </div>
+                  {download.status === 'failed' && download.error && (
+                    <div
+                      title={download.error}
+                      style={{
+                        marginTop: '4px',
+                        fontSize: '11px',
+                        color: '#e57373',
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {download.error.split('\n').filter((l) => l.includes('ERROR:') || l.includes('FFmpeg') || l.includes('found')).pop() || download.error}
+                    </div>
+                  )}
                 </div>
 
                 {/* Time & More Menu */}
                 <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexShrink: 0 }}>
+                  {download.status === 'failed' && (
+                    <button
+                      onClick={async () => {
+                        try {
+                          await window.vibba.retryDownload(download.id);
+                          await loadDownloads();
+                        } catch (err: any) {
+                          alert(err.message);
+                        }
+                      }}
+                      style={{
+                        padding: '6px 10px',
+                        background: '#222',
+                        border: '1px solid #333',
+                        borderRadius: '6px',
+                        color: '#fff',
+                        cursor: 'pointer',
+                        fontSize: '12px',
+                        display: 'flex',
+                        alignItems: 'center',
+                        gap: '5px',
+                      }}
+                      title="Retry download"
+                    >
+                      <RefreshIcon size={13} />
+                      Retry
+                    </button>
+                  )}
                   <span style={{ fontSize: '12px', color: '#555' }}>
                     {new Date(download.createdAt).toLocaleDateString()}
                   </span>

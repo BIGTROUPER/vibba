@@ -5,6 +5,7 @@ export interface CreatePlaylistOptions {
   name: string;
   description?: string;
   coverArt?: string;
+  kind?: 'general' | 'beats';
 }
 
 /**
@@ -26,6 +27,7 @@ export class PlaylistManager {
       name: options.name,
       description: options.description,
       coverArt: options.coverArt,
+      kind: options.kind || 'general',
       createdAt: new Date(),
       updatedAt: new Date(),
       syncedAt: null,

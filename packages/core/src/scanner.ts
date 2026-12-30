@@ -62,6 +62,8 @@ export async function scanMusicDirectory(options: ScannerOptions): Promise<Scann
 export async function findMusicFiles(directory: string, recursive: boolean): Promise<string[]> {
   const musicFiles: string[] = [];
 
+  const IGNORED_DIRS = new Set(['Release Packs', 'Stems', 'node_modules', '.git']);
+
   async function scan(dir: string) {
     const entries = await fs.promises.readdir(dir, { withFileTypes: true });
 
@@ -69,6 +71,7 @@ export async function findMusicFiles(directory: string, recursive: boolean): Pro
       const fullPath = path.join(dir, entry.name);
 
       if (entry.isDirectory() && recursive) {
+        if (entry.name.startsWith('.') || IGNORED_DIRS.has(entry.name)) continue;
         await scan(fullPath);
       } else if (entry.isFile()) {
         const ext = path.extname(entry.name).toLowerCase();

@@ -183,6 +183,26 @@ export class MusicLibrary {
   }
 
   /**
+   * Updates editable beat/song metadata (BPM, key, beat flag)
+   */
+  async updateSongMeta(
+    songId: string,
+    updates: { bpm?: number | null; musicalKey?: string | null; isBeat?: boolean }
+  ) {
+    await this.db
+      .update(songs)
+      .set({
+        ...(updates.bpm !== undefined ? { bpm: updates.bpm } : {}),
+        ...(updates.musicalKey !== undefined ? { musicalKey: updates.musicalKey } : {}),
+        ...(updates.isBeat !== undefined ? { isBeat: updates.isBeat } : {}),
+        updatedAt: new Date(),
+      })
+      .where(eq(songs.id, songId));
+
+    return await this.db.select().from(songs).where(eq(songs.id, songId)).get();
+  }
+
+  /**
    * Gets all unique artists
    */
   async getArtists() {

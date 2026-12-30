@@ -19,13 +19,13 @@ import {
   GridIcon,
   MoreIcon,
   DownloadIcon,
+  MicIcon,
+  CopyIcon,
 } from './Icons';
 
-
-
-
-
 import DownloadsView from './DownloadsView';
+import LyricsStudio from './LyricsStudio';
+import RecordingStudio from './RecordingStudio';
 import { MediaImage } from './MediaImage';
 
 
@@ -37,6 +37,8 @@ interface Song {
   duration?: number;
   filePath: string;
   coverArt?: string;
+  bpm?: number | null;
+  musicalKey?: string | null;
 }
 
 type RepeatMode = 'off' | 'all' | 'one';
@@ -54,6 +56,10 @@ interface SongRowProps {
   handleToggleFavoriteClick: (songId: string, event?: React.MouseEvent) => void;
   setSongMenuOpen: (id: string | null) => void;
   handleRevealInFinder: (filePath: string, e: React.MouseEvent) => void;
+  lyricsCount?: number;
+  onOpenLyricsStudio?: (song: Song, e?: React.MouseEvent) => void;
+  onOpenRecordingStudio?: (song: Song, e?: React.MouseEvent) => void;
+  onRemoveFromPlaylist?: (songId: string, e: React.MouseEvent) => void;
   dragHandle?: React.ReactNode;
 }
 
@@ -72,6 +78,10 @@ const SongRow: React.FC<SongRowProps> = ({
   handleToggleFavoriteClick,
   setSongMenuOpen,
   handleRevealInFinder,
+  lyricsCount = 0,
+  onOpenLyricsStudio,
+  onOpenRecordingStudio,
+  onRemoveFromPlaylist,
   dragHandle
 }) => {
   const isNowPlaying = currentSong?.id === song.id;
@@ -172,6 +182,29 @@ const SongRow: React.FC<SongRowProps> = ({
       </div>
 
       <div style={{ display: 'flex', alignItems: 'center', gap: windowWidth < 768 ? '4px' : '8px', flexShrink: 0 }}>
+        {lyricsCount > 0 && onOpenLyricsStudio && (
+          <button
+            onPointerDown={(e) => e.stopPropagation()}
+            onClick={(e) => onOpenLyricsStudio(song, e)}
+            style={{
+              padding: '3px 8px',
+              background: 'rgba(29,185,84,0.14)',
+              border: '1px solid rgba(29,185,84,0.4)',
+              borderRadius: '999px',
+              color: '#1db954',
+              fontSize: '11px',
+              fontWeight: '600',
+              cursor: 'pointer',
+              display: 'flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+            title="View attached lyrics in Lyrics Studio"
+          >
+            <MicIcon size={11} color="#1db954" />
+            {lyricsCount}
+          </button>
+        )}
         <span style={{
           fontSize: '13px',
           color: '#888',
@@ -240,6 +273,76 @@ const SongRow: React.FC<SongRowProps> = ({
               zIndex: 1000,
               boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
             }}>
+              {onOpenRecordingStudio && (
+                <button
+                  onClick={(e) => onOpenRecordingStudio(song, e)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: 'transparent',
+                    border: 'none',
+                    borderRadius: '4px',
+                    color: '#ef4444',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    fontWeight: '600',
+                    textAlign: 'left',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                >
+                  Record on Beat (Studio)
+                </button>
+              )}
+              {onOpenLyricsStudio && (
+                <button
+                  onClick={(e) => onOpenLyricsStudio(song, e)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: 'transparent',
+                    border: 'none',
+                    borderRadius: '4px',
+                    color: '#1db954',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    textAlign: 'left',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                >
+                  Open in Lyrics Studio
+                </button>
+              )}
+              {onRemoveFromPlaylist && (
+                <button
+                  onClick={(e) => onRemoveFromPlaylist(song.id, e)}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px',
+                    background: 'transparent',
+                    border: 'none',
+                    borderRadius: '4px',
+                    color: '#e57373',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    textAlign: 'left',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '8px',
+                  }}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
+                >
+                  Remove from Playlist
+                </button>
+              )}
               <button
                 onClick={(e) => handleRevealInFinder(song.filePath, e)}
                 style={{
@@ -338,11 +441,14 @@ const App: React.FC = () => {
   const [activeTab, setActiveTab] = useState<'library' | 'playlists' | 'favorites' | 'history' | 'downloads'>('library');
   const [updateStatus, setUpdateStatus] = useState<'none' | 'available' | 'ready'>('none');
   const [appVersion, setAppVersion] = useState<string>('');
-  const [currentView, setCurrentView] = useState<'songs' | 'favorites' | 'playlists' | 'downloads'>('songs');
+  const [currentView, setCurrentView] = useState<'songs' | 'favorites' | 'playlists' | 'downloads' | 'studio'>('songs');
 
   const [favorites, setFavorites] = useState<Song[]>([]);
+  const [studioInitialBeat, setStudioInitialBeat] = useState<Song | null>(null);
+  const [studioOpenLyrics, setStudioOpenLyrics] = useState<boolean>(true);
   const [showCreatePlaylistDialog, setShowCreatePlaylistDialog] = useState(false);
   const [newPlaylistName, setNewPlaylistName] = useState('');
+  const [newPlaylistKind, setNewPlaylistKind] = useState<'general' | 'beats'>('general');
   const [newPlaylistCoverArt, setNewPlaylistCoverArt] = useState<string | null>(null);
   const [playlistViewMode, setPlaylistViewMode] = useState<'list' | 'grid'>('grid');
   const [selectedPlaylist, setSelectedPlaylist] = useState<any | null>(null);
@@ -351,7 +457,13 @@ const App: React.FC = () => {
   const [scrubberHover, setScrubberHover] = useState(false);
   const [showEditPlaylistDialog, setShowEditPlaylistDialog] = useState(false);
   const [editPlaylistName, setEditPlaylistName] = useState('');
+  const [editPlaylistKind, setEditPlaylistKind] = useState<'general' | 'beats'>('general');
   const [editPlaylistCoverArt, setEditPlaylistCoverArt] = useState<string | null>(null);
+  const [studioSongId, setStudioSongId] = useState<string | null>(null);
+  const [lyricsCountMap, setLyricsCountMap] = useState<Record<string, number>>({});
+  const [showAddSongsModal, setShowAddSongsModal] = useState(false);
+  const [addSongsSearch, setAddSongsSearch] = useState('');
+  const [playlistExportStatus, setPlaylistExportStatus] = useState<string | null>(null);
   const [isDraggingOver, setIsDraggingOver] = useState(false);
   const [songMenuOpen, setSongMenuOpen] = useState<string | null>(null);
   const progressIntervalRef = useRef<number | null>(null);
@@ -411,6 +523,7 @@ const App: React.FC = () => {
       await loadSongs();
       await loadPlaylists();
       await loadFavorites();
+      await loadLyricsCounts();
       // Short delay to show the loading screen
       setTimeout(() => setIsLoading(false), 1000);
     };
@@ -461,6 +574,64 @@ const App: React.FC = () => {
     setFavorites(favs);
   };
 
+  const loadLyricsCounts = async () => {
+    try {
+      const allLyrics = await window.vibba.getLyrics();
+      const counts: Record<string, number> = {};
+      for (const l of allLyrics) {
+        if (l.songId) {
+          counts[l.songId] = (counts[l.songId] || 0) + 1;
+        }
+      }
+      setLyricsCountMap(counts);
+    } catch (err) {
+      console.error('Failed to load lyrics counts:', err);
+    }
+  };
+
+  const openLyricsForSong = (song?: Song | null, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setSongMenuOpen(null);
+    if (howl) howl.pause();
+    setStudioSongId(song?.id || null);
+    setStudioInitialBeat(song || null);
+    setStudioOpenLyrics(true);
+    setCurrentView('studio');
+  };
+
+  const openRecordingOnBeat = (song?: Song | null, e?: React.MouseEvent) => {
+    if (e) e.stopPropagation();
+    setSongMenuOpen(null);
+    if (howl) {
+      howl.pause();
+    }
+    setStudioSongId(song?.id || null);
+    setStudioInitialBeat(song || null);
+    setStudioOpenLyrics(true);
+    setCurrentView('studio');
+  };
+
+  const handleExportBeatPlaylist = async () => {
+    if (!selectedPlaylist) return;
+    try {
+      const summary = await window.vibba.exportBeatPlaylistSummary(selectedPlaylist.id);
+      await navigator.clipboard.writeText(summary);
+      setPlaylistExportStatus('Copied Beat Playlist + Lyrics pack to clipboard!');
+      setTimeout(() => setPlaylistExportStatus(null), 2600);
+    } catch (err: any) {
+      alert(`Failed to export beat playlist: ${err.message}`);
+    }
+  };
+
+  const handleRemoveFromPlaylist = async (songId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSongMenuOpen(null);
+    if (!selectedPlaylist) return;
+    await window.vibba.removeFromPlaylist(selectedPlaylist.id, songId);
+    await loadPlaylistSongs(selectedPlaylist.id);
+    await loadPlaylists();
+  };
+
   const handleCreatePlaylist = async () => {
     setShowCreatePlaylistDialog(true);
     setShowPlaylistMenu(false);
@@ -468,9 +639,10 @@ const App: React.FC = () => {
 
   const handleCreatePlaylistSubmit = async () => {
     if (newPlaylistName.trim()) {
-      await window.vibba.createPlaylist(newPlaylistName.trim(), newPlaylistCoverArt);
+      await window.vibba.createPlaylist(newPlaylistName.trim(), newPlaylistCoverArt, newPlaylistKind);
       await loadPlaylists();
       setNewPlaylistName('');
+      setNewPlaylistKind('general');
       setNewPlaylistCoverArt(null);
       setShowCreatePlaylistDialog(false);
     }
@@ -507,6 +679,7 @@ const App: React.FC = () => {
   const handleEditPlaylist = () => {
     if (!selectedPlaylist) return;
     setEditPlaylistName(selectedPlaylist.name);
+    setEditPlaylistKind(selectedPlaylist.kind === 'beats' ? 'beats' : 'general');
     setEditPlaylistCoverArt(selectedPlaylist.coverArt || null);
     setShowEditPlaylistDialog(true);
   };
@@ -516,6 +689,7 @@ const App: React.FC = () => {
 
     await window.vibba.updatePlaylist(selectedPlaylist.id, {
       name: editPlaylistName.trim(),
+      kind: editPlaylistKind,
       coverArt: editPlaylistCoverArt,
     });
 
@@ -523,6 +697,7 @@ const App: React.FC = () => {
     setSelectedPlaylist({
       ...selectedPlaylist,
       name: editPlaylistName.trim(),
+      kind: editPlaylistKind,
       coverArt: editPlaylistCoverArt,
     });
 
@@ -582,7 +757,7 @@ const App: React.FC = () => {
 
     try {
       setIsScanning(true);
-      const filePaths = audioFiles.map(file => file.path);
+      const filePaths = audioFiles.map(file => window.vibba.getPathForFile(file)).filter(Boolean);
       const result = await window.vibba.importFiles(filePaths);
 
       alert(`Import complete!\nImported: ${result.imported}\nFailed/Skipped: ${result.failed}`);
@@ -910,8 +1085,7 @@ const App: React.FC = () => {
           zIndex: 9999,
           width: 'calc(100% - 60px)',
           maxWidth: '400px',
-          background: 'rgba(30, 30, 30, 0.95)',
-          backdropFilter: 'blur(10px)',
+          background: '#1c1c1c',
           border: '1px solid #333',
           borderRadius: '12px',
           padding: '12px 16px',
@@ -1065,8 +1239,60 @@ const App: React.FC = () => {
                   <DownloadIcon size={14} />
                   Downloads
                 </button>
+                <button
+                  onClick={() => {
+                    if (howl) howl.pause();
+                    setStudioInitialBeat(null);
+                    setStudioSongId(currentSong?.id || null);
+                    setStudioOpenLyrics(true);
+                    setCurrentView('studio');
+                    setSelectedPlaylist(null);
+                  }}
+                  style={{
+                    padding: '8px 16px',
+                    background: currentView === 'studio' ? '#1db954' : 'transparent',
+                    border: currentView === 'studio' ? '1px solid #1db954' : '1px solid #333',
+                    borderRadius: '6px',
+                    color: currentView === 'studio' ? '#000' : '#fff',
+                    cursor: 'pointer',
+                    fontSize: '13px',
+                    fontWeight: currentView === 'studio' ? '700' : '500',
+                    transition: 'all 0.2s',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '6px',
+                  }}
+                >
+                  <MicIcon size={14} color={currentView === 'studio' ? '#000' : '#1db954'} />
+                  Studio
+                </button>
               </div>
 
+            )}
+            {!musicDir && (
+              <button
+                onClick={() => {
+                  setStudioInitialBeat(null);
+                  setStudioOpenLyrics(true);
+                  setCurrentView('studio');
+                }}
+                style={{
+                  padding: '8px 16px',
+                  background: currentView === 'studio' ? '#1db954' : 'transparent',
+                  border: currentView === 'studio' ? '1px solid #1db954' : '1px solid #333',
+                  borderRadius: '6px',
+                  color: currentView === 'studio' ? '#000' : '#fff',
+                  cursor: 'pointer',
+                  fontSize: '13px',
+                  fontWeight: currentView === 'studio' ? '700' : '500',
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+              >
+                <MicIcon size={14} color={currentView === 'studio' ? '#000' : '#1db954'} />
+                Studio
+              </button>
             )}
           </div>
           <div style={{
@@ -1139,7 +1365,7 @@ const App: React.FC = () => {
         </div>
 
         {/* Search Bar */}
-        {musicDir && (
+        {musicDir && currentView !== 'studio' && (
           <input
             type="text"
             placeholder="Search songs, artists, albums..."
@@ -1177,18 +1403,20 @@ const App: React.FC = () => {
       <div style={{ display: 'flex', flex: 1, overflow: 'hidden' }}>
         {/* Song List */}
         <div
-          onDragOver={handleDragOver}
-          onDragLeave={handleDragLeave}
-          onDrop={handleDrop}
+          onDragOver={currentView === 'studio' ? undefined : handleDragOver}
+          onDragLeave={currentView === 'studio' ? undefined : handleDragLeave}
+          onDrop={currentView === 'studio' ? undefined : handleDrop}
           style={{
             flex: 1,
-            overflowY: 'auto',
-            padding: windowWidth < 768 ? '15px 20px' : '20px 30px',
+            overflowY: currentView === 'studio' ? 'hidden' : 'auto',
+            padding: currentView === 'studio' ? '10px 14px' : (windowWidth < 768 ? '15px 20px' : '20px 30px'),
             position: 'relative',
+            display: currentView === 'studio' ? 'flex' : 'block',
+            flexDirection: 'column',
           }}
         >
           {/* Drag overlay */}
-          {isDraggingOver && (
+          {isDraggingOver && currentView !== 'studio' && (
             <div style={{
               position: 'absolute',
               inset: 0,
@@ -1219,6 +1447,21 @@ const App: React.FC = () => {
             </div>
           )}
           {(() => {
+            // Unified Studio DAW + Lyrics View
+            if (currentView === 'studio') {
+              return (
+                <RecordingStudio
+                  songs={songs}
+                  playlists={playlists}
+                  favorites={favorites}
+                  initialBeatSong={studioInitialBeat}
+                  initialLyricsOpen={studioOpenLyrics}
+                  initialLyricSongId={studioSongId}
+                  onLibraryChanged={loadSongs}
+                  onLyricsChanged={loadLyricsCounts}
+                />
+              );
+            }
             // Downloads View
             if (currentView === 'downloads') {
               return <DownloadsView />;
@@ -1233,17 +1476,66 @@ const App: React.FC = () => {
                     justifyContent: 'space-between',
                     alignItems: 'center',
                     marginBottom: '20px',
+                    flexWrap: 'wrap',
+                    gap: '10px',
                   }}>
-                    <h2 style={{ fontSize: '24px', fontWeight: '600', margin: 0 }}>
-                      {selectedPlaylist ? selectedPlaylist.name : 'Playlists'}
-                    </h2>
-                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                      <h2 style={{ fontSize: '24px', fontWeight: '600', margin: 0 }}>
+                        {selectedPlaylist ? selectedPlaylist.name : 'Playlists'}
+                      </h2>
+                      {playlistExportStatus && (
+                        <span style={{ fontSize: '12px', color: '#1db954' }}>{playlistExportStatus}</span>
+                      )}
+                    </div>
+                    <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
                       {selectedPlaylist ? (
                         <>
                           <button
+                            onClick={() => {
+                              setAddSongsSearch('');
+                              setShowAddSongsModal(true);
+                            }}
+                            style={{
+                              padding: '10px 16px',
+                              background: '#1db954',
+                              border: 'none',
+                              borderRadius: '6px',
+                              color: '#000',
+                              cursor: 'pointer',
+                              fontSize: '13px',
+                              fontWeight: '700',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                          >
+                            <PlusIcon size={15} color="#000" />
+                            Add Songs
+                          </button>
+                          <button
+                            onClick={handleExportBeatPlaylist}
+                            style={{
+                              padding: '10px 16px',
+                              background: '#222',
+                              border: '1px solid #333',
+                              borderRadius: '6px',
+                              color: '#fff',
+                              cursor: 'pointer',
+                              fontSize: '13px',
+                              fontWeight: '500',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                            }}
+                            title="Copy all beat file paths + attached lyrics so you can share for feedback & suggestions"
+                          >
+                            <CopyIcon size={14} />
+                            Export Pack
+                          </button>
+                          <button
                             onClick={handleEditPlaylist}
                             style={{
-                              padding: '10px 20px',
+                              padding: '10px 16px',
                               background: '#222',
                               border: '1px solid #333',
                               borderRadius: '6px',
@@ -1374,6 +1666,10 @@ const App: React.FC = () => {
                                 handleToggleFavoriteClick={handleToggleFavoriteClick}
                                 setSongMenuOpen={setSongMenuOpen}
                                 handleRevealInFinder={handleRevealInFinder}
+                                lyricsCount={lyricsCountMap[s.id] || 0}
+                                onOpenLyricsStudio={openLyricsForSong}
+                                onOpenRecordingStudio={openRecordingOnBeat}
+                                onRemoveFromPlaylist={handleRemoveFromPlaylist}
                               />
                             ))}
                           </SortableContext>
@@ -1471,8 +1767,24 @@ const App: React.FC = () => {
                               whiteSpace: 'nowrap',
                               overflow: 'hidden',
                               textOverflow: 'ellipsis',
+                              display: 'flex',
+                              alignItems: 'center',
+                              gap: '6px',
                             }}>
-                              {playlist.name}
+                              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>{playlist.name}</span>
+                              {playlist.kind === 'beats' && (
+                                <span style={{
+                                  fontSize: '10px',
+                                  padding: '2px 6px',
+                                  borderRadius: '4px',
+                                  background: 'rgba(29,185,84,0.18)',
+                                  color: '#1db954',
+                                  fontWeight: '700',
+                                  flexShrink: 0,
+                                }}>
+                                  BEATS
+                                </span>
+                              )}
                             </div>
                             <div style={{
                               fontSize: '13px',
@@ -1597,6 +1909,9 @@ const App: React.FC = () => {
                     handleToggleFavoriteClick={handleToggleFavoriteClick}
                     setSongMenuOpen={setSongMenuOpen}
                     handleRevealInFinder={handleRevealInFinder}
+                    lyricsCount={lyricsCountMap[song.id] || 0}
+                    onOpenLyricsStudio={openLyricsForSong}
+                    onOpenRecordingStudio={openRecordingOnBeat}
                   />
                 ))}
               </div>
@@ -1606,29 +1921,31 @@ const App: React.FC = () => {
         </div>
 
         {/* Right Sidebar */}
-        {currentSong && windowWidth >= 900 && (
+        {currentSong && windowWidth >= 900 && currentView !== 'studio' && (
           <div style={{
-            width: '320px',
+            width: '340px',
             background: '#141414',
             borderLeft: '1px solid rgba(255,255,255,0.05)',
-            padding: '30px',
+            padding: '24px',
             overflowY: 'auto',
             display: 'flex',
             flexDirection: 'column',
-            gap: '24px',
+            gap: '20px',
           }}>
-            {/* Album Art with Play/Pause Overlay */}
+            {/* Album Art with Play/Pause Overlay (flexShrink: 0 prevents chopping) */}
             <div style={{
               width: '100%',
-              aspectRatio: '1',
-              background: '#222',
-              borderRadius: '8px',
+              aspectRatio: '1 / 1',
+              flexShrink: 0,
+              background: '#1a1a1d',
+              borderRadius: '10px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
               position: 'relative',
               cursor: 'pointer',
               overflow: 'hidden',
+              border: '1px solid #232329',
             }}
               onClick={togglePlayPause}
             >
@@ -1638,15 +1955,12 @@ const App: React.FC = () => {
                 iconSize={80}
               />
 
-
-
-
               {/* Play/Pause Overlay */}
               <div style={{
                 position: 'absolute',
                 inset: 0,
-                background: 'rgba(0,0,0,0.5)',
-                borderRadius: '8px',
+                background: 'rgba(0,0,0,0.48)',
+                borderRadius: '10px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -1657,8 +1971,8 @@ const App: React.FC = () => {
                 onMouseLeave={(e) => e.currentTarget.style.opacity = '0'}
               >
                 <div style={{
-                  width: '64px',
-                  height: '64px',
+                  width: '56px',
+                  height: '56px',
                   borderRadius: '50%',
                   background: '#fff',
                   display: 'flex',
@@ -1666,138 +1980,176 @@ const App: React.FC = () => {
                   justifyContent: 'center',
                   color: '#000',
                 }}>
-                  {isPlaying ? <PauseIcon size={28} /> : <PlayIcon size={28} />}
+                  {isPlaying ? <PauseIcon size={24} /> : <PlayIcon size={24} />}
                 </div>
               </div>
             </div>
 
-            {/* Song Details */}
-            <div>
-              <div style={{
-                fontSize: '20px',
-                fontWeight: '600',
-                marginBottom: '8px',
-                color: '#fff',
-              }}>
-                {currentSong.title}
-              </div>
-              <div style={{
-                fontSize: '14px',
-                color: '#888',
-                marginBottom: '4px',
-              }}>
-                {currentSong.artist || 'Unknown Artist'}
-              </div>
-              {currentSong.album && (
-                <div style={{
-                  fontSize: '14px',
-                  color: '#888',
-                }}>
-                  {currentSong.album}
+            {/* Song Details + Subtle Icon-Driven Action Strip */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', flexShrink: 0 }}>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
+                <div style={{ minWidth: 0, flex: 1 }}>
+                  <div
+                    title={currentSong.title}
+                    style={{
+                      fontSize: '18px',
+                      fontWeight: '700',
+                      color: '#fff',
+                      overflow: 'hidden',
+                      textOverflow: 'ellipsis',
+                      whiteSpace: 'nowrap',
+                      marginBottom: '4px',
+                    }}
+                  >
+                    {currentSong.title}
+                  </div>
+                  <div style={{ fontSize: '13px', color: '#888', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    {currentSong.artist || 'Unknown Artist'}{currentSong.album ? ` • ${currentSong.album}` : ''}
+                  </div>
                 </div>
-              )}
-            </div>
+              </div>
 
-            {/* Actions */}
-            <div style={{
-              display: 'flex',
-              flexDirection: 'column',
-              gap: '12px',
-            }}>
-              <button
-                onClick={() => handleToggleFavoriteClick(currentSong.id)}
-                style={{
-                  padding: '12px 16px',
-                  background: '#222',
-                  border: '1px solid #333',
-                  borderRadius: '6px',
-                  color: '#fff',
-                  cursor: 'pointer',
-                  fontSize: '14px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  transition: 'all 0.2s',
-                }}
-                onMouseEnter={(e) => e.currentTarget.style.background = '#2a2a2a'}
-                onMouseLeave={(e) => e.currentTarget.style.background = '#222'}
-              >
-                <HeartIcon
-                  size={16}
-                  filled={favorites.some(f => f.id === currentSong.id)}
-                />
-                {favorites.some(f => f.id === currentSong.id) ? 'Remove from Favorites' : 'Add to Favorites'}
-              </button>
-
-              <div style={{ position: 'relative' }}>
+              {/* Subtle Icon Action Bar */}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', position: 'relative' }}>
                 <button
-                  onClick={() => setShowPlaylistMenu(!showPlaylistMenu)}
+                  onClick={() => handleToggleFavoriteClick(currentSong.id)}
+                  title={favorites.some(f => f.id === currentSong.id) ? 'Remove from Favorites' : 'Add to Favorites'}
                   style={{
-                    width: '100%',
-                    padding: '12px 16px',
-                    background: '#222',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '8px',
+                    background: favorites.some(f => f.id === currentSong.id) ? 'rgba(29,185,84,0.14)' : '#1a1a1d',
+                    border: favorites.some(f => f.id === currentSong.id) ? '1px solid rgba(29,185,84,0.45)' : '1px solid #2a2a32',
                     color: '#fff',
                     cursor: 'pointer',
-                    fontSize: '14px',
                     display: 'flex',
                     alignItems: 'center',
-                    gap: '8px',
-                    transition: 'all 0.2s',
+                    justifyContent: 'center',
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = '#2a2a2a'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = '#222'}
+                >
+                  <HeartIcon size={16} filled={favorites.some(f => f.id === currentSong.id)} />
+                </button>
+
+                <button
+                  onClick={() => setShowPlaylistMenu(!showPlaylistMenu)}
+                  title="Add to Playlist"
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '8px',
+                    background: showPlaylistMenu ? '#26262c' : '#1a1a1d',
+                    border: '1px solid #2a2a32',
+                    color: '#fff',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
                 >
                   <ListIcon size={16} />
-                  Add to Playlist
+                </button>
+
+                <button
+                  onClick={() => openLyricsForSong(currentSong)}
+                  title="Lyrics in Studio"
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '8px',
+                    background: (lyricsCountMap[currentSong.id] || 0) > 0 ? 'rgba(29,185,84,0.14)' : '#1a1a1d',
+                    border: (lyricsCountMap[currentSong.id] || 0) > 0 ? '1px solid rgba(29,185,84,0.45)' : '1px solid #2a2a32',
+                    color: (lyricsCountMap[currentSong.id] || 0) > 0 ? '#1db954' : '#d4d4d8',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    position: 'relative',
+                  }}
+                >
+                  <MicIcon size={15} color={(lyricsCountMap[currentSong.id] || 0) > 0 ? '#1db954' : '#d4d4d8'} />
+                  {(lyricsCountMap[currentSong.id] || 0) > 0 && (
+                    <span style={{
+                      position: 'absolute',
+                      top: '-4px',
+                      right: '-4px',
+                      minWidth: '15px',
+                      height: '15px',
+                      borderRadius: '999px',
+                      background: '#1db954',
+                      color: '#000',
+                      fontSize: '9px',
+                      fontWeight: '800',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      padding: '0 3px',
+                    }}>
+                      {lyricsCountMap[currentSong.id]}
+                    </span>
+                  )}
+                </button>
+
+                <button
+                  onClick={() => openRecordingOnBeat(currentSong)}
+                  title="Record on Beat in Studio"
+                  style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '8px',
+                    background: 'rgba(239,68,68,0.14)',
+                    border: '1px solid rgba(239,68,68,0.45)',
+                    color: '#ef4444',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    marginLeft: 'auto',
+                  }}
+                >
+                  <span style={{ width: '9px', height: '9px', borderRadius: '50%', background: '#ef4444' }} />
                 </button>
 
                 {showPlaylistMenu && (
                   <div style={{
                     position: 'absolute',
-                    bottom: '100%',
+                    top: '44px',
                     left: 0,
                     right: 0,
-                    marginBottom: '8px',
-                    background: '#1a1a1a',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
-                    padding: '8px',
-                    maxHeight: '200px',
+                    background: '#161618',
+                    border: '1px solid #2e2e36',
+                    borderRadius: '8px',
+                    padding: '6px',
+                    maxHeight: '220px',
                     overflowY: 'auto',
                     zIndex: 1000,
+                    boxShadow: '0 10px 28px rgba(0,0,0,0.65)',
                   }}>
                     <button
                       onClick={handleCreatePlaylist}
                       style={{
                         width: '100%',
-                        padding: '10px 12px',
+                        padding: '8px 10px',
                         background: 'transparent',
                         border: 'none',
-                        borderRadius: '4px',
-                        color: '#fff',
+                        borderRadius: '5px',
+                        color: '#1db954',
                         cursor: 'pointer',
-                        fontSize: '13px',
+                        fontSize: '12px',
+                        fontWeight: '600',
                         textAlign: 'left',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '8px',
-                        marginBottom: '4px',
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                      onMouseEnter={(e) => e.currentTarget.style.background = '#222228'}
                       onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
-                      <PlusIcon size={14} />
+                      <PlusIcon size={13} color="#1db954" />
                       Create New Playlist
                     </button>
 
                     {playlists.length > 0 && (
-                      <div style={{
-                        height: '1px',
-                        background: '#333',
-                        margin: '4px 0',
-                      }} />
+                      <div style={{ height: '1px', background: '#26262e', margin: '4px 0' }} />
                     )}
 
                     {playlists.map((playlist) => (
@@ -1806,16 +2158,16 @@ const App: React.FC = () => {
                         onClick={() => handleAddToPlaylist(playlist.id)}
                         style={{
                           width: '100%',
-                          padding: '10px 12px',
+                          padding: '8px 10px',
                           background: 'transparent',
                           border: 'none',
-                          borderRadius: '4px',
+                          borderRadius: '5px',
                           color: '#fff',
                           cursor: 'pointer',
-                          fontSize: '13px',
+                          fontSize: '12px',
                           textAlign: 'left',
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                        onMouseEnter={(e) => e.currentTarget.style.background = '#222228'}
                         onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                       >
                         {playlist.name}
@@ -1828,19 +2180,32 @@ const App: React.FC = () => {
 
             {/* Song Info */}
             <div style={{
-              padding: '16px',
-              background: '#1a1a1a',
-              borderRadius: '6px',
-              fontSize: '13px',
+              padding: '12px 14px',
+              background: '#161618',
+              border: '1px solid #222228',
+              borderRadius: '8px',
+              fontSize: '12px',
               color: '#888',
+              flexShrink: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '6px',
             }}>
-              <div style={{ marginBottom: '8px' }}>
-                <span style={{ color: '#666' }}>Duration: </span>
-                {formatDuration(currentSong.duration)}
+              <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                <span style={{ color: '#666' }}>Duration</span>
+                <span style={{ color: '#ccc', fontVariantNumeric: 'tabular-nums' }}>{formatDuration(currentSong.duration)}</span>
               </div>
-              <div>
+              {(currentSong.bpm || currentSong.musicalKey) && (
+                <div style={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <span style={{ color: '#666' }}>Tempo / Key</span>
+                  <span style={{ color: '#1db954', fontWeight: '600' }}>
+                    {currentSong.bpm ? `${currentSong.bpm} BPM` : ''}{currentSong.bpm && currentSong.musicalKey ? ' · ' : ''}{currentSong.musicalKey || ''}
+                  </span>
+                </div>
+              )}
+              <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                 <span style={{ color: '#666' }}>File: </span>
-                {currentSong.filePath.split('/').pop()}
+                <span style={{ color: '#aaa' }}>{currentSong.filePath.split('/').pop()}</span>
               </div>
             </div>
           </div>
@@ -1848,7 +2213,7 @@ const App: React.FC = () => {
       </div>
 
       {/* Now Playing Bar */}
-      {currentSong && (
+      {currentSong && currentView !== 'studio' && (
         <div style={{
           padding: windowWidth < 768 ? '12px 20px' : '16px 30px',
           background: '#141414',
@@ -2189,6 +2554,40 @@ const App: React.FC = () => {
               </div>
             </div>
 
+            {/* Playlist Type Toggle */}
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{
+                display: 'block',
+                fontSize: '13px',
+                color: '#888',
+                marginBottom: '8px',
+              }}>
+                Playlist Type
+              </label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {(['general', 'beats'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setEditPlaylistKind(k)}
+                    style={{
+                      flex: 1,
+                      padding: '10px 12px',
+                      background: editPlaylistKind === k ? 'rgba(29,185,84,0.16)' : '#0a0a0a',
+                      border: editPlaylistKind === k ? '1px solid #1db954' : '1px solid #333',
+                      borderRadius: '6px',
+                      color: editPlaylistKind === k ? '#1db954' : '#ccc',
+                      fontSize: '13px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {k === 'beats' ? 'Beat Pack (Beats)' : 'General Playlist'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Playlist Name Input */}
             <div style={{ marginBottom: '20px' }}>
               <label style={{
@@ -2394,6 +2793,40 @@ const App: React.FC = () => {
               </div>
             </div>
 
+            {/* Playlist Type Toggle */}
+            <div style={{ marginBottom: '20px' }}>
+              <label style={{
+                display: 'block',
+                fontSize: '13px',
+                color: '#888',
+                marginBottom: '8px',
+              }}>
+                Playlist Type
+              </label>
+              <div style={{ display: 'flex', gap: '8px' }}>
+                {(['general', 'beats'] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => setNewPlaylistKind(k)}
+                    style={{
+                      flex: 1,
+                      padding: '10px 12px',
+                      background: newPlaylistKind === k ? 'rgba(29,185,84,0.16)' : '#0a0a0a',
+                      border: newPlaylistKind === k ? '1px solid #1db954' : '1px solid #333',
+                      borderRadius: '6px',
+                      color: newPlaylistKind === k ? '#1db954' : '#ccc',
+                      fontSize: '13px',
+                      fontWeight: '600',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {k === 'beats' ? 'Beat Pack (Beats)' : 'General Playlist'}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* Playlist Name Input */}
             <div style={{ marginBottom: '20px' }}>
               <label style={{
@@ -2471,6 +2904,134 @@ const App: React.FC = () => {
               >
                 Create
               </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {/* Add Beats / Songs to Playlist Modal */}
+      {showAddSongsModal && selectedPlaylist && (
+        <div
+          style={{
+            position: 'fixed',
+            inset: 0,
+            background: 'rgba(0,0,0,0.8)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            zIndex: 10000,
+          }}
+          onClick={() => setShowAddSongsModal(false)}
+        >
+          <div
+            style={{
+              background: '#1a1a1a',
+              border: '1px solid #333',
+              borderRadius: '12px',
+              padding: '24px',
+              width: '540px',
+              maxWidth: '92vw',
+              maxHeight: '80vh',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '14px',
+            }}
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <h2 style={{ fontSize: '18px', fontWeight: '600', margin: 0 }}>
+                Add to {selectedPlaylist.name}
+              </h2>
+              <button
+                onClick={() => setShowAddSongsModal(false)}
+                style={{
+                  background: '#222',
+                  border: '1px solid #333',
+                  borderRadius: '6px',
+                  color: '#fff',
+                  padding: '6px 12px',
+                  fontSize: '12px',
+                  cursor: 'pointer',
+                }}
+              >
+                Done
+              </button>
+            </div>
+            <input
+              type="text"
+              value={addSongsSearch}
+              onChange={(e) => setAddSongsSearch(e.target.value)}
+              placeholder="Search beats or songs in library..."
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                background: '#0d0d0d',
+                border: '1px solid #333',
+                borderRadius: '6px',
+                color: '#fff',
+                fontSize: '13px',
+                outline: 'none',
+              }}
+            />
+            <div style={{ overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+              {songs
+                .filter((s) =>
+                  !addSongsSearch.trim() ||
+                  s.title.toLowerCase().includes(addSongsSearch.toLowerCase()) ||
+                  (s.artist || '').toLowerCase().includes(addSongsSearch.toLowerCase())
+                )
+                .map((s) => {
+                  const alreadyIn = playlistSongs.some((ps) => ps.id === s.id);
+                  return (
+                    <div
+                      key={s.id}
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: '12px',
+                        padding: '10px 12px',
+                        background: '#121212',
+                        borderRadius: '6px',
+                      }}
+                    >
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <div style={{
+                          fontSize: '13px',
+                          fontWeight: '500',
+                          color: '#fff',
+                          whiteSpace: 'nowrap',
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                        }}>
+                          {s.title}
+                        </div>
+                        <div style={{ fontSize: '11px', color: '#777' }}>
+                          {s.artist || 'Unknown'} · {formatDuration(s.duration)}
+                        </div>
+                      </div>
+                      <button
+                        disabled={alreadyIn}
+                        onClick={async () => {
+                          await window.vibba.addToPlaylist(selectedPlaylist.id, s.id);
+                          await loadPlaylistSongs(selectedPlaylist.id);
+                          await loadPlaylists();
+                        }}
+                        style={{
+                          padding: '6px 12px',
+                          background: alreadyIn ? '#222' : '#1db954',
+                          color: alreadyIn ? '#666' : '#000',
+                          border: 'none',
+                          borderRadius: '6px',
+                          fontSize: '12px',
+                          fontWeight: '700',
+                          cursor: alreadyIn ? 'default' : 'pointer',
+                        }}
+                      >
+                        {alreadyIn ? 'Added' : '+ Add'}
+                      </button>
+                    </div>
+                  );
+                })}
             </div>
           </div>
         </div>
