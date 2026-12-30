@@ -18,7 +18,9 @@ export type StyleLane =
   | 'save-me-melodic'
   | 'mantra-greats'
   | 'purple-chaos'
-  | 'gothic-future';
+  | 'gothic-future'
+  | 'futurism-war'
+  | 'empire-legacy';
 
 export type DictionaryCategory = 'hook_line' | 'verse_line' | 'adlib' | 'echo_word';
 
@@ -82,6 +84,14 @@ export const LANE_LABELS: Record<StyleLane, { name: string; description: string 
   'gothic-future': {
     name: 'Prince of Darkness',
     description: 'Upside-down cross, off-world steel, black rain, 2093',
+  },
+  'futurism-war': {
+    name: 'Futurism, War & Mind',
+    description: 'Politics, world wars, chess & ancient games, mind control, aliens, AI tech',
+  },
+  'empire-legacy': {
+    name: 'Wives, Kids & Dawgs',
+    description: 'Hot wives, bloodline kids, women, day-one dawgs, heavy vice vs. clarity',
   },
 };
 
@@ -207,6 +217,120 @@ const DEFAULT_DICTIONARY_SEEDS: SeedEntry[] = [
   { category: 'echo_word', lane: 'dark-carti', text: 'Chosen', rhymeGroup: 'osen', syllables: 2 },
   { category: 'echo_word', lane: 'dark-carti', text: 'Ghosting', rhymeGroup: 'osen', syllables: 2 },
   { category: 'echo_word', lane: 'mantra-greats', text: 'BIGTROUPER', rhymeGroup: 'tag', syllables: 3 },
+
+  // ---- FUTURISM, WAR, POLITICS, MIND CONTROL, ALIENS & HISTORICAL GAMES ----
+  { category: 'hook_line', lane: 'futurism-war', text: 'New map redrawn before the storm', rhymeGroup: 'ore', syllables: 8 },
+  { category: 'hook_line', lane: 'futurism-war', text: 'Same old blood, new uniform', rhymeGroup: 'ore', syllables: 7 },
+  { category: 'hook_line', lane: 'futurism-war', text: 'Whole world built on sixty-four', rhymeGroup: 'ore', syllables: 7 },
+  { category: 'hook_line', lane: 'futurism-war', text: 'Move the pawn, then lose the war', rhymeGroup: 'ore', syllables: 7 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Kings play Risk on glass and wire', rhymeGroup: 'ire', syllables: 8 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Sell the peace, then fund the fire', rhymeGroup: 'ire', syllables: 7 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Tuned to frequency higher, left the matrix in fire', rhymeGroup: 'ire', syllables: 12 },
+  { category: 'hook_line', lane: 'futurism-war', text: 'Glass in the palm, steal the mind', rhymeGroup: 'ine', syllables: 7 },
+  { category: 'hook_line', lane: 'futurism-war', text: 'Scroll till the soul go blind', rhymeGroup: 'ine', syllables: 6 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Silver disc above the pines, decode between the lines', rhymeGroup: 'ine', syllables: 11 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Old men draw borders in red ink', rhymeGroup: 'ink', syllables: 9 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Push the nations to the brink', rhymeGroup: 'ink', syllables: 7 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Mind control don’t need a chain, static buzzin’ in the brain', rhymeGroup: 'ake', syllables: 12 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Ivory dice on temple floor, Senet bones from ancient war', rhymeGroup: 'ore', syllables: 12 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Black stone, white stone on Go board, wait till silence take the sword', rhymeGroup: 'ore', syllables: 12 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Gladiator dust beneath the dome, same arena far from Rome', rhymeGroup: 'one', syllables: 12 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Taught the silicon to scheme, now the ghost inside the screen', rhymeGroup: 'ee', syllables: 12 },
+  { category: 'verse_line', lane: 'futurism-war', text: 'Carbon body, chrome intent, brainwave jump the firmament', rhymeGroup: 'end', syllables: 12 },
+
+  // ---- EMPIRE, HOT WIVES, KIDS, WOMEN, DAWGS & HEAVY VICES ----
+  { category: 'hook_line', lane: 'empire-legacy', text: 'Bad ass wife waitin’ at the house', rhymeGroup: 'ow', syllables: 8 },
+  { category: 'hook_line', lane: 'empire-legacy', text: 'Body like a statue out of Rome', rhymeGroup: 'one', syllables: 9 },
+  { category: 'hook_line', lane: 'empire-legacy', text: 'Give me peace soon as I step home', rhymeGroup: 'one', syllables: 8 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'Wife look bad in a sundress slow, kids laughin’ on the patio', rhymeGroup: 'ow', syllables: 13 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'Put the future in my daughter hand, teach my boy to own his land', rhymeGroup: 'ack', syllables: 13 },
+  { category: 'hook_line', lane: 'empire-legacy', text: 'Same dawgs since we had no whip', rhymeGroup: 'it', syllables: 7 },
+  { category: 'hook_line', lane: 'empire-legacy', text: 'Never folded when the bag would slip', rhymeGroup: 'it', syllables: 8 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'We don’t gossip dawg, we execute, stand behind the brother in the suit', rhymeGroup: 'oot', syllables: 14 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'Keep the honor higher than the check, if he fallin’ pull him up by neck', rhymeGroup: 'ack', syllables: 15 },
+  { category: 'hook_line', lane: 'empire-legacy', text: 'Powder promise kill the heavy ache', rhymeGroup: 'ake', syllables: 8 },
+  { category: 'hook_line', lane: 'empire-legacy', text: 'Hardest flex is wakin’ up Wit’ clear face', rhymeGroup: 'ake', syllables: 10 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'Double cup and pill beside the sink, drown the noise so I don’t think', rhymeGroup: 'ink', syllables: 13 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'Saw my dawg fade till his eyes went gray, left the poison and I chose my way', rhymeGroup: 'ake', syllables: 15 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'Tinted windows, rain against the hood, hot wife glowin’ like a goddess should', rhymeGroup: 'ood', syllables: 14 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'Half philosopher and half street hound, read the cosmos boots on ground', rhymeGroup: 'ow', syllables: 14 },
+  { category: 'verse_line', lane: 'empire-legacy', text: 'She in Rickies and a satin gown, best dressed woman when we hit the town', rhymeGroup: 'ow', syllables: 14 },
+];
+
+interface VaultSeedSong {
+  title: string;
+  lane: StyleLane;
+  bpm: number;
+  musicalKey: string;
+  tags: string[];
+  content: string;
+}
+
+const DEFAULT_VAULT_SONGS: VaultSeedSong[] = [
+  {
+    title: 'WORLD AT WAR',
+    lane: 'futurism-war',
+    bpm: 126,
+    musicalKey: 'F# min',
+    tags: ['politics', 'war', 'futurism', 'risk'],
+    content: `[HOOK]\nNew map redrawn before the storm (storm)\nEmpires fall while screens stay warm (warm)\nPush a button, start a war (war)\nSame old blood, new uniform (form)\n\n[VERSE]\nKings play Risk on glass and wire (wire)\nSell the peace, then fund the fire (fire)\nHalf the planet sleepwalk blind\nFed the script by cold design (design)\nBIGTROUPER read between the lines\nHistory loopin' one more time`,
+  },
+  {
+    title: 'BLACK MIRROR ORACLE',
+    lane: 'futurism-war',
+    bpm: 134,
+    musicalKey: 'D min',
+    tags: ['mind control', 'technology', 'screens'],
+    content: `[HOOK]\nGlass in the palm, steal the mind (mind)\nScroll till the soul go blind (blind)\nAlgorithm feed the fear (fear)\nTell you what you wanna hear (hear)\n\n[VERSE]\nMind control don't need a chain (chain)\nPour the poison straight in frame (frame)\nBlue light glowin' on the face\nDigital cage wit' no trace (trace)\nI unplug and walk outside\nWatch the sleepers lose they mind`,
+  },
+  {
+    title: 'GRANDMASTER (CHESS & COLISEUM)',
+    lane: 'futurism-war',
+    bpm: 122,
+    musicalKey: 'E min',
+    tags: ['chess', 'history', 'games', 'rome'],
+    content: `[HOOK]\nWhole world built on sixty-four (four)\nMove the pawn, then lose the war (war)\nSacrifice the knight for gold (gold)\nSame chess game, four thousand old (old)\n\n[VERSE]\nRome still breathin' in the Senate halls (halls)\nBread and circus till the pillar falls (falls)\nSenet bones and Pharaoh dust\nEvery crown turn into rust (rust)\nCheckmate quiet, never loud\nMovin' silence through the crowd`,
+  },
+  {
+    title: 'STARLIGHT TRANSMISSION',
+    lane: 'futurism-war',
+    bpm: 128,
+    musicalKey: 'C min',
+    tags: ['aliens', 'futurism', 'orbit'],
+    content: `[HOOK]\nSilver disc above the pines (pines)\nBeam down code between the lines (lines)\nThey been watchin' from the sky (sky)\nHumans fightin' over dirt and lies (lies)\n\n[VERSE]\nDifferent species in the dark (dark)\nOlder gods wit' metal sparks (sparks)\nRadio static hit my ear\nFrequency they cannot hear (hear)\nBIGTROUPER tuned to somethin' higher\nLeft the matrix in the fire`,
+  },
+  {
+    title: 'HOT WIFE & THE CROWN',
+    lane: 'empire-legacy',
+    bpm: 120,
+    musicalKey: 'F# min',
+    tags: ['wife', 'women', 'empire', 'vibe'],
+    content: `[HOOK]\nBad ass wife waitin' at the house (house)\nSilk sheet cold, never run her mouth (mouth)\nBody like a statue out of Rome (Rome)\nGive me peace soon as I step home (home)\n\n[VERSE]\nSeen a thousand women in the strobe (strobe)\nMost just want a flicker of the globe (globe)\nShe built an empire beside my name (name)\nStood right there inside the rain (rain)\nTouch her waist and feel the throne stay real\nMore than flash and matte-black steel`,
+  },
+  {
+    title: 'MINI ME (LEGACY & KIDS)',
+    lane: 'empire-legacy',
+    bpm: 116,
+    musicalKey: 'D min',
+    tags: ['kids', 'family', 'legacy'],
+    content: `[HOOK]\nLook me in my little son eyes (eyes)\nSee myself before the dark skies (skies)\nEvery scar I took out on the road (road)\nNow it's armor for the blood I hold (hold)\n\n[VERSE]\nUsed to live like tomorrow never came (came)\nNow I build a tower for the name (name)\nTeach my kids how to read a room (room)\nNever kneel to nobody's doom (doom)\nLittle footsteps walkin' down the hall\nBest reason why I never fall`,
+  },
+  {
+    title: 'CHEMICAL CHAIN (DRUG ABUSE)',
+    lane: 'empire-legacy',
+    bpm: 124,
+    musicalKey: 'C min',
+    tags: ['drugs', 'recovery', 'clarity'],
+    content: `[HOOK]\nPowder promise kill the heavy ache (ache)\nGive you heaven till the morning break (break)\nTrade the kingdom for a blurry high (high)\nWatch your sharpness slow fade and die (die)\n\n[VERSE]\nDouble cup and pill beside the sink (sink)\nDrown the noise so I ain't gotta think (think)\nLost some brothers to the silent sleep (sleep)\nChasin' bottoms that were way too deep (deep)\nNow I look the demon in the face\nI need clarity to run this race`,
+  },
+  {
+    title: 'DAY ONE DAWGS',
+    lane: 'empire-legacy',
+    bpm: 130,
+    musicalKey: 'E min',
+    tags: ['dawgs', 'brothers', 'loyalty'],
+    content: `[HOOK]\nSame dawgs since we had no whip (whip)\nNever folded when the bag would slip (slip)\nSplit the crust when the pantry bare (bare)\nNow the whole pack breathin' richer air (air)\n\n[VERSE]\nLot of leeches love you when you glow (glow)\nVanish quick soon as the winter blow (blow)\nMy real dawgs don't gotta talk a lot (lot)\nOne look, we already lock the spot (spot)\nEat together, spin together, stand\nIron pack across the whole damn land`,
+  },
 ];
 
 const TITLE_PREFIXES: Record<StyleLane, string[]> = {
@@ -216,6 +340,8 @@ const TITLE_PREFIXES: Record<StyleLane, string[]> = {
   'mantra-greats': ['THE GREATS', 'ON MY TIME', 'MANTRA', 'BE IT TWIN', 'SUPERSTAR', 'NO HANDOUT'],
   'purple-chaos': ['PURPLE & PINK', 'POUR A .4', 'STROBE', 'OFF THE SHITS', 'BLAZE', 'RED LIGHTS'],
   'gothic-future': ['PRINCE OF DARKNESS', 'BLACK RAIN', 'OFF-WORLD ORE', 'IRON FRAME', 'ASCEND', 'DOOM'],
+  'futurism-war': ['WORLD AT WAR', 'BLACK MIRROR ORACLE', 'GRANDMASTER', 'STARLIGHT', '2099 SENATOR', 'GO BOARD'],
+  'empire-legacy': ['HOT WIFE & CROWN', 'MINI ME', 'CHEMICAL CHAIN', 'DAY ONE DAWGS', 'BLOODLINE', 'DOGS & PROPHETS'],
 };
 
 function pickRandom<T>(arr: T[]): T {
@@ -239,14 +365,16 @@ export class LyricsManager {
   }
 
   /**
-   * Seeds the style dictionary on first run so Randomize works out of the box.
+   * Idempotently seeds style dictionary entries and flagship Vault songs so upgrades gain new lanes immediately.
    */
   async ensureSeeded(): Promise<void> {
-    const existing = await this.db.select().from(styleDictionary).limit(1).all();
-    if (existing.length > 0) return;
-
+    const existingEntries = await this.db.select().from(styleDictionary).all();
+    const existingTexts = new Set(existingEntries.map((e) => e.text));
     const now = new Date();
+
     for (const seed of DEFAULT_DICTIONARY_SEEDS) {
+      if (existingTexts.has(seed.text)) continue;
+      existingTexts.add(seed.text);
       await this.db.insert(styleDictionary).values({
         id: generateId(),
         category: seed.category,
@@ -256,6 +384,25 @@ export class LyricsManager {
         syllables: seed.syllables,
         isActive: true,
         createdAt: now,
+      });
+    }
+
+    const existingLyrics = await this.db.select().from(lyrics).all();
+    const existingTitles = new Set(existingLyrics.map((l) => l.title.toUpperCase()));
+    for (const songSeed of DEFAULT_VAULT_SONGS) {
+      if (existingTitles.has(songSeed.title.toUpperCase())) continue;
+      existingTitles.add(songSeed.title.toUpperCase());
+      await this.db.insert(lyrics).values({
+        id: generateId(),
+        title: songSeed.title,
+        content: songSeed.content,
+        lane: songSeed.lane,
+        bpm: songSeed.bpm,
+        musicalKey: songSeed.musicalKey,
+        tags: JSON.stringify(songSeed.tags),
+        songId: null,
+        createdAt: now,
+        updatedAt: now,
       });
     }
   }
@@ -443,6 +590,8 @@ export class LyricsManager {
       { lane: 'mantra-greats', reason: 'BIGTROUPER anthem repetition works for arena drops', score: 1 },
       { lane: 'purple-chaos', reason: 'Late-night hazy/rage cadence fits distorted bass', score: 1 },
       { lane: 'gothic-future', reason: '2093 dark industrial steel imagery fits futuristic synths', score: 1 },
+      { lane: 'futurism-war', reason: 'Philosophical war, mind-control, alien & strategy game bars hit cinematic beats', score: 1 },
+      { lane: 'empire-legacy', reason: 'Deep BIGTROUPER legacy bars (wife, kids, dawgs, sobriety vs vice) fit grounded pockets', score: 1 },
     ];
 
     const boost = (lane: StyleLane, points: number, reason: string) => {
@@ -455,7 +604,14 @@ export class LyricsManager {
 
     if (/2093|yeat|bnyx|industrial|space|sci|metal|cyber|dark|batman/.test(haystack)) {
       boost('gothic-future', 6, 'Matched futuristic/2093 dark-synth keywords in beat metadata');
+      boost('futurism-war', 5, 'Futuristic dystopian pulse matches war, mind-control & alien themes');
       boost('mantra-greats', 4, 'Colossal dark beat suits larger-than-life BIGTROUPER chants');
+    }
+    if (/war|chess|rome|kingdom|empire|alien|matrix|glitch|fimi/.test(haystack)) {
+      boost('futurism-war', 7, 'Cinematic strategy/sci-fi energy matches Vault Vol. 07');
+    }
+    if (/soul|wife|family|king|pain|truth|legacy|dawg|chill|piano/.test(haystack)) {
+      boost('empire-legacy', 6, 'Reflective soul/piano pocket matches Wife, Kids, Dawgs & clarity bars');
     }
     if (/carti|opium|ken|carson|lonely|rage|vamp|wlr|f1lthy/.test(haystack)) {
       boost('dark-carti', 7, 'Matched Opium/rage signature → ultra-short staccato Carti pocket');
@@ -521,6 +677,101 @@ export class LyricsManager {
         `Duration: ${song.duration ? `${Math.round(song.duration)}s` : 'unknown'} | BPM: ${detectedBpm ?? 'auto'} | Key: ${song.musicalKey ?? 'unknown'}`,
         `Recommended Lanes: ${topLanes.map((t) => LANE_LABELS[t.lane].name).join(', ')}`,
       ].join('\n'),
+    };
+  }
+
+  /**
+   * Expands a short user draft into a full structured song OR cross-remixes multiple songs from the Vault.
+   */
+  async expandDraftOrRemix(options: {
+    mode: 'expand-draft' | 'remix-vault';
+    draft?: string;
+    title?: string;
+    lane?: StyleLane | 'all';
+    bpm?: number | null;
+    musicalKey?: string | null;
+  }) {
+    await this.ensureSeeded();
+    const targetLane: StyleLane =
+      options.lane && options.lane !== 'all' ? options.lane : 'futurism-war';
+    const rawDraftLines = (options.draft || '')
+      .split('\n')
+      .map((l) => l.trim())
+      .filter((l) => l && !l.startsWith('['));
+
+    if (options.mode === 'remix-vault') {
+      const vaultSongs = await this.db.select().from(lyrics).all();
+      const picked = shuffleArray(vaultSongs).slice(0, 3);
+      const extractSection = (content: string, tag: string) => {
+        const re = new RegExp(`\\[${tag}\\]([\\s\\S]*?)(?=\\n\\[|$)`, 'i');
+        const m = content.match(re);
+        return m ? m[1].trim() : '';
+      };
+
+      const hookSrc = picked[0] ? extractSection(picked[0].content, 'HOOK') : '';
+      const v1Src = picked[1] ? extractSection(picked[1].content, 'VERSE') : '';
+      const v2Src = picked[2] ? extractSection(picked[2].content, 'HOOK') : '';
+
+      const fallback = await this.generateLyrics({ lane: targetLane, structure: 'full-song', bpm: options.bpm, musicalKey: options.musicalKey });
+      const hookBody = hookSrc || extractSection(fallback.content, 'HOOK');
+      const v1Body = v1Src || extractSection(fallback.content, 'VERSE');
+      const v2Body = v2Src ? v2Src.split('\n').slice(0, 4).join('\n') : extractSection(fallback.content, 'OUTRO');
+
+      return {
+        title: options.title?.trim() || `${picked[0]?.title || 'VAULT'} × REMIX`,
+        lane: targetLane,
+        bpm: options.bpm ?? null,
+        musicalKey: options.musicalKey ?? null,
+        content: [
+          `[HOOK]\n${hookBody}`,
+          `[VERSE 1]\n${v1Body}`,
+          `[VERSE 2 — VAULT SWITCH]\n${v2Body}`,
+          `[OUTRO]\nHa...\n${(v2Body.split('\n')[0] || 'BIGTROUPER')}\n(${pickRandom(picked)?.title || 'Archive'})`,
+        ].join('\n\n'),
+        sourceTitles: picked.map((s) => s.title),
+      };
+    }
+
+    // Expand draft mode: keep the user's draft lines as the centerpiece anchor + weave dictionary/vault bars around matching keywords
+    const keywords = rawDraftLines.join(' ');
+    const verse1Gen = await this.generateLyrics({
+      lane: targetLane,
+      structure: 'verse-only',
+      seedWords: keywords,
+      bpm: options.bpm,
+      musicalKey: options.musicalKey,
+    });
+    const verse2Gen = await this.generateLyrics({
+      lane: options.lane && options.lane !== 'all' ? options.lane : 'empire-legacy',
+      structure: 'hook-verse',
+      seedWords: keywords,
+      bpm: options.bpm,
+      musicalKey: options.musicalKey,
+    });
+    const v2Clean = verse2Gen.content.replace(/^\[HOOK\]\n?/i, '').replace(/\[VERSE\]/i, '').trim();
+
+    const hookAnchor =
+      rawDraftLines.length > 0
+        ? `[HOOK — DRAFT CORE]\n${rawDraftLines.slice(0, 4).join('\n')}`
+        : verse2Gen.content.split('\n\n')[0];
+
+    const v1Block = verse1Gen.content.startsWith('[VERSE]') ? verse1Gen.content.replace('[VERSE]', '[VERSE 1]') : `[VERSE 1]\n${verse1Gen.content}`;
+    const tailAnchor = rawDraftLines.length > 4 ? rawDraftLines.slice(4).join('\n') : rawDraftLines[rawDraftLines.length - 1] || 'BIGTROUPER';
+
+    return {
+      title: options.title?.trim() || `${TITLE_PREFIXES[targetLane][0]} (EXPANDED)`,
+      lane: targetLane,
+      bpm: options.bpm ?? null,
+      musicalKey: options.musicalKey ?? null,
+      content: [
+        `[INTRO]\nHa...\n${tailAnchor}`,
+        hookAnchor,
+        v1Block,
+        hookAnchor.replace('[HOOK — DRAFT CORE]', '[CHORUS]'),
+        `[VERSE 2]\n${v2Clean.split('\n').slice(0, 6).join('\n')}`,
+        `[OUTRO]\n${tailAnchor}\nGone.`,
+      ].join('\n\n'),
+      sourceTitles: [],
     };
   }
 

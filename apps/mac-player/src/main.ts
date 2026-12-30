@@ -533,6 +533,112 @@ ipcMain.handle('export-beat-playlist-summary', async (_, playlistId: string) => 
   return await lyricsManager.exportBeatPlaylistSummary(playlistId);
 });
 
+ipcMain.handle('lyrics-ai-expand', async (_, payload: {
+  mode: 'expand-draft' | 'remix-vault';
+  draft?: string;
+  title?: string;
+  lane?: string;
+  bpm?: number | null;
+  musicalKey?: string | null;
+  provider?: 'local' | 'gemini' | 'openai' | 'ollama';
+  apiKey?: string;
+  endpointUrl?: string;
+}) => {
+  if (!lyricsManager) throw new Error('Lyrics manager not initialized');
+
+  const provider = payload.provider || 'local';
+  const apiKey = (payload.apiKey || '').trim();
+  const baseRes = await lyricsManager.expandDraftOrRemix({
+    mode: payload.mode,
+    draft: payload.draft,
+    title: payload.title,
+    lane: payload.lane as any,
+    bpm: payload.bpm,
+    musicalKey: payload.musicalKey,
+  });
+
+  if (provider === 'local' || ((provider === 'gemini' || provider === 'openai') && !apiKey)) {
+    return { ...baseRes, providerUsed: 'local-vault' };
+  }
+
+  const vaultSample = (await lyricsManager.getAllLyrics()).slice(0, 6).map((l: any) => `${l.title} (${l.lane}):\n${l.content}`).join('\n---\n');
+  const systemPrompt = [
+    'You are songwriting co-pilot for BIGTROUPER. Write in tight, cold, catchy hip-hop / futurism cadences with clean vowel/slant rhymes and space for 808s.',
+    'Keep lines punchy and rhythmic — avoid verbose prose or corny filler. Structure clearly with [INTRO], [HOOK], [VERSE 1], [CHORUS], [VERSE 2], [OUTRO].',
+    `Selected Lane: ${payload.lane || 'futurism-war'} | BPM: ${payload.bpm || 126} | Key: ${payload.musicalKey || 'D min'}.`,
+    'Topics can weave BIGTROUPER futurism, geopolitics, war, ancient & strategy games (chess, risk, coliseum, go), mind control, AI/tech, aliens, hot wives, kids/bloodline, day-one dawgs, women, sobriety vs vice.',
+  ].join('\n');
+
+  const userPrompt = payload.mode === 'remix-vault'
+    ? `Remix themes, flows, and motifs from these Vault pieces into ONE brand new cohesive song with original rhymes:\n\n${vaultSample}`
+    : `Expand this draft into a complete full-length BIGTROUPER track preserving its core hook/ideas:\n\nTITLE: ${payload.title || 'Untitled'}\nDRAFT:\n${payload.draft || '(no draft lines — invent from selected lane)'}\n\nREFERENCE STYLE FROM VAULT:\n${vaultSample.slice(0, 1800)}`;
+
+  try {
+    let aiText = '';
+    if (provider === 'gemini') {
+      const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: `${systemPrompt}\n\n${userPrompt}` }] }],
+        }),
+      });
+      if (!resp.ok) throw new Error(`Gemini HTTP ${resp.status}`);
+      const json: any = await resp.json();
+      aiText = json?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+    } else if (provider === 'openai') {
+      const baseUrl = (payload.endpointUrl || 'https://api.openai.com/v1').replace(/\/+$/, '');
+      const resp = await fetch(`${baseUrl}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${apiKey}`,
+        },
+        body: JSON.stringify({
+          model: 'gpt-4o-mini',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt },
+          ],
+          temperature: 0.9,
+        }),
+      });
+      if (!resp.ok) throw new Error(`OpenAI HTTP ${resp.status}`);
+      const json: any = await resp.json();
+      aiText = json?.choices?.[0]?.message?.content || '';
+    } else if (provider === 'ollama') {
+      const endpoint = (payload.endpointUrl || 'http://127.0.0.1:11434').replace(/\/+$/, '');
+      const resp = await fetch(`${endpoint}/api/generate`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          model: 'llama3.2',
+          prompt: `${systemPrompt}\n\n${userPrompt}`,
+          stream: false,
+        }),
+      });
+      if (!resp.ok) throw new Error(`Ollama HTTP ${resp.status}`);
+      const json: any = await resp.json();
+      aiText = json?.response || '';
+    }
+
+    if (aiText.trim()) {
+      return {
+        ...baseRes,
+        content: aiText.trim(),
+        providerUsed: provider,
+      };
+    }
+    return { ...baseRes, providerUsed: 'local-vault' };
+  } catch (err: any) {
+    return {
+      ...baseRes,
+      providerUsed: 'local-vault-fallback',
+      aiWarning: err?.message || 'Remote AI unavailable — used local Vault engine',
+    };
+  }
+});
+
 // Offline Multi-Track Recording Studio Handlers
 ipcMain.handle('studio-list-projects', async () => {
   if (!studioManager) return [];

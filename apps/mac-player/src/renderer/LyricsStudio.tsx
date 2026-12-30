@@ -62,6 +62,8 @@ const LANES = [
   { id: 'mantra-greats', label: 'BIGTROUPER Mantra' },
   { id: 'purple-chaos', label: 'Purple Night' },
   { id: 'gothic-future', label: 'Prince of Darkness' },
+  { id: 'futurism-war', label: 'Futurism, War & Mind' },
+  { id: 'empire-legacy', label: 'Wives, Kids & Dawgs' },
 ] as const;
 
 const STRUCTURES = [

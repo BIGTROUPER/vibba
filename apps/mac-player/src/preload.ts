@@ -68,6 +68,17 @@ export interface VibbaAPI {
   toggleStyleDictionaryEntry: (id: string) => Promise<boolean>;
   deleteStyleDictionaryEntry: (id: string) => Promise<void>;
   exportBeatPlaylistSummary: (playlistId: string) => Promise<string>;
+  lyricsAiExpand: (payload: {
+    mode: 'expand-draft' | 'remix-vault';
+    draft?: string;
+    title?: string;
+    lane?: string;
+    bpm?: number | null;
+    musicalKey?: string | null;
+    provider?: 'local' | 'gemini' | 'openai' | 'ollama';
+    apiKey?: string;
+    endpointUrl?: string;
+  }) => Promise<any>;
 
   // Offline Multi-Track Recording Studio
   studioListProjects: () => Promise<any[]>;
@@ -214,6 +225,7 @@ contextBridge.exposeInMainWorld('vibba', {
   deleteStyleDictionaryEntry: (id: string) => ipcRenderer.invoke('delete-style-dictionary-entry', id),
   exportBeatPlaylistSummary: (playlistId: string) =>
     ipcRenderer.invoke('export-beat-playlist-summary', playlistId),
+  lyricsAiExpand: (payload) => ipcRenderer.invoke('lyrics-ai-expand', payload),
 
   // Offline Multi-Track Recording Studio
   studioListProjects: () => ipcRenderer.invoke('studio-list-projects'),

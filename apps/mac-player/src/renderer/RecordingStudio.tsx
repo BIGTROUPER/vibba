@@ -128,6 +128,8 @@ const LYRIC_LANES = [
   { id: 'mantra-greats', label: 'BIGTROUPER Mantra' },
   { id: 'purple-chaos', label: 'Purple Night' },
   { id: 'gothic-future', label: 'Prince of Darkness' },
+  { id: 'futurism-war', label: 'Futurism, War & Mind' },
+  { id: 'empire-legacy', label: 'Wives, Kids & Dawgs' },
 ] as const;
 
 const ADDABLE_EFFECTS: { type: StudioFxModule['type']; label: string }[] = [
@@ -741,6 +743,14 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const [dictCategory, setDictCategory] = useState<'hook_line' | 'verse_line' | 'adlib' | 'echo_word'>('hook_line');
   const [dictLane, setDictLane] = useState('dark-carti');
   const [dictRhyme, setDictRhyme] = useState('one');
+  const [showAiConfig, setShowAiConfig] = useState(false);
+  const [aiExpanding, setAiExpanding] = useState(false);
+  const [remixingVocals, setRemixingVocals] = useState(false);
+  const [aiProvider, setAiProvider] = useState<'local' | 'gemini' | 'openai' | 'ollama'>(
+    () => (localStorage.getItem('vibba_ai_provider') as any) || 'local'
+  );
+  const [aiApiKey, setAiApiKey] = useState(() => localStorage.getItem('vibba_ai_key') || '');
+  const [aiEndpointUrl, setAiEndpointUrl] = useState(() => localStorage.getItem('vibba_ai_endpoint') || '');
 
   // Transport & drag refs
   const tapTimesRef = useRef<number[]>([]);
@@ -1880,6 +1890,117 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         ? `Stamped Reverse-Glitch Pull & Repeat on "${clip.name}"`
         : `Stamped 1/16 Glitch Stutter on "${clip.name}"`
     );
+  };
+
+  const handleRunLyricsAi = async (mode: 'expand-draft' | 'remix-vault') => {
+    if (!project) return;
+    setAiExpanding(true);
+    try {
+      const res = await window.vibba.lyricsAiExpand({
+        mode,
+        draft: lyricContent,
+        title: lyricTitle,
+        lane: lyricLane,
+        bpm: project.bpm,
+        musicalKey: project.musicalKey,
+        provider: aiProvider,
+        apiKey: aiApiKey,
+        endpointUrl: aiEndpointUrl,
+      });
+      setLyricId(undefined);
+      setLyricTitle(res.title);
+      setLyricContent(res.content);
+      setLyricsTab('teleprompter');
+      if (res.aiWarning) {
+        flashBanner(`AI fallback: ${res.aiWarning}`);
+      } else {
+        flashBanner(
+          mode === 'remix-vault'
+            ? `Remixed Vault (${res.providerUsed || 'local'})`
+            : `Expanded Draft (${res.providerUsed || 'local'})`
+        );
+      }
+    } catch (err: any) {
+      flashBanner(`AI lyrics failed: ${err.message}`);
+    } finally {
+      setAiExpanding(false);
+    }
+  };
+
+  const handleRemixVaultVocals = async () => {
+    const curr = projectRef.current;
+    if (!curr) return;
+    setRemixingVocals(true);
+    try {
+      const allProjects = await window.vibba.studioListProjects();
+      const vocalPool: { clip: StudioClipData; projTitle: string }[] = [];
+      for (const pMeta of allProjects.slice(0, 14)) {
+        const full = await window.vibba.studioGetProject(pMeta.id);
+        if (!full) continue;
+        const vTrackIds = new Set(full.tracks.filter((t: any) => t.trackType === 'vocal').map((t: any) => t.id));
+        for (const c of full.clips) {
+          if (vTrackIds.has(c.trackId) && !c.muted && c.durationSeconds >= 0.35) {
+            vocalPool.push({ clip: c, projTitle: full.title });
+          }
+        }
+      }
+      if (vocalPool.length === 0) {
+        flashBanner('Record at least one vocal clip in Studio first to remix Vault vocals');
+        return;
+      }
+
+      pushUndo(curr);
+      const leadTrack = curr.tracks.find((t) => t.trackType === 'vocal') || curr.tracks[0];
+      const adlibTrack = curr.tracks.filter((t) => t.trackType === 'vocal')[1] || leadTrack;
+      const spBar = (60 / Math.max(40, curr.bpm)) * (curr.timeSigNum || 4);
+      const picked = [...vocalPool].sort(() => Math.random() - 0.5).slice(0, 4);
+
+      const nextClipsByTrack = new Map<string, StudioClipData[]>();
+      for (let i = 0; i < picked.length; i++) {
+        const { clip: srcClip, projTitle } = picked[i];
+        const targetTrack = i % 2 === 0 ? leadTrack : adlibTrack;
+        const sliceDur = Math.min(spBar * 1.5, Math.max(0.45, srcClip.durationSeconds * 0.5));
+        const startAt = Number((i * spBar * 2 + (i % 2 === 1 ? spBar * 0.5 : 0)).toFixed(2));
+        const offsetAt = Math.min(Math.max(0, srcClip.offsetSeconds), Math.max(0, srcClip.sourceDurationSeconds - sliceDur));
+        const { clip: placed, trackClips } = await window.vibba.studioAddClip({
+          projectId: curr.id,
+          trackId: targetTrack.id,
+          name: `${srcClip.name} [${projTitle.slice(0, 12)} Remix]`,
+          filePath: srcClip.filePath,
+          startSeconds: startAt,
+          offsetSeconds: offsetAt,
+          durationSeconds: sliceDur,
+          sourceDurationSeconds: srcClip.sourceDurationSeconds,
+          peaks: srcClip.peaks,
+          color: targetTrack.color,
+          overwriteOverlap: true,
+        });
+        const pitchMod = i === 1 ? 2 : i === 3 ? -2 : 0;
+        if (pitchMod !== 0 || i === 2) {
+          const upd = await window.vibba.studioUpdateClip(placed.id, {
+            pitchSemitones: pitchMod,
+            reversed: i === 2,
+            fadeInSeconds: 0.02,
+            fadeOutSeconds: 0.04,
+          });
+          if (upd?.trackClips) nextClipsByTrack.set(targetTrack.id, upd.trackClips);
+        } else {
+          nextClipsByTrack.set(targetTrack.id, trackClips);
+        }
+      }
+
+      const untouched = curr.clips.filter((c) => !nextClipsByTrack.has(c.trackId));
+      const merged = untouched.concat(Array.from(nextClipsByTrack.values()).flat());
+      const nextProj = { ...curr, clips: merged };
+      projectRef.current = nextProj;
+      setProject(nextProj);
+      hotReschedulePlayback(nextProj);
+      flashBanner(`Remixed ${picked.length} vocal takes from Vault across your beat`);
+    } catch (err: any) {
+      flashBanner(`Vault vocal remix failed: ${err.message}`);
+    } finally {
+      setRemixingVocals(false);
+    }
   };
 
   const focusRenameTrack = (trackId: string) => {
@@ -5496,6 +5617,79 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                 </div>
 
+                <div style={{ display: 'flex', gap: '5px' }}>
+                  <button
+                    disabled={aiExpanding}
+                    onClick={() => handleRunLyricsAi('expand-draft')}
+                    title="Keep your current draft lines and expand into a full song"
+                    style={{ flex: 1, padding: '6px 8px', background: 'rgba(29,185,84,0.14)', border: '1px solid rgba(29,185,84,0.4)', borderRadius: '6px', color: '#1db954', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                  >
+                    {aiExpanding ? 'Working...' : 'Expand Draft'}
+                  </button>
+                  <button
+                    disabled={aiExpanding}
+                    onClick={() => handleRunLyricsAi('remix-vault')}
+                    title="Cross-remix hooks & verses from your saved Vault songs"
+                    style={{ flex: 1, padding: '6px 8px', background: 'rgba(56,189,248,0.12)', border: '1px solid rgba(56,189,248,0.35)', borderRadius: '6px', color: '#38bdf8', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                  >
+                    Remix Vault
+                  </button>
+                  <button
+                    onClick={() => setShowAiConfig((v) => !v)}
+                    title="Configure Local Vault Engine or connect Gemini / OpenAI / Ollama"
+                    style={{ padding: '6px 8px', background: showAiConfig ? '#27272d' : 'transparent', border: '1px solid #2e2e36', borderRadius: '6px', color: aiProvider === 'local' ? '#888' : '#eab308', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
+                  >
+                    {aiProvider === 'local' ? 'AI' : aiProvider.toUpperCase()}
+                  </button>
+                </div>
+
+                {showAiConfig && (
+                  <div style={{ padding: '8px', borderRadius: '7px', border: '1px solid #282830', background: '#121216', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px', color: '#a1a1aa' }}>
+                      <span>AI Co-Writer Engine</span>
+                      <span>Zero-key local default</span>
+                    </div>
+                    <select
+                      value={aiProvider}
+                      onChange={(e) => {
+                        const v = e.target.value as any;
+                        setAiProvider(v);
+                        localStorage.setItem('vibba_ai_provider', v);
+                      }}
+                      style={{ padding: '5px 7px', background: '#0c0c0f', border: '1px solid #2c2c34', borderRadius: '5px', color: '#fff', fontSize: '11px' }}
+                    >
+                      <option value="local">Local Vault &amp; Dictionary Engine (Offline)</option>
+                      <option value="gemini">Google Gemini (BYO API Key)</option>
+                      <option value="openai">OpenAI / Compatible (BYO API Key)</option>
+                      <option value="ollama">Local Ollama (127.0.0.1:11434)</option>
+                    </select>
+                    {(aiProvider === 'gemini' || aiProvider === 'openai') && (
+                      <input
+                        type="password"
+                        value={aiApiKey}
+                        onChange={(e) => {
+                          setAiApiKey(e.target.value);
+                          localStorage.setItem('vibba_ai_key', e.target.value);
+                        }}
+                        placeholder={`Paste ${aiProvider === 'gemini' ? 'Gemini' : 'OpenAI'} API key...`}
+                        style={{ padding: '5px 8px', background: '#0c0c0f', border: '1px solid #2c2c34', borderRadius: '5px', color: '#fff', fontSize: '11px', outline: 'none' }}
+                      />
+                    )}
+                    {(aiProvider === 'ollama' || aiProvider === 'openai') && (
+                      <input
+                        type="text"
+                        value={aiEndpointUrl}
+                        onChange={(e) => {
+                          setAiEndpointUrl(e.target.value);
+                          localStorage.setItem('vibba_ai_endpoint', e.target.value);
+                        }}
+                        placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : 'Optional custom base URL'}
+                        style={{ padding: '5px 8px', background: '#0c0c0f', border: '1px solid #2c2c34', borderRadius: '5px', color: '#fff', fontSize: '11px', outline: 'none' }}
+                      />
+                    )}
+                  </div>
+                )}
+
                 <input
                   type="text"
                   value={lyricTitle}
@@ -5600,7 +5794,17 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
             {lyricsTab === 'vault' && (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', minHeight: 0 }}>
-                <input type="text" value={vaultSearch} onChange={(e) => setVaultSearch(e.target.value)} placeholder="Search saved lyrics..." style={{ padding: '7px 10px', background: '#151515', border: '1px solid #282828', borderRadius: '6px', color: '#fff', fontSize: '12px', outline: 'none' }} />
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  <input type="text" value={vaultSearch} onChange={(e) => setVaultSearch(e.target.value)} placeholder="Search saved lyrics..." style={{ flex: 1, padding: '7px 10px', background: '#151515', border: '1px solid #282828', borderRadius: '6px', color: '#fff', fontSize: '12px', outline: 'none' }} />
+                  <button
+                    disabled={remixingVocals}
+                    onClick={handleRemixVaultVocals}
+                    title="Chop, pitch-shift & remix vocal stems from your Studio sessions onto this beat"
+                    style={{ padding: '6px 9px', background: 'rgba(192,132,252,0.14)', border: '1px solid rgba(192,132,252,0.38)', borderRadius: '6px', color: '#c084fc', fontSize: '10.5px', fontWeight: '700', cursor: 'pointer', whiteSpace: 'nowrap' }}
+                  >
+                    {remixingVocals ? 'Mixing...' : 'Remix Vocals'}
+                  </button>
+                </div>
                 <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   {allLyrics
                     .filter((l) => !vaultSearch.trim() || l.title.toLowerCase().includes(vaultSearch.toLowerCase()) || l.content.toLowerCase().includes(vaultSearch.toLowerCase()))
