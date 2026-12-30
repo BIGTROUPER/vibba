@@ -1157,23 +1157,69 @@ function buildTrackChain(
         }
 
         case 'clean-limiter': {
+          const ceilingDb = Math.max(-24, Math.min(-0.1, Number(p.ceilingDb ?? -1)));
+          const gainDb = Math.max(-18, Math.min(18, Number(p.gainDb ?? 2.5)));
+          const releaseMs = Math.max(10, Math.min(500, Number(p.releaseMs ?? 75)));
+
+          if (workletReady) {
+            try {
+              const limNode = new AudioWorkletNode(ctx, 'vibba-limiter-processor', {
+                numberOfInputs: 1,
+                numberOfOutputs: 1,
+                outputChannelCount: [2],
+              });
+              const ceilParam = getWorkletParam(limNode, 'ceilingDb');
+              const gainParam = getWorkletParam(limNode, 'gainDb');
+              const relParam = getWorkletParam(limNode, 'releaseMs');
+              ceilParam.value = ceilingDb;
+              gainParam.value = gainDb;
+              relParam.value = releaseMs;
+
+              cursor.connect(limNode);
+              cursor = limNode;
+
+              moduleUpdaters.set(mod.id, (key, val) => {
+                if (key === 'gainDb') setParamSmooth(gainParam, Math.max(-18, Math.min(18, val)));
+                else if (key === 'ceilingDb') setParamSmooth(ceilParam, Math.max(-24, Math.min(-0.1, val)));
+                else if (key === 'releaseMs') setParamSmooth(relParam, Math.max(10, Math.min(500, val)));
+              });
+              disposables.push(() => {
+                try {
+                  limNode.disconnect();
+                } catch {
+                  // ignore
+                }
+              });
+              break;
+            } catch {
+              // fallback cleanly below if worklet unavailable on context
+            }
+          }
+
           const gainNode = ctx.createGain();
-          gainNode.gain.value = dbToGain(Number(p.gainDb ?? 2.5));
+          gainNode.gain.value = dbToGain(gainDb);
           const limiter = ctx.createDynamicsCompressor();
-          limiter.threshold.value = Math.max(-24, Math.min(-0.1, Number(p.ceilingDb ?? -1)));
+          limiter.threshold.value = ceilingDb;
           limiter.ratio.value = 20;
           limiter.attack.value = 0.001;
-          limiter.release.value = Math.max(0.01, Number(p.releaseMs ?? 75) / 1000);
+          limiter.release.value = Math.max(0.01, releaseMs / 1000);
           limiter.knee.value = 0;
+
+          const guard = ctx.createWaveShaper();
+          guard.curve = createBrickwallCurve(dbToGain(ceilingDb));
 
           cursor.connect(gainNode);
           gainNode.connect(limiter);
-          cursor = limiter;
+          limiter.connect(guard);
+          cursor = guard;
 
           moduleUpdaters.set(mod.id, (key, val) => {
-            if (key === 'gainDb') setParamSmooth(gainNode.gain, dbToGain(val));
-            else if (key === 'ceilingDb') setParamSmooth(limiter.threshold, Math.max(-24, Math.min(-0.1, val)));
-            else if (key === 'releaseMs') setParamSmooth(limiter.release, Math.max(0.01, val / 1000));
+            if (key === 'gainDb') setParamSmooth(gainNode.gain, dbToGain(Math.max(-18, Math.min(18, val))));
+            else if (key === 'ceilingDb') {
+              const c = Math.max(-24, Math.min(-0.1, val));
+              setParamSmooth(limiter.threshold, c);
+              guard.curve = createBrickwallCurve(dbToGain(c));
+            } else if (key === 'releaseMs') setParamSmooth(limiter.release, Math.max(0.01, val / 1000));
           });
           break;
         }
@@ -1858,12 +1904,99 @@ function buildVocalGlueBus(ctx: BaseAudioContext, destination: AudioNode): GainN
   return input;
 }
 
+const brickwallCurveCache = new Map<number, Float32Array<ArrayBuffer>>();
+
+function createBrickwallCurve(ceilingLin: number): Float32Array<ArrayBuffer> {
+  const c = Math.max(0.05, Math.min(0.99, ceilingLin));
+  const key = Math.round(c * 1000);
+  const cached = brickwallCurveCache.get(key);
+  if (cached) return cached;
+
+  const nSamples = 2048;
+  const curve = new Float32Array(new ArrayBuffer(nSamples * 4));
+  const kneeStart = c * 0.88;
+  const kneeHeadroom = c - kneeStart;
+  for (let i = 0; i < nSamples; i++) {
+    const x = (i * 2) / (nSamples - 1) - 1;
+    const ax = Math.abs(x);
+    if (ax <= kneeStart) {
+      curve[i] = x;
+    } else {
+      const sign = x < 0 ? -1 : 1;
+      const excess = (ax - kneeStart) / Math.max(1e-4, kneeHeadroom);
+      curve[i] = sign * (kneeStart + kneeHeadroom * Math.tanh(excess));
+    }
+  }
+  brickwallCurveCache.set(key, curve);
+  return curve;
+}
+
+function createSafetyLimiterStage(
+  ctx: BaseAudioContext,
+  workletReady: boolean,
+  ceilingDb = -0.8,
+  releaseMs = 70
+): { input: AudioNode; output: AudioNode; dispose: () => void } {
+  const ceilingLin = dbToGain(ceilingDb);
+  const guard = ctx.createWaveShaper();
+  guard.curve = createBrickwallCurve(ceilingLin);
+
+  if (workletReady) {
+    try {
+      const lim = new AudioWorkletNode(ctx, 'vibba-limiter-processor', {
+        numberOfInputs: 1,
+        numberOfOutputs: 1,
+        outputChannelCount: [2],
+      });
+      getWorkletParam(lim, 'ceilingDb').value = ceilingDb;
+      getWorkletParam(lim, 'gainDb').value = 0;
+      getWorkletParam(lim, 'releaseMs').value = releaseMs;
+      lim.connect(guard);
+      return {
+        input: lim,
+        output: guard,
+        dispose: () => {
+          try {
+            lim.disconnect();
+            guard.disconnect();
+          } catch {
+            // ignore
+          }
+        },
+      };
+    } catch {
+      // fallback cleanly below
+    }
+  }
+
+  const comp = ctx.createDynamicsCompressor();
+  comp.threshold.value = ceilingDb;
+  comp.ratio.value = 20;
+  comp.attack.value = 0.001;
+  comp.release.value = releaseMs / 1000;
+  comp.knee.value = 0;
+  comp.connect(guard);
+  return {
+    input: comp,
+    output: guard,
+    dispose: () => {
+      try {
+        comp.disconnect();
+        guard.disconnect();
+      } catch {
+        // ignore
+      }
+    },
+  };
+}
+
 function buildMasterBus(
   ctx: BaseAudioContext,
   masterVolumeDb: number,
   masteringPreset: string,
-  destination: AudioNode
-): { input: AudioNode; masterGain: GainNode; stereoDirect: GainNode; monoSumGain: GainNode } {
+  destination: AudioNode,
+  workletReady = false
+): { input: AudioNode; masterGain: GainNode; stereoDirect: GainNode; monoSumGain: GainNode; dispose: () => void } {
   const input = ctx.createGain();
 
   // Ableton / SSL-style Bus Glue Compressor tying beats, leads & ad-libs together
@@ -1944,12 +2077,7 @@ function buildMasterBus(
   const masterGain = ctx.createGain();
   masterGain.gain.value = dbToGain(masterVolumeDb);
 
-  const safetyLimiter = ctx.createDynamicsCompressor();
-  safetyLimiter.threshold.value = -0.5;
-  safetyLimiter.ratio.value = 20;
-  safetyLimiter.attack.value = 0.001;
-  safetyLimiter.release.value = 0.08;
-  safetyLimiter.knee.value = 0;
+  const safetyStage = createSafetyLimiterStage(ctx, workletReady, -0.8, 70);
 
   // Switchable Stereo / Mono Master Translation Sum
   const stereoDirect = ctx.createGain();
@@ -1962,14 +2090,22 @@ function buildMasterBus(
   monoSumGain.gain.value = 0;
 
   cursor.connect(masterGain);
-  masterGain.connect(safetyLimiter);
-  safetyLimiter.connect(stereoDirect);
+  masterGain.connect(safetyStage.input);
+  safetyStage.output.connect(stereoDirect);
   stereoDirect.connect(destination);
-  safetyLimiter.connect(monoDownmix);
+  safetyStage.output.connect(monoDownmix);
   monoDownmix.connect(monoSumGain);
   monoSumGain.connect(destination);
 
-  return { input, masterGain, stereoDirect, monoSumGain };
+  return {
+    input,
+    masterGain,
+    stereoDirect,
+    monoSumGain,
+    dispose: () => {
+      safetyStage.dispose();
+    },
+  };
 }
 
 const REC_WORKLET_CODE = `
@@ -2358,6 +2494,93 @@ class VibbaGateProcessor extends AudioWorkletProcessor {
   }
 }
 registerProcessor('vibba-gate-processor', VibbaGateProcessor);
+
+class VibbaLimiterProcessor extends AudioWorkletProcessor {
+  static get parameterDescriptors() {
+    return [
+      { name: 'ceilingDb', defaultValue: -1.0, minValue: -24, maxValue: -0.1, automationRate: 'k-rate' },
+      { name: 'gainDb', defaultValue: 0.0, minValue: -18, maxValue: 18, automationRate: 'k-rate' },
+      { name: 'releaseMs', defaultValue: 75, minValue: 10, maxValue: 500, automationRate: 'k-rate' },
+    ];
+  }
+  constructor() {
+    super();
+    this.cap = 512;
+    this.mask = 511;
+    this.lookahead = Math.max(48, Math.min(256, Math.round(0.004 * sampleRate)));
+    this.delayL = new Float32Array(this.cap);
+    this.delayR = new Float32Array(this.cap);
+    this.qVal = new Float32Array(this.cap);
+    this.qIdx = new Int32Array(this.cap);
+    this.qHead = 0;
+    this.qTail = 0;
+    this.wr = 0;
+    this.sampleIdx = 0;
+    this.envGain = 1.0;
+  }
+  process(inputs, outputs, parameters) {
+    const input = inputs[0];
+    const output = outputs[0];
+    if (!output || output.length === 0) return true;
+    const outL = output[0];
+    const outR = output[1] || outL;
+    const inL = input && input[0];
+    const inR = (input && input[1]) || inL;
+    if (!inL) {
+      outL.fill(0);
+      if (outR !== outL) outR.fill(0);
+      return true;
+    }
+
+    const ceilingDb = Math.max(-24, Math.min(-0.1, parameters.ceilingDb[0]));
+    const gainDb = Math.max(-18, Math.min(18, parameters.gainDb[0]));
+    const releaseMs = Math.max(10, Math.min(500, parameters.releaseMs[0]));
+    const ceilingLin = Math.pow(10, ceilingDb / 20);
+    const preGain = Math.pow(10, gainDb / 20);
+    const atkCoeff = Math.exp(-4.5 / Math.max(1, this.lookahead));
+    const relCoeff = Math.exp(-1 / Math.max(1, (releaseMs / 1000) * sampleRate));
+
+    for (let i = 0; i < outL.length; i++) {
+      const xL = inL[i] * preGain;
+      const xR = (inR ? inR[i] : xL / preGain) * preGain;
+      this.delayL[this.wr] = xL;
+      this.delayR[this.wr] = xR;
+
+      const p = Math.max(Math.abs(xL), Math.abs(xR));
+      const n = this.sampleIdx++;
+      while (this.qTail > this.qHead && this.qVal[(this.qTail - 1) & this.mask] <= p) {
+        this.qTail--;
+      }
+      this.qVal[this.qTail & this.mask] = p;
+      this.qIdx[this.qTail & this.mask] = n;
+      this.qTail++;
+      const minIdx = n - this.lookahead;
+      while (this.qHead < this.qTail && this.qIdx[this.qHead & this.mask] <= minIdx) {
+        this.qHead++;
+      }
+
+      const winMax = this.qHead < this.qTail ? this.qVal[this.qHead & this.mask] : p;
+      const desiredGain = winMax > ceilingLin ? ceilingLin / winMax : 1.0;
+      if (desiredGain < this.envGain) {
+        this.envGain = atkCoeff * this.envGain + (1 - atkCoeff) * desiredGain;
+      } else {
+        this.envGain = relCoeff * this.envGain + (1 - relCoeff) * desiredGain;
+      }
+
+      const rd = (this.wr - this.lookahead) & this.mask;
+      const dL = this.delayL[rd];
+      const dR = this.delayR[rd];
+      const dMax = Math.max(Math.abs(dL), Math.abs(dR));
+      const g = dMax * this.envGain > ceilingLin ? ceilingLin / dMax : this.envGain;
+      outL[i] = dL * g;
+      if (outR !== outL) outR[i] = dR * g;
+
+      this.wr = (this.wr + 1) & this.mask;
+    }
+    return true;
+  }
+}
+registerProcessor('vibba-limiter-processor', VibbaLimiterProcessor);
 `;
 
 export class StudioAudioEngine {
@@ -2385,6 +2608,7 @@ export class StudioAudioEngine {
 
   // Mic / Recording + live monitor handles
   private outputDeviceId = '';
+  private inputGainDb = 0;
   private micStream: MediaStream | null = null;
   private micSource: MediaStreamAudioSourceNode | null = null;
   private micMeterBus: GainNode | null = null;
@@ -2457,6 +2681,17 @@ export class StudioAudioEngine {
 
   getOutputDeviceId(): string {
     return this.outputDeviceId;
+  }
+
+  getInputGainDb(): number {
+    return this.inputGainDb;
+  }
+
+  setInputGainDb(gainDb: number) {
+    this.inputGainDb = Math.max(-18, Math.min(6, Number(gainDb) || 0));
+    if (this.micMeterBus && this.ctx) {
+      this.micMeterBus.gain.setTargetAtTime(dbToGain(this.inputGainDb), this.ctx.currentTime, 0.015);
+    }
   }
 
   async setOutputDevice(deviceId: string): Promise<boolean> {
@@ -2985,7 +3220,8 @@ export class StudioAudioEngine {
       ctx,
       project.masterVolumeDb,
       project.masteringPreset,
-      this.masterAnalyser!
+      this.masterAnalyser!,
+      workletReady
     );
     const vocalBusInput = buildVocalGlueBus(ctx, master.input);
 
@@ -3001,6 +3237,7 @@ export class StudioAudioEngine {
       try {
         sharedVerbConv.disconnect();
         vocalBusInput.disconnect();
+        master.dispose();
         master.masterGain.disconnect();
         master.stereoDirect.disconnect();
         master.monoSumGain.disconnect();
@@ -3221,8 +3458,10 @@ export class StudioAudioEngine {
 
     const monGain = this.ctx.createGain();
     monGain.gain.value = 1;
+    const safetyStage = createSafetyLimiterStage(this.ctx, workletReady, -1.0, 65);
     const chain = buildTrackChain(this.ctx, monitorTrack, 120, 0, monGain, true, musicalKey, workletReady);
-    monGain.connect(this.ctx.destination);
+    monGain.connect(safetyStage.input);
+    safetyStage.output.connect(this.ctx.destination);
     (this.micMeterBus || this.micSource).connect(chain.input);
     this.liveMonitorHandle = chain.handle;
     this.liveMonitorTrackId = monitorTrack.id;
@@ -3239,6 +3478,7 @@ export class StudioAudioEngine {
       }
       try {
         monGain.disconnect();
+        safetyStage.dispose();
       } catch {
         // ignore
       }
@@ -3304,7 +3544,7 @@ export class StudioAudioEngine {
     this.micMeterBus.channelCount = 1;
     this.micMeterBus.channelCountMode = 'explicit';
     this.micMeterBus.channelInterpretation = 'speakers';
-    this.micMeterBus.gain.value = 1;
+    this.micMeterBus.gain.value = dbToGain(this.inputGainDb);
 
     this.inputAnalyser = ctx.createAnalyser();
     this.inputAnalyser.fftSize = 2048;
@@ -3487,6 +3727,47 @@ export class StudioAudioEngine {
       merged[merged.length - 1 - i] *= ramp;
     }
 
+    // Transparent lookahead brickwall safety limit ONLY when recorded peaks approach 0 dBFS (> -0.6 dBFS)
+    const ceilingLin = dbToGain(-0.6);
+    let rawPeak = 0;
+    for (let i = 0; i < merged.length; i++) {
+      const a = Math.abs(merged[i]);
+      if (a > rawPeak) rawPeak = a;
+    }
+    if (rawPeak > ceilingLin) {
+      const lookahead = Math.max(32, Math.round(this.recordingSampleRate * 0.004));
+      const atkCoeff = Math.exp(-4.5 / lookahead);
+      const relCoeff = Math.exp(-1 / Math.max(1, this.recordingSampleRate * 0.08));
+      const qVal = new Float32Array(lookahead + 8);
+      const qIdx = new Int32Array(lookahead + 8);
+      const qCap = qVal.length;
+      let qHead = 0;
+      let qTail = 0;
+      let envGain = 1.0;
+
+      // Pre-fill first lookahead samples so even initial transients are caught before exit
+      const limited = new Float32Array(merged.length);
+      for (let i = 0; i < merged.length; i++) {
+        const aheadIdx = i + lookahead;
+        if (aheadIdx < merged.length) {
+          const ap = Math.abs(merged[aheadIdx]);
+          while (qTail > qHead && qVal[(qTail - 1) % qCap] <= ap) qTail--;
+          qVal[qTail % qCap] = ap;
+          qIdx[qTail % qCap] = aheadIdx;
+          qTail++;
+        }
+        while (qHead < qTail && qIdx[qHead % qCap] < i) qHead++;
+        const winMax = qHead < qTail ? qVal[qHead % qCap] : Math.abs(merged[i]);
+        const targetGain = winMax > ceilingLin ? ceilingLin / winMax : 1.0;
+        if (targetGain < envGain) envGain = atkCoeff * envGain + (1 - atkCoeff) * targetGain;
+        else envGain = relCoeff * envGain + (1 - relCoeff) * targetGain;
+        const sampleAbs = Math.abs(merged[i]);
+        const g = sampleAbs * envGain > ceilingLin ? ceilingLin / sampleAbs : envGain;
+        limited[i] = merged[i] * g;
+      }
+      merged.set(limited);
+    }
+
     const durationSeconds = merged.length / this.recordingSampleRate;
     const wavBytes = encodeWavFromChannels([merged, merged], this.recordingSampleRate, 24);
 
@@ -3542,7 +3823,8 @@ export class StudioAudioEngine {
       offlineCtx,
       project.masterVolumeDb,
       project.masteringPreset,
-      offlineCtx.destination
+      offlineCtx.destination,
+      offlineWorkletReady
     );
     const vocalBusInput = buildVocalGlueBus(offlineCtx, master.input);
     const offlineSharedVerb = offlineCtx.createConvolver();

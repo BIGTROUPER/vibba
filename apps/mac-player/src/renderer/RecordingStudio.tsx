@@ -810,6 +810,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const [selectedOutputId, setSelectedOutputId] = useState<string>(
     () => localStorage.getItem('vibba_studio_output_id') || ''
   );
+  const [inputGainDb, setInputGainDb] = useState<number>(() => {
+    const raw = Number(localStorage.getItem('vibba_studio_input_gain_db'));
+    return Number.isFinite(raw) ? Math.max(-18, Math.min(6, raw)) : 0;
+  });
   const [micStatus, setMicStatus] = useState<'idle' | 'opening' | 'live' | 'suspended' | 'denied' | 'error'>('idle');
   const [micError, setMicError] = useState<string | null>(null);
   const [micCtxInfo, setMicCtxInfo] = useState<{
@@ -1416,6 +1420,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             return false;
           }
         }
+        engineRef.current.setInputGainDb(inputGainDb);
         await engineRef.current.openMic(
           targetDevice || undefined,
           targetMonitor,
@@ -6696,6 +6701,27 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         </div>
                         <span ref={inputDbRef} style={{ fontSize: '10px', color: '#a1a1aa', minWidth: '46px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>-∞ dB</span>
                         <span ref={inputClipLedRef} style={{ fontSize: '9px', fontWeight: '800', padding: '2px 5px', borderRadius: '3px', background: '#1e1e24', color: '#52525b' }}>CLIP</span>
+                      </div>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '10px', color: '#888' }}>
+                        <span style={{ width: '58px' }}>In Gain</span>
+                        <input
+                          type="range"
+                          min={-18}
+                          max={6}
+                          step={0.5}
+                          value={inputGainDb}
+                          onChange={(e) => {
+                            const next = Number(e.target.value);
+                            setInputGainDb(next);
+                            localStorage.setItem('vibba_studio_input_gain_db', String(next));
+                            engineRef.current.setInputGainDb(next);
+                          }}
+                          style={{ flex: 1 }}
+                        />
+                        <span style={{ minWidth: '42px', textAlign: 'right', color: inputGainDb < 0 ? '#24CF5F' : '#ccc', fontVariantNumeric: 'tabular-nums' }}>
+                          {inputGainDb > 0 ? `+${inputGainDb}` : inputGainDb} dB
+                        </span>
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '10px', color: '#888' }}>
