@@ -488,6 +488,92 @@ export function applyLoudnessAndTruePeakLimiter(
   };
 }
 
+export function unwrapIntegerOverflow(samples: Float32Array): number {
+  let wrapK = 0;
+  let events = 0;
+  let quietCount = 0;
+  const len = samples.length;
+  if (len < 2) return 0;
+
+  let prev = samples[0];
+  for (let i = 1; i < len; i++) {
+    const raw = samples[i];
+    if (wrapK !== 0) {
+      if (Math.abs(raw) < 0.25) quietCount++;
+      else quietCount = 0;
+      if (quietCount >= 64) {
+        wrapK = 0;
+        quietCount = 0;
+      }
+    }
+    let curr = raw + wrapK * 2.0;
+    const dCurr = Math.abs(curr - prev);
+    if (dCurr > 1.2) {
+      let bestK = wrapK;
+      let bestD = dCurr;
+      for (const candK of [-1, 0, 1]) {
+        if (candK === wrapK) continue;
+        if (wrapK === 0 && Math.abs(prev) < 0.5) continue;
+        const v = raw + candK * 2.0;
+        const d = Math.abs(v - prev);
+        if (d < bestD && d < 0.55) {
+          bestD = d;
+          bestK = candK;
+        }
+      }
+      if (bestK !== wrapK) {
+        wrapK = bestK;
+        curr = raw + wrapK * 2.0;
+        events++;
+      }
+    }
+    samples[i] = curr;
+    prev = curr;
+  }
+  return events;
+}
+
+export function limitSamplesLookahead(samples: Float32Array, sampleRate: number, ceilingDb = -0.8): void {
+  const len = samples.length;
+  if (len === 0) return;
+  const ceilingLin = dbToGain(ceilingDb);
+  let rawPeak = 0;
+  for (let i = 0; i < len; i++) {
+    const a = Math.abs(samples[i]);
+    if (a > rawPeak) rawPeak = a;
+  }
+  if (rawPeak <= ceilingLin) return;
+
+  const lookahead = Math.max(32, Math.round(sampleRate * 0.004));
+  const atkCoeff = Math.exp(-4.5 / lookahead);
+  const relCoeff = Math.exp(-1 / Math.max(1, sampleRate * 0.08));
+  const qVal = new Float32Array(lookahead + 8);
+  const qIdx = new Int32Array(lookahead + 8);
+  const qCap = qVal.length;
+  let qHead = 0;
+  let qTail = 0;
+  let envGain = 1.0;
+
+  for (let i = 0; i < len; i++) {
+    const aheadIdx = i + lookahead;
+    if (aheadIdx < len) {
+      const ap = Math.abs(samples[aheadIdx]);
+      while (qTail > qHead && qVal[(qTail - 1) % qCap] <= ap) qTail--;
+      qVal[qTail % qCap] = ap;
+      qIdx[qTail % qCap] = aheadIdx;
+      qTail++;
+    }
+    while (qHead < qTail && qIdx[qHead % qCap] < i) qHead++;
+    const winMax = qHead < qTail ? qVal[qHead % qCap] : Math.abs(samples[i]);
+    const targetGain = winMax > ceilingLin ? ceilingLin / winMax : 1.0;
+    if (targetGain < envGain) envGain = atkCoeff * envGain + (1 - atkCoeff) * targetGain;
+    else envGain = relCoeff * envGain + (1 - relCoeff) * targetGain;
+    const sampleAbs = Math.abs(samples[i]);
+    const g = sampleAbs * envGain > ceilingLin ? ceilingLin / sampleAbs : envGain;
+    samples[i] *= g;
+  }
+}
+
 export function encodeWavFromChannels(
   channels: Float32Array[],
   sampleRate: number,
@@ -2581,6 +2667,78 @@ class VibbaLimiterProcessor extends AudioWorkletProcessor {
   }
 }
 registerProcessor('vibba-limiter-processor', VibbaLimiterProcessor);
+
+class VibbaMicGuardProcessor extends AudioWorkletProcessor {
+  constructor() {
+    super();
+    this.wrapK = [0, 0];
+    this.prevOut = [0, 0];
+    this.quietCount = [0, 0];
+    this.lastNoticeFrame = -999999;
+  }
+  process(inputs, outputs) {
+    const input = inputs[0];
+    const output = outputs[0];
+    if (!output || output.length === 0) return true;
+    const inChs = input ? input.length : 0;
+    let wrappedAny = false;
+    for (let c = 0; c < output.length; c++) {
+      const out = output[c];
+      const src = c < inChs ? input[c] : (inChs > 0 ? input[0] : null);
+      if (!src) {
+        out.fill(0);
+        continue;
+      }
+      const chSlot = c < 2 ? c : 0;
+      let k = this.wrapK[chSlot];
+      let prev = this.prevOut[chSlot];
+      let q = this.quietCount[chSlot];
+      for (let i = 0; i < out.length; i++) {
+        const raw = src[i];
+        if (k !== 0) {
+          if (Math.abs(raw) < 0.25) {
+            q++;
+            if (q >= 64) { k = 0; q = 0; }
+          } else {
+            q = 0;
+          }
+        }
+        let curr = raw + k * 2.0;
+        const dCurr = Math.abs(curr - prev);
+        if (dCurr > 1.2) {
+          let bestK = k;
+          let bestD = dCurr;
+          for (let candK = -1; candK <= 1; candK++) {
+            if (candK === k) continue;
+            if (k === 0 && Math.abs(prev) < 0.5) continue;
+            const v = raw + candK * 2.0;
+            const d = Math.abs(v - prev);
+            if (d < bestD && d < 0.55) {
+              bestD = d;
+              bestK = candK;
+            }
+          }
+          if (bestK !== k) {
+            k = bestK;
+            curr = raw + k * 2.0;
+            wrappedAny = true;
+          }
+        }
+        out[i] = curr;
+        prev = curr;
+      }
+      this.wrapK[chSlot] = k;
+      this.prevOut[chSlot] = prev;
+      this.quietCount[chSlot] = q;
+    }
+    if (wrappedAny && currentFrame - this.lastNoticeFrame > sampleRate * 1.5) {
+      this.lastNoticeFrame = currentFrame;
+      this.port.postMessage('wrap');
+    }
+    return true;
+  }
+}
+registerProcessor('vibba-mic-guard-processor', VibbaMicGuardProcessor);
 `;
 
 export class StudioAudioEngine {
@@ -2611,7 +2769,9 @@ export class StudioAudioEngine {
   private inputGainDb = 0;
   private micStream: MediaStream | null = null;
   private micSource: MediaStreamAudioSourceNode | null = null;
+  private micGuardNode: AudioWorkletNode | null = null;
   private micMeterBus: GainNode | null = null;
+  private lastWrapAt = 0;
   private inputAnalyser: AnalyserNode | null = null;
   private monitorCleanup: (() => void) | null = null;
   private liveMonitorHandle: LiveTrackHandle | null = null;
@@ -2711,10 +2871,12 @@ export class StudioAudioEngine {
     micOpen: boolean;
     micLabel: string;
     micMuted: boolean;
+    wrapDetected: boolean;
   } {
     const ctx = this.ctx;
     const track = this.micStream?.getAudioTracks()[0] || null;
     const state: AudioContextState = ctx ? ctx.state : 'suspended';
+    const wrapDetected = this.lastWrapAt > 0 && Date.now() - this.lastWrapAt < 4500;
     if (!ctx) {
       return {
         sampleRate: 48000,
@@ -2723,6 +2885,7 @@ export class StudioAudioEngine {
         micOpen: Boolean(track && track.readyState === 'live'),
         micLabel: this.activeMicLabel,
         micMuted: Boolean(track?.muted),
+        wrapDetected,
       };
     }
     const lat = typeof ctx.baseLatency === 'number' ? Math.round(ctx.baseLatency * 1000) : 0;
@@ -2733,6 +2896,7 @@ export class StudioAudioEngine {
       micOpen: Boolean(track && track.readyState === 'live'),
       micLabel: track?.label || this.activeMicLabel,
       micMuted: Boolean(track?.muted),
+      wrapDetected,
     };
   }
 
@@ -2800,6 +2964,16 @@ export class StudioAudioEngine {
     const bytes = await window.vibba.studioReadAudioFile(filePath);
     const arrayBuffer = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
     const decoded = await ctx.decodeAudioData(arrayBuffer);
+
+    // Repair 24-bit/16-bit integer PCM wrap-arounds from external USB mics (e.g. Shure MV7) transparently on load
+    for (let c = 0; c < decoded.numberOfChannels; c++) {
+      const chData = decoded.getChannelData(c);
+      const wrapCount = unwrapIntegerOverflow(chData);
+      if (wrapCount >= 2) {
+        limitSamplesLookahead(chData, decoded.sampleRate, -0.8);
+      }
+    }
+
     this.cacheRawBuffer(filePath, decoded);
     return decoded;
   }
@@ -3539,6 +3713,8 @@ export class StudioAudioEngine {
 
     this.micStream = stream;
     this.micSource = ctx.createMediaStreamSource(this.micStream);
+    this.lastWrapAt = 0;
+
     // Explicit mono-summed input bus so 2-channel USB interfaces (e.g. Shure MV7 Ch1/Ch2) always drive meter, monitor, and capture evenly
     this.micMeterBus = ctx.createGain();
     this.micMeterBus.channelCount = 1;
@@ -3546,10 +3722,31 @@ export class StudioAudioEngine {
     this.micMeterBus.channelInterpretation = 'speakers';
     this.micMeterBus.gain.value = dbToGain(this.inputGainDb);
 
+    // Real-time signed-PCM wrap recovery node between CoreAudio stream and bus (fixes Shure MV7 24-bit overflow crackle live)
+    const workletReady = await this.ensureRecorderWorklet(ctx);
+    if (workletReady) {
+      try {
+        const guard = new AudioWorkletNode(ctx, 'vibba-mic-guard-processor', {
+          numberOfInputs: 1,
+          numberOfOutputs: 1,
+          channelCountMode: 'max',
+        });
+        guard.port.onmessage = (ev) => {
+          if (ev.data === 'wrap') this.lastWrapAt = Date.now();
+        };
+        this.micSource.connect(guard);
+        guard.connect(this.micMeterBus);
+        this.micGuardNode = guard;
+      } catch {
+        this.micSource.connect(this.micMeterBus);
+      }
+    } else {
+      this.micSource.connect(this.micMeterBus);
+    }
+
     this.inputAnalyser = ctx.createAnalyser();
     this.inputAnalyser.fftSize = 2048;
     this.meterFloatBuf = new Float32Array(new ArrayBuffer(this.inputAnalyser.fftSize * 4));
-    this.micSource.connect(this.micMeterBus);
     this.micMeterBus.connect(this.inputAnalyser);
 
     await this.rebuildMonitorChain(monitorTrack, musicalKey);
@@ -3577,6 +3774,14 @@ export class StudioAudioEngine {
         // ignore
       }
       this.fallbackProcessor = null;
+    }
+    if (this.micGuardNode) {
+      try {
+        this.micGuardNode.disconnect();
+      } catch {
+        // ignore
+      }
+      this.micGuardNode = null;
     }
     if (this.micMeterBus) {
       try {
@@ -3727,46 +3932,10 @@ export class StudioAudioEngine {
       merged[merged.length - 1 - i] *= ramp;
     }
 
-    // Transparent lookahead brickwall safety limit ONLY when recorded peaks approach 0 dBFS (> -0.6 dBFS)
-    const ceilingLin = dbToGain(-0.6);
-    let rawPeak = 0;
-    for (let i = 0; i < merged.length; i++) {
-      const a = Math.abs(merged[i]);
-      if (a > rawPeak) rawPeak = a;
-    }
-    if (rawPeak > ceilingLin) {
-      const lookahead = Math.max(32, Math.round(this.recordingSampleRate * 0.004));
-      const atkCoeff = Math.exp(-4.5 / lookahead);
-      const relCoeff = Math.exp(-1 / Math.max(1, this.recordingSampleRate * 0.08));
-      const qVal = new Float32Array(lookahead + 8);
-      const qIdx = new Int32Array(lookahead + 8);
-      const qCap = qVal.length;
-      let qHead = 0;
-      let qTail = 0;
-      let envGain = 1.0;
-
-      // Pre-fill first lookahead samples so even initial transients are caught before exit
-      const limited = new Float32Array(merged.length);
-      for (let i = 0; i < merged.length; i++) {
-        const aheadIdx = i + lookahead;
-        if (aheadIdx < merged.length) {
-          const ap = Math.abs(merged[aheadIdx]);
-          while (qTail > qHead && qVal[(qTail - 1) % qCap] <= ap) qTail--;
-          qVal[qTail % qCap] = ap;
-          qIdx[qTail % qCap] = aheadIdx;
-          qTail++;
-        }
-        while (qHead < qTail && qIdx[qHead % qCap] < i) qHead++;
-        const winMax = qHead < qTail ? qVal[qHead % qCap] : Math.abs(merged[i]);
-        const targetGain = winMax > ceilingLin ? ceilingLin / winMax : 1.0;
-        if (targetGain < envGain) envGain = atkCoeff * envGain + (1 - atkCoeff) * targetGain;
-        else envGain = relCoeff * envGain + (1 - relCoeff) * targetGain;
-        const sampleAbs = Math.abs(merged[i]);
-        const g = sampleAbs * envGain > ceilingLin ? ceilingLin / sampleAbs : envGain;
-        limited[i] = merged[i] * g;
-      }
-      merged.set(limited);
-    }
+    // Belt-and-suspenders integer-wrap recovery + transparent 4ms lookahead brickwall limit (-0.8 dBFS)
+    const repairedWraps = unwrapIntegerOverflow(merged);
+    if (repairedWraps > 0) this.lastWrapAt = Date.now();
+    limitSamplesLookahead(merged, this.recordingSampleRate, -0.8);
 
     const durationSeconds = merged.length / this.recordingSampleRate;
     const wavBytes = encodeWavFromChannels([merged, merged], this.recordingSampleRate, 24);

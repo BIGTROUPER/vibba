@@ -823,6 +823,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     micOpen: boolean;
     micLabel: string;
     micMuted: boolean;
+    wrapDetected: boolean;
   }>(() => ({
     sampleRate: 48000,
     baseLatencyMs: 0,
@@ -830,6 +831,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     micOpen: false,
     micLabel: '',
     micMuted: false,
+    wrapDetected: false,
   }));
 
   // Presets & Bounce
@@ -1498,7 +1500,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         prev.sampleRate === ctxInfoNow.sampleRate &&
         prev.micOpen === ctxInfoNow.micOpen &&
         prev.micLabel === ctxInfoNow.micLabel &&
-        prev.micMuted === ctxInfoNow.micMuted
+        prev.micMuted === ctxInfoNow.micMuted &&
+        prev.wrapDetected === ctxInfoNow.wrapDetected
           ? prev
           : ctxInfoNow
       );
@@ -6603,7 +6606,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     : micStatus === 'suspended'
                     ? { label: 'CLICK TO WAKE AUDIO', color: '#eab308', bg: 'rgba(234,179,8,0.14)' }
                     : micStatus === 'live' && ctxInfo.micOpen
-                    ? { label: ctxInfo.micMuted ? 'HW MUTED' : 'LIVE', color: ctxInfo.micMuted ? '#eab308' : '#24CF5F', bg: ctxInfo.micMuted ? 'rgba(234,179,8,0.14)' : 'rgba(36,207,95,0.14)' }
+                    ? ctxInfo.wrapDetected
+                      ? { label: 'OVERFLOW GUARDED', color: '#f59e0b', bg: 'rgba(245,158,11,0.14)' }
+                      : { label: ctxInfo.micMuted ? 'HW MUTED' : 'LIVE', color: ctxInfo.micMuted ? '#eab308' : '#24CF5F', bg: ctxInfo.micMuted ? 'rgba(234,179,8,0.14)' : 'rgba(36,207,95,0.14)' }
                     : micStatus === 'opening'
                     ? { label: 'CONNECTING…', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)' }
                     : { label: 'STANDBY', color: '#71717a', bg: '#18181d' };
