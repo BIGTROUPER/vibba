@@ -165,6 +165,8 @@ export interface VibbaAPI {
     metadata?: any;
     addToLibrary?: boolean;
   }) => Promise<{ filePath: string; exportsDir?: string }>;
+  studioEnsureMicPermission: () => Promise<{ granted: boolean; status: string }>;
+  studioOpenMicPrivacySettings: () => Promise<boolean>;
   studioExportReleasePack: (payload: {
     projectId: string;
     title: string;
@@ -294,6 +296,8 @@ contextBridge.exposeInMainWorld('vibba', {
   studioOpenExportsFolder: (targetPath?: string) => ipcRenderer.invoke('studio-open-exports-folder', targetPath),
   studioImportAudioDialog: () => ipcRenderer.invoke('studio-import-audio-dialog'),
   studioBounceMixdown: (payload) => ipcRenderer.invoke('studio-bounce-mixdown', payload),
+  studioEnsureMicPermission: () => ipcRenderer.invoke('studio-ensure-mic-permission'),
+  studioOpenMicPrivacySettings: () => ipcRenderer.invoke('studio-open-mic-privacy-settings'),
   studioExportReleasePack: (payload) => ipcRenderer.invoke('studio-export-release-pack', payload),
 
   // App Updates

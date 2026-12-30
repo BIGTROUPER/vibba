@@ -1,6 +1,6 @@
 {
   "name": "vibba-mac",
-  "version": "0.1.8",
+  "version": "0.1.9",
   "description": "Vibba music player for macOS",
   "main": "dist/main.js",
   "author": "BigTrouper",
@@ -91,7 +91,11 @@
         }
       ],
       "hardenedRuntime": false,
-      "gatekeeperAssess": false
+      "gatekeeperAssess": false,
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "Vibba Studio requires microphone access to record vocals and monitor live studio input.",
+        "NSAudioCaptureUsageDescription": "Vibba Studio requires audio input capture access for multi-track recording."
+      }
     },
     "dmg": {
       "contents": [

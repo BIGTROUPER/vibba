@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, protocol, shell, Menu } from 'electron';
+import { app, BrowserWindow, ipcMain, dialog, protocol, shell, Menu, session, systemPreferences } from 'electron';
 import * as path from 'path';
 import { autoUpdater } from 'electron-updater';
 import { createDatabase, runMigrations } from '@vibba/db';
@@ -232,6 +232,21 @@ protocol.registerSchemesAsPrivileged([
 
 // Register custom protocol for serving local audio files
 app.whenReady().then(async () => {
+  // Ensure Chromium / Electron media & microphone requests are always allowed cleanly
+  session.defaultSession.setPermissionCheckHandler((_webContents, permission) => {
+    if (permission === 'media' || permission === 'mediaKeySystem') {
+      return true;
+    }
+    return true;
+  });
+  session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+    if (permission === 'media' || permission === 'mediaKeySystem' || (permission as string) === 'audioCapture') {
+      callback(true);
+      return;
+    }
+    callback(true);
+  });
+
   // Register the local-audio protocol
   protocol.registerFileProtocol('local-audio', (request, callback) => {
     const url = request.url.replace('local-audio://', '');
@@ -1007,6 +1022,28 @@ ipcMain.handle(
     return { canceled: false, exportDir, songFilePath: librarySongPath, exportsDir: studioExportsDir };
   }
 );
+
+ipcMain.handle('studio-ensure-mic-permission', async () => {
+  if (process.platform !== 'darwin') {
+    return { granted: true, status: 'granted' };
+  }
+  const status = systemPreferences.getMediaAccessStatus('microphone');
+  if (status === 'granted') {
+    return { granted: true, status };
+  }
+  if (status === 'not-determined') {
+    const granted = await systemPreferences.askForMediaAccess('microphone');
+    return { granted, status: granted ? 'granted' : 'denied' };
+  }
+  return { granted: false, status };
+});
+
+ipcMain.handle('studio-open-mic-privacy-settings', async () => {
+  if (process.platform === 'darwin') {
+    await shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone');
+  }
+  return true;
+});
 
 ipcMain.handle('get-app-version', () => app.getVersion());
 ipcMain.handle('check-for-updates', () => {

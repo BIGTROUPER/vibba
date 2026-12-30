@@ -1985,9 +1985,28 @@ class VibbaRecProcessor extends AudioWorkletProcessor {
     if (!this._active) return false;
     const input = inputs[0];
     if (input && input[0] && input[0].length > 0) {
-      const ch = input[0];
-      const copy = new Float32Array(ch.length);
-      copy.set(ch);
+      const ch0 = input[0];
+      const ch1 = input.length > 1 ? input[1] : null;
+      const copy = new Float32Array(ch0.length);
+      if (ch1 && ch1.length === ch0.length) {
+        let p0 = 0;
+        let p1 = 0;
+        for (let i = 0; i < ch0.length; i++) {
+          const a0 = Math.abs(ch0[i]);
+          const a1 = Math.abs(ch1[i]);
+          if (a0 > p0) p0 = a0;
+          if (a1 > p1) p1 = a1;
+        }
+        if (p0 > 1e-6 && p1 > 1e-6) {
+          for (let i = 0; i < ch0.length; i++) copy[i] = 0.5 * (ch0[i] + ch1[i]);
+        } else if (p1 > p0) {
+          copy.set(ch1);
+        } else {
+          copy.set(ch0);
+        }
+      } else {
+        copy.set(ch0);
+      }
       this.port.postMessage(copy, [copy.buffer]);
     }
     return true;
@@ -2368,14 +2387,35 @@ export class StudioAudioEngine {
   private outputDeviceId = '';
   private micStream: MediaStream | null = null;
   private micSource: MediaStreamAudioSourceNode | null = null;
+  private micMeterBus: GainNode | null = null;
   private inputAnalyser: AnalyserNode | null = null;
   private monitorCleanup: (() => void) | null = null;
   private liveMonitorHandle: LiveTrackHandle | null = null;
   private liveMonitorTrackId: string | null = null;
+  private activeMicLabel = '';
+  private micEpoch = 0;
+  private gestureUnlockAttached = false;
   private workletNode: AudioWorkletNode | null = null;
   private fallbackProcessor: ScriptProcessorNode | null = null;
   private recordedChunks: Float32Array[] = [];
   private recordingSampleRate = 48000;
+
+  private attachGestureUnlock() {
+    if (this.gestureUnlockAttached || typeof window === 'undefined') return;
+    this.gestureUnlockAttached = true;
+    const unlock = () => {
+      if (this.ctx && this.ctx.state === 'suspended') {
+        this.ctx.resume().catch(() => {});
+      }
+      if (!this.ctx || this.ctx.state === 'running') {
+        window.removeEventListener('pointerdown', unlock, true);
+        window.removeEventListener('keydown', unlock, true);
+        this.gestureUnlockAttached = false;
+      }
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+  }
 
   ensureContext(): AudioContext {
     if (!this.ctx || this.ctx.state === 'closed') {
@@ -2387,13 +2427,32 @@ export class StudioAudioEngine {
       this.masterByteBuf = new Uint8Array(new ArrayBuffer(this.masterAnalyser.frequencyBinCount));
       this.workletLoaded = false;
       if (this.outputDeviceId && typeof (this.ctx as any).setSinkId === 'function') {
-        (this.ctx as any).setSinkId(this.outputDeviceId).catch(() => {});
+        (this.ctx as any).setSinkId(this.outputDeviceId).catch(() => {
+          this.outputDeviceId = '';
+        });
       }
     }
     if (this.ctx.state === 'suspended') {
+      this.attachGestureUnlock();
       this.ctx.resume().catch(() => {});
     }
     return this.ctx;
+  }
+
+  async resumeContext(): Promise<AudioContext> {
+    const ctx = this.ensureContext();
+    if (ctx.state === 'suspended') {
+      this.attachGestureUnlock();
+      try {
+        await Promise.race([
+          ctx.resume(),
+          new Promise<void>((resolve) => window.setTimeout(resolve, 350)),
+        ]);
+      } catch {
+        // ignore if awaiting user gesture
+      }
+    }
+    return ctx;
   }
 
   getOutputDeviceId(): string {
@@ -2402,7 +2461,7 @@ export class StudioAudioEngine {
 
   async setOutputDevice(deviceId: string): Promise<boolean> {
     this.outputDeviceId = deviceId || '';
-    const ctx = this.ensureContext();
+    const ctx = await this.resumeContext();
     if (typeof (ctx as any).setSinkId === 'function') {
       await (ctx as any).setSinkId(this.outputDeviceId);
       return true;
@@ -2410,11 +2469,36 @@ export class StudioAudioEngine {
     return false;
   }
 
-  getContextInfo(): { sampleRate: number; baseLatencyMs: number } {
+  getContextInfo(): {
+    sampleRate: number;
+    baseLatencyMs: number;
+    state: AudioContextState;
+    micOpen: boolean;
+    micLabel: string;
+    micMuted: boolean;
+  } {
     const ctx = this.ctx;
-    if (!ctx) return { sampleRate: 48000, baseLatencyMs: 0 };
+    const track = this.micStream?.getAudioTracks()[0] || null;
+    const state: AudioContextState = ctx ? ctx.state : 'suspended';
+    if (!ctx) {
+      return {
+        sampleRate: 48000,
+        baseLatencyMs: 0,
+        state,
+        micOpen: Boolean(track && track.readyState === 'live'),
+        micLabel: this.activeMicLabel,
+        micMuted: Boolean(track?.muted),
+      };
+    }
     const lat = typeof ctx.baseLatency === 'number' ? Math.round(ctx.baseLatency * 1000) : 0;
-    return { sampleRate: ctx.sampleRate, baseLatencyMs: lat };
+    return {
+      sampleRate: ctx.sampleRate,
+      baseLatencyMs: lat,
+      state,
+      micOpen: Boolean(track && track.readyState === 'live'),
+      micLabel: track?.label || this.activeMicLabel,
+      micMuted: Boolean(track?.muted),
+    };
   }
 
   private async ensureRecorderWorklet(ctx: BaseAudioContext): Promise<boolean> {
@@ -2884,7 +2968,7 @@ export class StudioAudioEngine {
   ) {
     this.stopPlayback(true);
     const epoch = ++this.playbackEpoch;
-    const ctx = this.ensureContext();
+    const ctx = await this.resumeContext();
     const [workletReady] = await Promise.all([
       this.ensureRecorderWorklet(ctx),
       this.prewarmProject(project),
@@ -3131,6 +3215,7 @@ export class StudioAudioEngine {
     this.liveMonitorTrackId = null;
 
     if (!this.ctx || !this.micSource || !monitorTrack || !monitorTrack.monitoring) return;
+    await this.resumeContext();
     const workletReady = await this.ensureRecorderWorklet(this.ctx);
     if (!this.micSource || !this.ctx) return;
 
@@ -3138,10 +3223,15 @@ export class StudioAudioEngine {
     monGain.gain.value = 1;
     const chain = buildTrackChain(this.ctx, monitorTrack, 120, 0, monGain, true, musicalKey, workletReady);
     monGain.connect(this.ctx.destination);
-    this.micSource.connect(chain.input);
+    (this.micMeterBus || this.micSource).connect(chain.input);
     this.liveMonitorHandle = chain.handle;
     this.liveMonitorTrackId = monitorTrack.id;
     this.monitorCleanup = () => {
+      try {
+        this.micMeterBus?.disconnect(chain.input);
+      } catch {
+        // ignore
+      }
       try {
         this.micSource?.disconnect(chain.input);
       } catch {
@@ -3158,31 +3248,75 @@ export class StudioAudioEngine {
     };
   }
 
+  private async requestMicStream(deviceId?: string): Promise<MediaStream> {
+    const rawOpts: MediaTrackConstraints = {
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    };
+    const attempts: MediaStreamConstraints[] = [];
+    if (deviceId && deviceId !== 'default') {
+      attempts.push({ audio: { ...rawOpts, deviceId: { exact: deviceId } } });
+      attempts.push({ audio: { ...rawOpts, deviceId: { ideal: deviceId } } });
+    } else if (deviceId === 'default') {
+      attempts.push({ audio: { ...rawOpts, deviceId: { ideal: 'default' } } });
+    }
+    attempts.push({ audio: rawOpts });
+    attempts.push({ audio: true });
+
+    let lastErr: any = null;
+    for (const constraints of attempts) {
+      try {
+        return await navigator.mediaDevices.getUserMedia(constraints);
+      } catch (err: any) {
+        lastErr = err;
+        // Permission denials cannot be solved by relaxing constraints
+        if (err?.name === 'NotAllowedError' || err?.name === 'PermissionDeniedError' || err?.name === 'SecurityError') {
+          throw err;
+        }
+      }
+    }
+    throw lastErr || new Error('Could not open microphone audio stream');
+  }
+
   async openMic(deviceId?: string, monitorTrack?: StudioTrackData | null, musicalKey = 'F# min'): Promise<void> {
-    this.closeMic();
-    const ctx = this.ensureContext();
+    const epoch = ++this.micEpoch;
+    this.closeMic(false);
+    const ctx = await this.resumeContext();
     await this.ensureRecorderWorklet(ctx);
 
-    const constraints: MediaStreamConstraints = {
-      audio: {
-        deviceId: deviceId ? { exact: deviceId } : undefined,
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-        channelCount: 1,
-      },
-    };
-    this.micStream = await navigator.mediaDevices.getUserMedia(constraints);
+    const stream = await this.requestMicStream(deviceId);
+    if (epoch !== this.micEpoch) {
+      stream.getTracks().forEach((t) => t.stop());
+      return;
+    }
+
+    const audioTrack = stream.getAudioTracks()[0];
+    if (audioTrack) {
+      audioTrack.enabled = true;
+      this.activeMicLabel = audioTrack.label || 'System Microphone';
+    }
+
+    this.micStream = stream;
     this.micSource = ctx.createMediaStreamSource(this.micStream);
+    // Explicit mono-summed input bus so 2-channel USB interfaces (e.g. Shure MV7 Ch1/Ch2) always drive meter, monitor, and capture evenly
+    this.micMeterBus = ctx.createGain();
+    this.micMeterBus.channelCount = 1;
+    this.micMeterBus.channelCountMode = 'explicit';
+    this.micMeterBus.channelInterpretation = 'speakers';
+    this.micMeterBus.gain.value = 1;
+
     this.inputAnalyser = ctx.createAnalyser();
     this.inputAnalyser.fftSize = 2048;
     this.meterFloatBuf = new Float32Array(new ArrayBuffer(this.inputAnalyser.fftSize * 4));
-    this.micSource.connect(this.inputAnalyser);
+    this.micSource.connect(this.micMeterBus);
+    this.micMeterBus.connect(this.inputAnalyser);
 
     await this.rebuildMonitorChain(monitorTrack, musicalKey);
   }
 
-  closeMic() {
+  closeMic(bumpEpoch = true) {
+    if (bumpEpoch) this.micEpoch++;
     if (this.monitorCleanup) {
       this.monitorCleanup();
       this.monitorCleanup = null;
@@ -3204,6 +3338,14 @@ export class StudioAudioEngine {
       }
       this.fallbackProcessor = null;
     }
+    if (this.micMeterBus) {
+      try {
+        this.micMeterBus.disconnect();
+      } catch {
+        // ignore
+      }
+      this.micMeterBus = null;
+    }
     if (this.micSource) {
       try {
         this.micSource.disconnect();
@@ -3216,6 +3358,7 @@ export class StudioAudioEngine {
       this.micStream.getTracks().forEach((t) => t.stop());
       this.micStream = null;
     }
+    this.activeMicLabel = '';
     this.inputAnalyser = null;
   }
 
@@ -3240,6 +3383,7 @@ export class StudioAudioEngine {
     if (!this.micSource || !this.ctx) {
       throw new Error('Microphone stream is not open');
     }
+    await this.resumeContext();
     this.recordedChunks = [];
     this.recordingSampleRate = this.ctx.sampleRate;
 
@@ -3247,6 +3391,7 @@ export class StudioAudioEngine {
     let accPeak = 0;
     let sampleCount = 0;
     const peakReportInterval = Math.floor(this.ctx.sampleRate / 24);
+    const captureSource = this.micMeterBus || this.micSource;
 
     if (hasWorklet) {
       const node = new AudioWorkletNode(this.ctx, 'vibba-rec-processor', {
@@ -3269,7 +3414,7 @@ export class StudioAudioEngine {
           }
         }
       };
-      this.micSource.connect(node);
+      captureSource.connect(node);
       this.workletNode = node;
       return;
     }
@@ -3294,7 +3439,7 @@ export class StudioAudioEngine {
       }
     };
 
-    this.micSource.connect(proc);
+    (this.micMeterBus || this.micSource).connect(proc);
     proc.connect(silentOut);
     silentOut.connect(this.ctx.destination);
     this.fallbackProcessor = proc;

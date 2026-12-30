@@ -804,10 +804,29 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   // Input / Output Audio state
   const [audioDevices, setAudioDevices] = useState<MediaDeviceInfo[]>([]);
   const [outputDevices, setOutputDevices] = useState<MediaDeviceInfo[]>([]);
-  const [selectedDeviceId, setSelectedDeviceId] = useState<string>('');
+  const [selectedDeviceId, setSelectedDeviceId] = useState<string>(
+    () => localStorage.getItem('vibba_studio_input_id') || ''
+  );
   const [selectedOutputId, setSelectedOutputId] = useState<string>(
     () => localStorage.getItem('vibba_studio_output_id') || ''
   );
+  const [micStatus, setMicStatus] = useState<'idle' | 'opening' | 'live' | 'suspended' | 'denied' | 'error'>('idle');
+  const [micError, setMicError] = useState<string | null>(null);
+  const [micCtxInfo, setMicCtxInfo] = useState<{
+    sampleRate: number;
+    baseLatencyMs: number;
+    state: AudioContextState;
+    micOpen: boolean;
+    micLabel: string;
+    micMuted: boolean;
+  }>(() => ({
+    sampleRate: 48000,
+    baseLatencyMs: 0,
+    state: 'suspended',
+    micOpen: false,
+    micLabel: '',
+    micMuted: false,
+  }));
 
   // Presets & Bounce
   const [showSavePresetModal, setShowSavePresetModal] = useState(false);
@@ -1065,11 +1084,22 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       const outputs = list.filter((d) => d.kind === 'audiooutput');
       setAudioDevices(inputs);
       setOutputDevices(outputs);
-      if (inputs.length > 0 && !selectedDeviceId) {
-        setSelectedDeviceId(inputs[0].deviceId);
+      if (inputs.length > 0) {
+        const hasMatch = selectedDeviceId && inputs.some((d) => d.deviceId === selectedDeviceId);
+        if (!hasMatch && inputs[0].deviceId) {
+          setSelectedDeviceId(inputs[0].deviceId);
+          localStorage.setItem('vibba_studio_input_id', inputs[0].deviceId);
+        }
       }
-      if (selectedOutputId && outputs.some((o) => o.deviceId === selectedOutputId)) {
-        engineRef.current.setOutputDevice(selectedOutputId).catch(() => {});
+      if (selectedOutputId) {
+        if (outputs.some((o) => o.deviceId === selectedOutputId)) {
+          engineRef.current.setOutputDevice(selectedOutputId).catch(() => {});
+        } else if (outputs.length > 0) {
+          // Persisted output device was disconnected — revert cleanly to System Default
+          setSelectedOutputId('');
+          localStorage.removeItem('vibba_studio_output_id');
+          engineRef.current.setOutputDevice('').catch(() => {});
+        }
       }
     } catch (err) {
       console.error('Failed to enumerate audio devices:', err);
@@ -1360,31 +1390,118 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   }, []);
 
   const armedTrack = project?.tracks.find((t) => t.armed) || null;
-  const armedChainSig = armedTrack?.fxChain.map((m) => `${m.id}:${m.enabled ? 1 : 0}`).join('|') || '';
+  const activeSelectedTrack =
+    project?.tracks.find((t) => t.id === selectedTrackId) || project?.tracks[0] || null;
+  const activeMonitorTrack =
+    armedTrack ||
+    (activeSelectedTrack && activeSelectedTrack.monitoring ? activeSelectedTrack : null) ||
+    project?.tracks.find((t) => t.monitoring) ||
+    null;
+  const armedChainSig =
+    activeMonitorTrack?.fxChain.map((m) => `${m.id}:${m.enabled ? 1 : 0}`).join('|') || '';
 
-  // Open hardware microphone ONLY when armed track ID or hardware input device changes (never tear down mic on FX tweaks!)
+  const openAndSyncMic = useCallback(
+    async (explicitDeviceId?: string, explicitMonitorTrack?: StudioTrackData | null) => {
+      const targetDevice = explicitDeviceId !== undefined ? explicitDeviceId : selectedDeviceId;
+      const targetMonitor =
+        explicitMonitorTrack !== undefined ? explicitMonitorTrack : activeMonitorTrack;
+      setMicStatus('opening');
+      setMicError(null);
+      try {
+        if (window.vibba?.studioEnsureMicPermission) {
+          const perm = await window.vibba.studioEnsureMicPermission();
+          if (!perm.granted) {
+            setMicStatus('denied');
+            setMicError('macOS Microphone access is denied. Enable Vibba in System Settings → Privacy & Security → Microphone.');
+            return false;
+          }
+        }
+        await engineRef.current.openMic(
+          targetDevice || undefined,
+          targetMonitor,
+          projectRef.current?.musicalKey
+        );
+        const info = engineRef.current.getContextInfo();
+        setMicCtxInfo(info);
+        setMicStatus(info.state === 'suspended' ? 'suspended' : 'live');
+        await refreshDevices();
+        return true;
+      } catch (err: any) {
+        const name = err?.name || '';
+        const msg = err?.message || 'Microphone failed to initialize';
+        if (name === 'NotAllowedError' || name === 'PermissionDeniedError' || name === 'SecurityError') {
+          setMicStatus('denied');
+          setMicError('Microphone permission blocked. Allow Vibba in System Settings → Privacy & Security → Microphone.');
+        } else {
+          setMicStatus('error');
+          setMicError(msg);
+        }
+        console.warn('Mic access error:', err);
+        return false;
+      }
+    },
+    [selectedDeviceId, activeMonitorTrack, refreshDevices]
+  );
+
+  // Hot-plug USB / Bluetooth audio device listener
   useEffect(() => {
-    if (!armedTrack) {
+    const md = navigator.mediaDevices;
+    if (!md || typeof md.addEventListener !== 'function') return;
+    const onDeviceChange = () => {
+      void refreshDevices();
+    };
+    md.addEventListener('devicechange', onDeviceChange);
+    return () => md.removeEventListener('devicechange', onDeviceChange);
+  }, [refreshDevices]);
+
+  // Open hardware microphone whenever workspace has an armed track, monitoring track, OR Audio I/O & Mic tab is active
+  useEffect(() => {
+    if (studioScreen !== 'workspace' || !project) return;
+    if (!armedTrack && dockTab !== 'input' && !activeMonitorTrack?.monitoring) {
       engineRef.current.closeMic();
+      setMicStatus('idle');
       return;
     }
-    engineRef.current
-      .openMic(selectedDeviceId || undefined, armedTrack, projectRef.current?.musicalKey)
-      .then(() => refreshDevices())
-      .catch((err) => console.warn('Mic access waiting/denied:', err));
-  }, [armedTrack?.id, selectedDeviceId]);
+    const info = engineRef.current.getContextInfo();
+    if (info.micOpen && !armedTrack && activeMonitorTrack?.monitoring) {
+      // Mic already live — second effect handles rebuildMonitorChain cleanly without hardware glitch
+      return;
+    }
+    void openAndSyncMic(selectedDeviceId || undefined, activeMonitorTrack);
+  }, [studioScreen, project?.id, armedTrack?.id, activeMonitorTrack?.monitoring, dockTab, selectedDeviceId]);
 
   // Rewire live headphone monitor graph in place when toggling MON or adding/removing/enabling FX modules
   useEffect(() => {
-    if (!armedTrack) return;
-    engineRef.current.rebuildMonitorChain(armedTrack, project?.musicalKey).catch(() => {});
-  }, [armedTrack?.id, armedTrack?.monitoring, armedTrack?.fxPresetName, armedChainSig, project?.musicalKey]);
+    if (!activeMonitorTrack) return;
+    engineRef.current.rebuildMonitorChain(activeMonitorTrack, project?.musicalKey).catch(() => {});
+  }, [
+    activeMonitorTrack?.id,
+    activeMonitorTrack?.monitoring,
+    activeMonitorTrack?.fxPresetName,
+    armedChainSig,
+    project?.musicalKey,
+  ]);
 
   // Direct-DOM meter & pitch tuner updates (zero React re-renders!)
   useEffect(() => {
     const id = window.setInterval(() => {
       const { level, peakDb, freqHz } = engineRef.current.getInputMeterAndPitch();
       const masterLvl = engineRef.current.getMasterLevel();
+      const ctxInfoNow = engineRef.current.getContextInfo();
+      setMicCtxInfo((prev) =>
+        prev.state === ctxInfoNow.state &&
+        prev.sampleRate === ctxInfoNow.sampleRate &&
+        prev.micOpen === ctxInfoNow.micOpen &&
+        prev.micLabel === ctxInfoNow.micLabel &&
+        prev.micMuted === ctxInfoNow.micMuted
+          ? prev
+          : ctxInfoNow
+      );
+      setMicStatus((prev) => {
+        if (prev === 'suspended' && ctxInfoNow.state === 'running' && ctxInfoNow.micOpen) return 'live';
+        if (prev === 'live' && ctxInfoNow.state === 'suspended') return 'suspended';
+        return prev;
+      });
 
       if (masterMeterFillRef.current) {
         const pct = Math.min(100, masterLvl * 140);
@@ -1988,10 +2105,17 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     }
 
     try {
-      await engineRef.current.openMic(selectedDeviceId || undefined, armed, project.musicalKey);
+      await engineRef.current.resumeContext();
+      const ok = await openAndSyncMic(selectedDeviceId || undefined, armed);
+      if (!ok) {
+        flashBanner('Microphone access required — check Audio, Mic & Pitch routing');
+        setDockTab('input');
+        return;
+      }
       await engineRef.current.prewarmProject(project);
     } catch (err: any) {
-      alert(`Microphone access required to record: ${err.message}`);
+      flashBanner(`Microphone access required to record: ${err.message}`);
+      setDockTab('input');
       return;
     }
 
@@ -6465,29 +6589,77 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
               {dockTab === 'input' && selectedTrack && (() => {
                 const activeScale = getScaleNotes(project.musicalKey);
-                const ctxInfo = engineRef.current.getContextInfo();
+                const ctxInfo = micCtxInfo;
+                const routingTrack =
+                  selectedTrack.trackType === 'beat' && armedTrack ? armedTrack : selectedTrack;
+                const statusBadge =
+                  micStatus === 'denied' || micStatus === 'error'
+                    ? { label: 'BLOCKED', color: '#ef4444', bg: 'rgba(239,68,68,0.14)' }
+                    : micStatus === 'suspended'
+                    ? { label: 'CLICK TO WAKE AUDIO', color: '#eab308', bg: 'rgba(234,179,8,0.14)' }
+                    : micStatus === 'live' && ctxInfo.micOpen
+                    ? { label: ctxInfo.micMuted ? 'HW MUTED' : 'LIVE', color: ctxInfo.micMuted ? '#eab308' : '#24CF5F', bg: ctxInfo.micMuted ? 'rgba(234,179,8,0.14)' : 'rgba(36,207,95,0.14)' }
+                    : micStatus === 'opening'
+                    ? { label: 'CONNECTING…', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)' }
+                    : { label: 'STANDBY', color: '#71717a', bg: '#18181d' };
+
                 return (
                   <div style={{ display: 'grid', gridTemplateColumns: 'minmax(270px, 1.15fr) minmax(260px, 1.1fr) minmax(240px, 1fr)', gap: '12px', alignItems: 'stretch' }}>
                     {/* Col 1: Hardware Audio Input & Output Routing */}
                     <div style={{ border: '1px solid #26262e', padding: '10px 14px', borderRadius: '8px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
                         <span style={{ fontSize: '11px', fontWeight: '700', color: '#e4e4e7', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <MicIcon size={13} color="#ef4444" />
                           AUDIO I/O ROUTING
                         </span>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                          <button
+                            onClick={() => void openAndSyncMic(selectedDeviceId || undefined, activeMonitorTrack)}
+                            title={ctxInfo.micLabel || 'Click to activate/refresh microphone routing'}
+                            style={{
+                              fontSize: '9px',
+                              fontWeight: '800',
+                              padding: '2px 7px',
+                              borderRadius: '999px',
+                              border: `1px solid ${statusBadge.color}55`,
+                              background: statusBadge.bg,
+                              color: statusBadge.color,
+                              cursor: 'pointer',
+                            }}
+                          >
+                            {statusBadge.label}
+                          </button>
                           <span style={{ fontSize: '10px', color: '#71717a', fontVariantNumeric: 'tabular-nums' }}>
                             {(ctxInfo.sampleRate / 1000).toFixed(1)} kHz{ctxInfo.baseLatencyMs > 0 ? ` · ${ctxInfo.baseLatencyMs}ms` : ''}
                           </span>
-                          <button onClick={refreshDevices} style={{ background: 'transparent', border: '1px solid #303038', borderRadius: '4px', color: '#ccc', fontSize: '10px', padding: '2px 7px', cursor: 'pointer' }}>Refresh</button>
+                          <button onClick={() => { void refreshDevices(); void openAndSyncMic(selectedDeviceId || undefined, activeMonitorTrack); }} style={{ background: 'transparent', border: '1px solid #303038', borderRadius: '4px', color: '#ccc', fontSize: '10px', padding: '2px 7px', cursor: 'pointer' }}>Refresh</button>
                         </div>
                       </div>
+
+                      {micError && (
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', padding: '5px 8px', borderRadius: '5px', background: 'rgba(239,68,68,0.12)', border: '1px solid rgba(239,68,68,0.35)', fontSize: '10px', color: '#fca5a5' }}>
+                          <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }} title={micError}>{micError}</span>
+                          {micStatus === 'denied' && window.vibba?.studioOpenMicPrivacySettings && (
+                            <button
+                              onClick={() => void window.vibba.studioOpenMicPrivacySettings()}
+                              style={{ padding: '2px 7px', borderRadius: '4px', border: '1px solid #ef4444', background: '#ef4444', color: '#fff', fontSize: '9px', fontWeight: '700', cursor: 'pointer', flexShrink: 0 }}
+                            >
+                              System Mic Settings
+                            </button>
+                          )}
+                        </div>
+                      )}
 
                       <div style={{ display: 'grid', gridTemplateColumns: '52px 1fr', gap: '6px 8px', alignItems: 'center' }}>
                         <span style={{ fontSize: '10px', color: '#888', fontWeight: '600' }}>Input</span>
                         <select
                           value={selectedDeviceId}
-                          onChange={(e) => setSelectedDeviceId(e.target.value)}
+                          onChange={async (e) => {
+                            const nextIn = e.target.value;
+                            await engineRef.current.resumeContext();
+                            localStorage.setItem('vibba_studio_input_id', nextIn);
+                            setSelectedDeviceId(nextIn);
+                          }}
                           style={{ padding: '6px 8px', background: '#141418', border: '1px solid #2e2e36', borderRadius: '5px', color: '#fff', fontSize: '11px' }}
                         >
                           {audioDevices.length === 0 && <option value="">Default System Microphone</option>}
@@ -6500,7 +6672,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           onChange={async (e) => {
                             const nextOut = e.target.value;
                             setSelectedOutputId(nextOut);
-                            localStorage.setItem('vibba_studio_output_id', nextOut);
+                            if (nextOut) localStorage.setItem('vibba_studio_output_id', nextOut);
+                            else localStorage.removeItem('vibba_studio_output_id');
                             try {
                               await engineRef.current.setOutputDevice(nextOut);
                               const label = outputDevices.find((o) => o.deviceId === nextOut)?.label || 'Default Output';
@@ -6540,8 +6713,30 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       </div>
 
                       <div style={{ display: 'flex', gap: '8px' }}>
-                        <button onClick={() => patchTrack(selectedTrack.id, { armed: !selectedTrack.armed })} style={{ flex: 1, padding: '7px', background: selectedTrack.armed ? '#ef4444' : 'transparent', border: selectedTrack.armed ? '1px solid #ef4444' : '1px solid #303038', borderRadius: '6px', color: '#fff', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>{selectedTrack.armed ? 'Track Armed (R)' : 'Arm Track (R)'}</button>
-                        <button onClick={() => patchTrack(selectedTrack.id, { monitoring: !selectedTrack.monitoring })} style={{ flex: 1, padding: '7px', background: selectedTrack.monitoring ? '#24CF5F' : 'transparent', border: selectedTrack.monitoring ? '1px solid #24CF5F' : '1px solid #303038', borderRadius: '6px', color: selectedTrack.monitoring ? '#000' : '#fff', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>{selectedTrack.monitoring ? 'Monitoring ON' : 'Monitoring OFF'}</button>
+                        <button
+                          onClick={async () => {
+                            await engineRef.current.resumeContext();
+                            const nextArm = !routingTrack.armed;
+                            for (const t of project.tracks) {
+                              if (t.id !== routingTrack.id && t.armed) await patchTrack(t.id, { armed: false }, true);
+                            }
+                            await patchTrack(routingTrack.id, { armed: nextArm }, true);
+                          }}
+                          style={{ flex: 1, padding: '7px', background: routingTrack.armed ? '#ef4444' : 'transparent', border: routingTrack.armed ? '1px solid #ef4444' : '1px solid #303038', borderRadius: '6px', color: '#fff', fontSize: '11px', fontWeight: '700', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                          title={`Arm ${routingTrack.name} for recording`}
+                        >
+                          {routingTrack.armed ? `Armed: ${routingTrack.name}` : `Arm ${routingTrack.name}`}
+                        </button>
+                        <button
+                          onClick={async () => {
+                            await engineRef.current.resumeContext();
+                            await patchTrack(routingTrack.id, { monitoring: !routingTrack.monitoring }, true);
+                          }}
+                          style={{ flex: 1, padding: '7px', background: routingTrack.monitoring ? '#24CF5F' : 'transparent', border: routingTrack.monitoring ? '1px solid #24CF5F' : '1px solid #303038', borderRadius: '6px', color: routingTrack.monitoring ? '#000' : '#fff', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                          title={`Toggle live input monitoring on ${routingTrack.name}`}
+                        >
+                          {routingTrack.monitoring ? 'Monitoring ON' : 'Monitoring OFF'}
+                        </button>
                       </div>
                     </div>
 
