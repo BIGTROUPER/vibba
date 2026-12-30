@@ -227,7 +227,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             onClick={onCreateSession}
             style={{
               padding: '8px 15px',
-              background: '#1db954',
+              background: '#24CF5F',
               border: 'none',
               borderRadius: '8px',
               color: '#000',
@@ -310,7 +310,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             onClick={onCreateSession}
             style={{
               padding: '9px 18px',
-              background: '#1db954',
+              background: '#24CF5F',
               border: 'none',
               borderRadius: '8px',
               color: '#000',
@@ -339,7 +339,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                 onClick={() => !isEditing && onOpenSession(session.id)}
                 style={{
                   background: '#141417',
-                  border: isPreviewing ? '1px solid #1db954' : '1px solid #202028',
+                  border: isPreviewing ? '1px solid #24CF5F' : '1px solid #202028',
                   borderRadius: '10px',
                   padding: '14px',
                   cursor: isEditing ? 'default' : 'pointer',
@@ -376,7 +376,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                       width: '40px',
                       height: '40px',
                       borderRadius: '50%',
-                      background: isPreviewing ? '#ffffff' : '#1db954',
+                      background: isPreviewing ? '#ffffff' : '#24CF5F',
                       border: 'none',
                       display: 'flex',
                       alignItems: 'center',
@@ -408,7 +408,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                           width: '100%',
                           padding: '4px 6px',
                           background: '#0a0a0a',
-                          border: '1px solid #1db954',
+                          border: '1px solid #24CF5F',
                           borderRadius: '4px',
                           color: '#fff',
                           fontSize: '13px',
@@ -499,7 +499,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                   padding: '10px 14px',
                   borderRadius: '8px',
                   background: '#111114',
-                  border: isPreviewing ? '1px solid #1db954' : '1px solid #1d1d24',
+                  border: isPreviewing ? '1px solid #24CF5F' : '1px solid #1d1d24',
                   cursor: isEditing ? 'default' : 'pointer',
                 }}
                 onMouseEnter={(e) => (e.currentTarget.style.background = '#18181d')}
@@ -525,7 +525,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                         width: '100%',
                         padding: '5px 8px',
                         background: '#0a0a0a',
-                        border: '1px solid #1db954',
+                        border: '1px solid #24CF5F',
                         borderRadius: '5px',
                         color: '#fff',
                         fontSize: '14px',
@@ -544,7 +544,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                 </div>
 
                 <div style={{ fontSize: '13px', color: '#d4d4d8', fontVariantNumeric: 'tabular-nums' }}>{session.bpm || 140}</div>
-                <div style={{ fontSize: '13px', color: '#1db954', fontWeight: '600' }}>{session.musicalKey || 'F# min'}</div>
+                <div style={{ fontSize: '13px', color: '#24CF5F', fontWeight: '600' }}>{session.musicalKey || 'F# min'}</div>
                 <div style={{ fontSize: '12px', color: '#a1a1aa' }}>{session.trackCount ?? 0} tr · {session.clipCount ?? 0} cl</div>
                 <div style={{ fontSize: '11px', color: '#a1a1aa', textTransform: 'capitalize' }}>
                   {session.masteringPreset === 'none' ? 'Clean' : session.masteringPreset.replace('-', ' ')}
@@ -559,7 +559,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                       width: '30px',
                       height: '30px',
                       borderRadius: '50%',
-                      background: isPreviewing ? '#fff' : '#1db954',
+                      background: isPreviewing ? '#fff' : '#24CF5F',
                       border: 'none',
                       display: 'flex',
                       alignItems: 'center',

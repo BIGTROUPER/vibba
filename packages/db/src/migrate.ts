@@ -164,7 +164,7 @@ export async function runMigrations(connection: DatabaseConnection) {
       autopitch_retune_ms REAL NOT NULL DEFAULT 4,
       autopitch_formant REAL NOT NULL DEFAULT 0,
       autopitch_humanize INTEGER NOT NULL DEFAULT 12,
-      color TEXT NOT NULL DEFAULT '#1db954',
+      color TEXT NOT NULL DEFAULT '#24CF5F',
       created_at INTEGER NOT NULL DEFAULT (unixepoch()),
       updated_at INTEGER NOT NULL DEFAULT (unixepoch())
     );
@@ -187,7 +187,7 @@ export async function runMigrations(connection: DatabaseConnection) {
       reversed INTEGER NOT NULL DEFAULT 0,
       muted INTEGER NOT NULL DEFAULT 0,
       peaks_json TEXT NOT NULL DEFAULT '[]',
-      color TEXT NOT NULL DEFAULT '#1db954',
+      color TEXT NOT NULL DEFAULT '#24CF5F',
       created_at INTEGER NOT NULL DEFAULT (unixepoch()),
       updated_at INTEGER NOT NULL DEFAULT (unixepoch())
     );

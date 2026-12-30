@@ -297,8 +297,8 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                 style={{
                   padding: '5px 12px',
                   borderRadius: '6px',
-                  background: tab === 'release' ? '#1db954' : 'transparent',
-                  border: tab === 'release' ? '1px solid #1db954' : '1px solid #2c2c34',
+                  background: tab === 'release' ? '#24CF5F' : 'transparent',
+                  border: tab === 'release' ? '1px solid #24CF5F' : '1px solid #2c2c34',
                   color: tab === 'release' ? '#000' : '#bbb',
                   fontSize: '12px',
                   fontWeight: '700',
@@ -312,8 +312,8 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                 style={{
                   padding: '5px 12px',
                   borderRadius: '6px',
-                  background: tab === 'checklist' ? '#1db954' : 'transparent',
-                  border: tab === 'checklist' ? '1px solid #1db954' : '1px solid #2c2c34',
+                  background: tab === 'checklist' ? '#24CF5F' : 'transparent',
+                  border: tab === 'checklist' ? '1px solid #24CF5F' : '1px solid #2c2c34',
                   color: tab === 'checklist' ? '#000' : '#bbb',
                   fontSize: '12px',
                   fontWeight: '700',
@@ -385,7 +385,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                       borderRadius: '4px',
                       background: 'rgba(10,10,10,0.8)',
                       fontSize: '10px',
-                      color: coverDim.w >= 1400 ? '#1db954' : '#eab308',
+                      color: coverDim.w >= 1400 ? '#24CF5F' : '#eab308',
                       fontWeight: '700',
                     }}>
                       {coverDim.w}×{coverDim.h}
@@ -405,7 +405,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                   </select>
                 </div>
 
-                <select value={project.loudnessTarget || 'streaming-14'} onChange={(e) => onPatchProject({ loudnessTarget: e.target.value })} style={{ width: '100%', padding: '6px 8px', background: '#0a0a0a', border: '1px solid #282830', borderRadius: '5px', color: '#1db954', fontSize: '11px', fontWeight: '700' }}>
+                <select value={project.loudnessTarget || 'streaming-14'} onChange={(e) => onPatchProject({ loudnessTarget: e.target.value })} style={{ width: '100%', padding: '6px 8px', background: '#0a0a0a', border: '1px solid #282830', borderRadius: '5px', color: '#24CF5F', fontSize: '11px', fontWeight: '700' }}>
                   <option value="streaming-14">Target: -14 LUFS</option>
                   <option value="club-9">Target: -9 LUFS</option>
                   <option value="raw">Target: Raw Master</option>
@@ -414,11 +414,11 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                 <div style={{ border: '1px solid #222228', borderRadius: '7px', padding: '9px 10px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
                     <span style={{ color: '#71717a' }}>LUFS</span>
-                    <span style={{ fontWeight: '700', color: metrics ? '#1db954' : '#52525b', fontVariantNumeric: 'tabular-nums' }}>{metrics ? metrics.integratedLufs : '--'}</span>
+                    <span style={{ fontWeight: '700', color: metrics ? '#24CF5F' : '#52525b', fontVariantNumeric: 'tabular-nums' }}>{metrics ? metrics.integratedLufs : '--'}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
                     <span style={{ color: '#71717a' }}>True Peak</span>
-                    <span style={{ fontWeight: '700', color: metrics ? (metrics.truePeakDbtp <= -0.95 ? '#1db954' : '#ef4444') : '#52525b', fontVariantNumeric: 'tabular-nums' }}>{metrics ? `${metrics.truePeakDbtp} dBTP` : '--'}</span>
+                    <span style={{ fontWeight: '700', color: metrics ? (metrics.truePeakDbtp <= -0.95 ? '#24CF5F' : '#ef4444') : '#52525b', fontVariantNumeric: 'tabular-nums' }}>{metrics ? `${metrics.truePeakDbtp} dBTP` : '--'}</span>
                   </div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
                     <span style={{ color: '#71717a' }}>Phase</span>
@@ -525,7 +525,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
               {checks.map((chk, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '9px 14px', borderRadius: '7px', border: '1px solid #222228', background: '#141418' }}>
                   <span style={{ fontSize: '13px', color: chk.passed ? '#e4e4e7' : '#a1a1aa' }}>{chk.label}</span>
-                  <span style={{ fontSize: '11px', fontWeight: '700', color: chk.passed ? '#1db954' : '#eab308' }}>
+                  <span style={{ fontSize: '11px', fontWeight: '700', color: chk.passed ? '#24CF5F' : '#eab308' }}>
                     {chk.passed ? 'READY' : 'PENDING'}
                   </span>
                 </div>
@@ -565,7 +565,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
             disabled={exporting || !hasClips}
             style={{
               padding: '9px 18px',
-              background: exporting || !hasClips ? '#26262e' : '#1db954',
+              background: exporting || !hasClips ? '#26262e' : '#24CF5F',
               border: 'none',
               borderRadius: '7px',
               color: exporting || !hasClips ? '#71717a' : '#000',

@@ -334,7 +334,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
       }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: '600', color: '#fff' }}>
-            <MicIcon size={15} color="#1db954" />
+            <MicIcon size={15} color="#24CF5F" />
             <span>Lyrics Studio</span>
           </div>
           {onOpenFullStudio && (
@@ -343,7 +343,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
               style={{
                 background: 'transparent',
                 border: 'none',
-                color: '#1db954',
+                color: '#24CF5F',
                 fontSize: '12px',
                 cursor: 'pointer',
                 fontWeight: '600',
@@ -462,7 +462,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
             style={{
               flex: 1,
               padding: '8px 10px',
-              background: '#1db954',
+              background: '#24CF5F',
               color: '#000',
               border: 'none',
               borderRadius: '6px',
@@ -492,7 +492,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
         </div>
 
         {statusMessage && (
-          <div style={{ fontSize: '11px', color: '#1db954', textAlign: 'center' }}>{statusMessage}</div>
+          <div style={{ fontSize: '11px', color: '#24CF5F', textAlign: 'center' }}>{statusMessage}</div>
         )}
       </div>
     );
@@ -516,7 +516,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
         <div>
           <h1 style={{ fontSize: '24px', fontWeight: '600', margin: 0, display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <SparklesIcon size={22} color="#1db954" />
+            <SparklesIcon size={22} color="#24CF5F" />
             Lyrics Studio
           </h1>
           <p style={{ color: '#888', fontSize: '13px', marginTop: '4px' }}>
@@ -528,15 +528,15 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
           {statusMessage && (
             <span style={{
               fontSize: '12px',
-              color: '#1db954',
-              background: 'rgba(29,185,84,0.12)',
+              color: '#24CF5F',
+              background: 'rgba(36,207,95,0.12)',
               padding: '6px 12px',
               borderRadius: '999px',
               display: 'flex',
               alignItems: 'center',
               gap: '5px',
             }}>
-              <CheckIcon size={13} color="#1db954" />
+              <CheckIcon size={13} color="#24CF5F" />
               {statusMessage}
             </span>
           )}
@@ -629,7 +629,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   style={{
                     padding: '10px',
                     background: activeId === item.id ? '#242424' : '#191919',
-                    border: activeId === item.id ? '1px solid #1db954' : '1px solid #242424',
+                    border: activeId === item.id ? '1px solid #24CF5F' : '1px solid #242424',
                     borderRadius: '8px',
                     cursor: 'pointer',
                   }}
@@ -666,7 +666,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   {item.attachedSong && (
                     <div style={{
                       fontSize: '11px',
-                      color: '#1db954',
+                      color: '#24CF5F',
                       marginTop: '4px',
                       whiteSpace: 'nowrap',
                       overflow: 'hidden',
@@ -703,9 +703,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     style={{
                       padding: '6px 12px',
                       borderRadius: '999px',
-                      border: lane === l.id ? '1px solid #1db954' : '1px solid #2c2c2c',
-                      background: lane === l.id ? 'rgba(29,185,84,0.16)' : '#1a1a1a',
-                      color: lane === l.id ? '#1db954' : '#ccc',
+                      border: lane === l.id ? '1px solid #24CF5F' : '1px solid #2c2c2c',
+                      background: lane === l.id ? 'rgba(36,207,95,0.16)' : '#1a1a1a',
+                      color: lane === l.id ? '#24CF5F' : '#ccc',
                       fontSize: '12px',
                       fontWeight: '500',
                       cursor: 'pointer',
@@ -870,7 +870,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     background: '#0d0d0d',
                     border: '1px solid #2a2a2a',
                     borderRadius: '6px',
-                    color: attachedSongId ? '#1db954' : '#aaa',
+                    color: attachedSongId ? '#24CF5F' : '#aaa',
                     fontSize: '13px',
                     outline: 'none',
                   }}
@@ -976,7 +976,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     disabled={isSaving}
                     style={{
                       padding: '10px 22px',
-                      background: '#1db954',
+                      background: '#24CF5F',
                       border: 'none',
                       borderRadius: '6px',
                       color: '#000',
@@ -1018,7 +1018,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   disabled={!attachedSongId || loadingSuggestions}
                   style={{
                     padding: '10px 18px',
-                    background: '#1db954',
+                    background: '#24CF5F',
                     border: 'none',
                     borderRadius: '6px',
                     color: '#000',
@@ -1082,7 +1082,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     >
                       <div>
                         <div style={{ fontSize: '14px', fontWeight: '700', color: '#fff' }}>{sug.title}</div>
-                        <div style={{ fontSize: '11px', color: '#1db954', marginTop: '2px' }}>
+                        <div style={{ fontSize: '11px', color: '#24CF5F', marginTop: '2px' }}>
                           {LANES.find((l) => l.id === sug.lane)?.label || sug.lane}
                         </div>
                         <div style={{ fontSize: '11px', color: '#888', marginTop: '4px' }}>{sug.reason}</div>
@@ -1215,7 +1215,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   type="submit"
                   style={{
                     padding: '8px 14px',
-                    background: '#1db954',
+                    background: '#24CF5F',
                     border: 'none',
                     borderRadius: '6px',
                     color: '#000',
@@ -1246,7 +1246,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ fontSize: '13px', color: '#fff', fontWeight: '500' }}>{entry.text}</div>
                       <div style={{ fontSize: '11px', color: '#888', marginTop: '2px' }}>
-                        {entry.category} · {entry.lane} · rhyme: <span style={{ color: '#1db954' }}>-{entry.rhymeGroup}</span>
+                        {entry.category} · {entry.lane} · rhyme: <span style={{ color: '#24CF5F' }}>-{entry.rhymeGroup}</span>
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: '6px' }}>

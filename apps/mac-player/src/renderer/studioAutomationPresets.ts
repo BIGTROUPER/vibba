@@ -40,7 +40,7 @@ export const AUTO_PARAM_META: Record<AutomationParam, AutoParamMeta> = {
     key: 'reverb',
     shortLabel: 'Verb',
     label: 'Reverb Send',
-    color: '#1db954',
+    color: '#24CF5F',
     min: 0,
     max: 100,
     step: 1,

@@ -188,10 +188,10 @@ const SongRow: React.FC<SongRowProps> = ({
             onClick={(e) => onOpenLyricsStudio(song, e)}
             style={{
               padding: '3px 8px',
-              background: 'rgba(29,185,84,0.14)',
-              border: '1px solid rgba(29,185,84,0.4)',
+              background: 'rgba(36,207,95,0.14)',
+              border: '1px solid rgba(36,207,95,0.4)',
               borderRadius: '999px',
-              color: '#1db954',
+              color: '#24CF5F',
               fontSize: '11px',
               fontWeight: '600',
               cursor: 'pointer',
@@ -201,7 +201,7 @@ const SongRow: React.FC<SongRowProps> = ({
             }}
             title="View attached lyrics in Lyrics Studio"
           >
-            <MicIcon size={11} color="#1db954" />
+            <MicIcon size={11} color="#24CF5F" />
             {lyricsCount}
           </button>
         )}
@@ -306,7 +306,7 @@ const SongRow: React.FC<SongRowProps> = ({
                     background: 'transparent',
                     border: 'none',
                     borderRadius: '4px',
-                    color: '#1db954',
+                    color: '#24CF5F',
                     cursor: 'pointer',
                     fontSize: '13px',
                     textAlign: 'left',
@@ -1250,8 +1250,8 @@ const App: React.FC = () => {
                   }}
                   style={{
                     padding: '8px 16px',
-                    background: currentView === 'studio' ? '#1db954' : 'transparent',
-                    border: currentView === 'studio' ? '1px solid #1db954' : '1px solid #333',
+                    background: currentView === 'studio' ? '#24CF5F' : 'transparent',
+                    border: currentView === 'studio' ? '1px solid #24CF5F' : '1px solid #333',
                     borderRadius: '6px',
                     color: currentView === 'studio' ? '#000' : '#fff',
                     cursor: 'pointer',
@@ -1263,7 +1263,7 @@ const App: React.FC = () => {
                     gap: '6px',
                   }}
                 >
-                  <MicIcon size={14} color={currentView === 'studio' ? '#000' : '#1db954'} />
+                  <MicIcon size={14} color={currentView === 'studio' ? '#000' : '#24CF5F'} />
                   Studio
                 </button>
               </div>
@@ -1278,8 +1278,8 @@ const App: React.FC = () => {
                 }}
                 style={{
                   padding: '8px 16px',
-                  background: currentView === 'studio' ? '#1db954' : 'transparent',
-                  border: currentView === 'studio' ? '1px solid #1db954' : '1px solid #333',
+                  background: currentView === 'studio' ? '#24CF5F' : 'transparent',
+                  border: currentView === 'studio' ? '1px solid #24CF5F' : '1px solid #333',
                   borderRadius: '6px',
                   color: currentView === 'studio' ? '#000' : '#fff',
                   cursor: 'pointer',
@@ -1290,7 +1290,7 @@ const App: React.FC = () => {
                   gap: '6px',
                 }}
               >
-                <MicIcon size={14} color={currentView === 'studio' ? '#000' : '#1db954'} />
+                <MicIcon size={14} color={currentView === 'studio' ? '#000' : '#24CF5F'} />
                 Studio
               </button>
             )}
@@ -1420,8 +1420,8 @@ const App: React.FC = () => {
             <div style={{
               position: 'absolute',
               inset: 0,
-              background: 'rgba(29, 185, 84, 0.1)',
-              border: '3px dashed #1db954',
+              background: 'rgba(36, 207, 95, 0.1)',
+              border: '3px dashed #24CF5F',
               borderRadius: '12px',
               display: 'flex',
               alignItems: 'center',
@@ -1433,11 +1433,11 @@ const App: React.FC = () => {
                 background: 'rgba(0, 0, 0, 0.9)',
                 padding: '30px 40px',
                 borderRadius: '12px',
-                border: '2px solid #1db954',
+                border: '2px solid #24CF5F',
                 textAlign: 'center',
               }}>
                 <div style={{ fontSize: '48px', marginBottom: '10px' }}>🎵</div>
-                <div style={{ fontSize: '18px', fontWeight: '600', color: '#1db954' }}>
+                <div style={{ fontSize: '18px', fontWeight: '600', color: '#24CF5F' }}>
                   Drop audio files here
                 </div>
                 <div style={{ fontSize: '14px', color: '#888', marginTop: '8px' }}>
@@ -1484,7 +1484,7 @@ const App: React.FC = () => {
                         {selectedPlaylist ? selectedPlaylist.name : 'Playlists'}
                       </h2>
                       {playlistExportStatus && (
-                        <span style={{ fontSize: '12px', color: '#1db954' }}>{playlistExportStatus}</span>
+                        <span style={{ fontSize: '12px', color: '#24CF5F' }}>{playlistExportStatus}</span>
                       )}
                     </div>
                     <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -1497,7 +1497,7 @@ const App: React.FC = () => {
                             }}
                             style={{
                               padding: '10px 16px',
-                              background: '#1db954',
+                              background: '#24CF5F',
                               border: 'none',
                               borderRadius: '6px',
                               color: '#000',
@@ -1748,7 +1748,7 @@ const App: React.FC = () => {
                                   width: '56px',
                                   height: '56px',
                                   borderRadius: '50%',
-                                  background: '#1db954',
+                                  background: '#24CF5F',
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
@@ -1777,8 +1777,8 @@ const App: React.FC = () => {
                                   fontSize: '10px',
                                   padding: '2px 6px',
                                   borderRadius: '4px',
-                                  background: 'rgba(29,185,84,0.18)',
-                                  color: '#1db954',
+                                  background: 'rgba(36,207,95,0.18)',
+                                  color: '#24CF5F',
                                   fontWeight: '700',
                                   flexShrink: 0,
                                 }}>
@@ -2018,8 +2018,8 @@ const App: React.FC = () => {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    background: favorites.some(f => f.id === currentSong.id) ? 'rgba(29,185,84,0.14)' : '#1a1a1d',
-                    border: favorites.some(f => f.id === currentSong.id) ? '1px solid rgba(29,185,84,0.45)' : '1px solid #2a2a32',
+                    background: favorites.some(f => f.id === currentSong.id) ? 'rgba(36,207,95,0.14)' : '#1a1a1d',
+                    border: favorites.some(f => f.id === currentSong.id) ? '1px solid rgba(36,207,95,0.45)' : '1px solid #2a2a32',
                     color: '#fff',
                     cursor: 'pointer',
                     display: 'flex',
@@ -2056,9 +2056,9 @@ const App: React.FC = () => {
                     width: '36px',
                     height: '36px',
                     borderRadius: '8px',
-                    background: (lyricsCountMap[currentSong.id] || 0) > 0 ? 'rgba(29,185,84,0.14)' : '#1a1a1d',
-                    border: (lyricsCountMap[currentSong.id] || 0) > 0 ? '1px solid rgba(29,185,84,0.45)' : '1px solid #2a2a32',
-                    color: (lyricsCountMap[currentSong.id] || 0) > 0 ? '#1db954' : '#d4d4d8',
+                    background: (lyricsCountMap[currentSong.id] || 0) > 0 ? 'rgba(36,207,95,0.14)' : '#1a1a1d',
+                    border: (lyricsCountMap[currentSong.id] || 0) > 0 ? '1px solid rgba(36,207,95,0.45)' : '1px solid #2a2a32',
+                    color: (lyricsCountMap[currentSong.id] || 0) > 0 ? '#24CF5F' : '#d4d4d8',
                     cursor: 'pointer',
                     display: 'flex',
                     alignItems: 'center',
@@ -2066,7 +2066,7 @@ const App: React.FC = () => {
                     position: 'relative',
                   }}
                 >
-                  <MicIcon size={15} color={(lyricsCountMap[currentSong.id] || 0) > 0 ? '#1db954' : '#d4d4d8'} />
+                  <MicIcon size={15} color={(lyricsCountMap[currentSong.id] || 0) > 0 ? '#24CF5F' : '#d4d4d8'} />
                   {(lyricsCountMap[currentSong.id] || 0) > 0 && (
                     <span style={{
                       position: 'absolute',
@@ -2075,7 +2075,7 @@ const App: React.FC = () => {
                       minWidth: '15px',
                       height: '15px',
                       borderRadius: '999px',
-                      background: '#1db954',
+                      background: '#24CF5F',
                       color: '#000',
                       fontSize: '9px',
                       fontWeight: '800',
@@ -2132,7 +2132,7 @@ const App: React.FC = () => {
                         background: 'transparent',
                         border: 'none',
                         borderRadius: '5px',
-                        color: '#1db954',
+                        color: '#24CF5F',
                         cursor: 'pointer',
                         fontSize: '12px',
                         fontWeight: '600',
@@ -2144,7 +2144,7 @@ const App: React.FC = () => {
                       onMouseEnter={(e) => e.currentTarget.style.background = '#222228'}
                       onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
-                      <PlusIcon size={13} color="#1db954" />
+                      <PlusIcon size={13} color="#24CF5F" />
                       Create New Playlist
                     </button>
 
@@ -2198,7 +2198,7 @@ const App: React.FC = () => {
               {(currentSong.bpm || currentSong.musicalKey) && (
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
                   <span style={{ color: '#666' }}>Tempo / Key</span>
-                  <span style={{ color: '#1db954', fontWeight: '600' }}>
+                  <span style={{ color: '#24CF5F', fontWeight: '600' }}>
                     {currentSong.bpm ? `${currentSong.bpm} BPM` : ''}{currentSong.bpm && currentSong.musicalKey ? ' · ' : ''}{currentSong.musicalKey || ''}
                   </span>
                 </div>
@@ -2240,7 +2240,7 @@ const App: React.FC = () => {
             <div style={{
               width: `${progress}%`,
               height: '100%',
-              background: scrubberHover ? '#1db954' : '#fff',
+              background: scrubberHover ? '#24CF5F' : '#fff',
               borderRadius: '2px',
               transition: 'width 0.1s linear, background 0.2s ease',
               position: 'relative',
@@ -2573,10 +2573,10 @@ const App: React.FC = () => {
                     style={{
                       flex: 1,
                       padding: '10px 12px',
-                      background: editPlaylistKind === k ? 'rgba(29,185,84,0.16)' : '#0a0a0a',
-                      border: editPlaylistKind === k ? '1px solid #1db954' : '1px solid #333',
+                      background: editPlaylistKind === k ? 'rgba(36,207,95,0.16)' : '#0a0a0a',
+                      border: editPlaylistKind === k ? '1px solid #24CF5F' : '1px solid #333',
                       borderRadius: '6px',
-                      color: editPlaylistKind === k ? '#1db954' : '#ccc',
+                      color: editPlaylistKind === k ? '#24CF5F' : '#ccc',
                       fontSize: '13px',
                       fontWeight: '600',
                       cursor: 'pointer',
@@ -2812,10 +2812,10 @@ const App: React.FC = () => {
                     style={{
                       flex: 1,
                       padding: '10px 12px',
-                      background: newPlaylistKind === k ? 'rgba(29,185,84,0.16)' : '#0a0a0a',
-                      border: newPlaylistKind === k ? '1px solid #1db954' : '1px solid #333',
+                      background: newPlaylistKind === k ? 'rgba(36,207,95,0.16)' : '#0a0a0a',
+                      border: newPlaylistKind === k ? '1px solid #24CF5F' : '1px solid #333',
                       borderRadius: '6px',
-                      color: newPlaylistKind === k ? '#1db954' : '#ccc',
+                      color: newPlaylistKind === k ? '#24CF5F' : '#ccc',
                       fontSize: '13px',
                       fontWeight: '600',
                       cursor: 'pointer',
@@ -3018,7 +3018,7 @@ const App: React.FC = () => {
                         }}
                         style={{
                           padding: '6px 12px',
-                          background: alreadyIn ? '#222' : '#1db954',
+                          background: alreadyIn ? '#222' : '#24CF5F',
                           color: alreadyIn ? '#666' : '#000',
                           border: 'none',
                           borderRadius: '6px',

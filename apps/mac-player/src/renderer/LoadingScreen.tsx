@@ -33,7 +33,7 @@ const LoadingScreen: React.FC = () => {
         />
         <path
           d="M 4 14 Q 16 2, 28 14 T 52 14 T 76 14 T 100 14 T 124 14 T 152 14"
-          stroke="#1db954"
+          stroke="#24CF5F"
           strokeWidth="3.5"
           strokeLinecap="round"
           fill="none"

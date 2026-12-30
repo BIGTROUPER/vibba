@@ -197,7 +197,7 @@ export const studioTracks = sqliteTable('studio_tracks', {
   busGroup: text('bus_group').notNull().default('master'),
   sidechainDucking: integer('sidechain_ducking', { mode: 'boolean' }).notNull().default(false),
   automationJson: text('automation_json').notNull().default('[]'),
-  color: text('color').notNull().default('#1db954'),
+  color: text('color').notNull().default('#24CF5F'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
 });
@@ -221,7 +221,7 @@ export const studioClips = sqliteTable('studio_clips', {
   reversed: integer('reversed', { mode: 'boolean' }).notNull().default(false),
   muted: integer('muted', { mode: 'boolean' }).notNull().default(false),
   peaksJson: text('peaks_json').notNull().default('[]'),
-  color: text('color').notNull().default('#1db954'),
+  color: text('color').notNull().default('#24CF5F'),
   createdAt: integer('created_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
   updatedAt: integer('updated_at', { mode: 'timestamp' }).notNull().default(sql`CURRENT_TIMESTAMP`),
 });

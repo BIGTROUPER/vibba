@@ -63,7 +63,7 @@ export interface PresetSeed {
 }
 
 export const VIBBA_TRACK_PALETTE = [
-  '#1db954', // Vibba Signature Emerald (Lead)
+  '#24CF5F', // Vibba Signature Emerald (Lead)
   '#2dd4bf', // Studio Teal (Ad-Libs)
   '#eab308', // Warm Gold Amber (Glow Layer)
   '#38bdf8', // Ice Blue (Center Stack)
@@ -73,10 +73,11 @@ export const VIBBA_TRACK_PALETTE = [
 ];
 
 const LEGACY_RAINBOW_TO_BRAND: Record<string, string> = {
+  '#1db954': '#24CF5F', // legacy Vibba green -> #24CF5F
   '#f97316': '#94a3b8', // old orange -> Obsidian Steel (Beat)
   '#788496': '#94a3b8', // old muted slate -> Obsidian Steel
-  '#a855f7': '#1db954', // old purple -> Vibba Emerald
-  '#8b5cf6': '#1db954', // old violet -> Vibba Emerald
+  '#a855f7': '#24CF5F', // old purple -> Vibba Emerald
+  '#8b5cf6': '#24CF5F', // old violet -> Vibba Emerald
   '#06b6d4': '#2dd4bf', // old cyan -> Studio Teal
   '#059669': '#2dd4bf', // old pine -> Studio Teal
   '#ec4899': '#eab308', // old hot pink -> Warm Gold Amber
@@ -88,7 +89,7 @@ const LEGACY_RAINBOW_TO_BRAND: Record<string, string> = {
 };
 
 function normalizeBrandColor(color: string | undefined, trackType?: string): string {
-  if (!color) return trackType === 'beat' ? '#94a3b8' : '#1db954';
+  if (!color) return trackType === 'beat' ? '#94a3b8' : '#24CF5F';
   const mapped = LEGACY_RAINBOW_TO_BRAND[color.toLowerCase()];
   return mapped || color;
 }
@@ -873,7 +874,7 @@ export class StudioManager {
     if (template === 'bigtrouper-stack') {
       const stackTracks = [
         { name: beatSong ? beatSong.title : 'Beat / Instrumental', trackType: 'beat', preset: 'None', volumeDb: 0, pan: 0, armed: false, color: '#94a3b8' },
-        { name: 'Lead — BIGTROUPER', trackType: 'vocal', preset: 'BIGTROUPER', volumeDb: 0, pan: 0, armed: true, color: '#1db954' },
+        { name: 'Lead — BIGTROUPER', trackType: 'vocal', preset: 'BIGTROUPER', volumeDb: 0, pan: 0, armed: true, color: '#24CF5F' },
         { name: 'Ad-Libs — Ambient Wind', trackType: 'vocal', preset: 'Ambient Wind', volumeDb: -2.0, pan: 0, armed: false, color: '#2dd4bf' },
         { name: 'Glow Layer (L)', trackType: 'vocal', preset: 'Problems New Glow Sound', volumeDb: -9.5, pan: -22, armed: false, color: '#eab308' },
         { name: 'Angelic Tay (Center)', trackType: 'vocal', preset: 'Angelic Tay *', volumeDb: -1.5, pan: 0, armed: false, color: '#38bdf8' },
@@ -954,7 +955,7 @@ export class StudioManager {
         fxBlend: 100,
         fxBypass: false,
         fxChainJson: JSON.stringify(instantiatePresetChain('BIGTROUPER')),
-        color: '#1db954',
+        color: '#24CF5F',
         createdAt: now,
         updatedAt: now,
       });
@@ -1339,7 +1340,7 @@ export class StudioManager {
       reversed: false,
       muted: false,
       peaksJson: JSON.stringify(input.peaks || []),
-      color: input.color || '#1db954',
+      color: input.color || '#24CF5F',
       createdAt: now,
       updatedAt: now,
     };
@@ -1646,7 +1647,7 @@ export class StudioManager {
             reversed: Boolean(cl.reversed),
             muted: Boolean(cl.muted),
             peaksJson: typeof cl.peaksJson === 'string' ? cl.peaksJson : JSON.stringify(cl.peaks || []),
-            color: String(cl.color || '#1db954'),
+            color: String(cl.color || '#24CF5F'),
             createdAt: cl.createdAt ? new Date(cl.createdAt) : now,
             updatedAt: now,
           })
