@@ -368,10 +368,10 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                     onMouseLeave={(e) => (e.currentTarget.style.opacity = project.coverArt ? '0' : '1')}
                   >
                     <span style={{
-                      padding: '6px 12px',
-                      borderRadius: '6px',
-                      background: 'rgba(17,17,20,0.9)',
-                      border: '1px solid #3f3f46',
+                      padding: '7px 13px',
+                      borderRadius: '9px',
+                      background: 'rgba(19,19,24,0.92)',
+                      border: '1px solid rgba(255,255,255,0.14)',
                       color: '#fff',
                       fontSize: '11px',
                       fontWeight: '700',
@@ -384,9 +384,9 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                       position: 'absolute',
                       left: '8px',
                       bottom: '8px',
-                      padding: '2px 6px',
-                      borderRadius: '4px',
-                      background: 'rgba(10,10,10,0.8)',
+                      padding: '3px 7px',
+                      borderRadius: '7px',
+                      background: 'rgba(10,10,10,0.85)',
                       fontSize: '10px',
                       color: coverDim.w >= 1400 ? '#24CF5F' : '#eab308',
                       fontWeight: '700',

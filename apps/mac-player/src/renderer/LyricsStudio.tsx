@@ -900,9 +900,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   minHeight: '300px',
                   width: '100%',
                   padding: '16px',
-                  background: '#0b0b0b',
-                  border: '1px solid #2a2a2a',
-                  borderRadius: '8px',
+                  background: '#0d0d11',
+                  border: '1px solid rgba(255,255,255,0.09)',
+                  borderRadius: '14px',
                   color: '#f5f5f5',
                   fontSize: '14px',
                   lineHeight: '1.65',
@@ -922,12 +922,13 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                         if (target) onPlaySong(target);
                       }}
                       style={{
-                        padding: '9px 14px',
-                        background: '#222',
-                        border: '1px solid #333',
-                        borderRadius: '6px',
+                        padding: '9px 15px',
+                        background: '#1a1a20',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: '11px',
                         color: '#fff',
                         fontSize: '13px',
+                        fontWeight: '600',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'center',
@@ -943,12 +944,13 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                       onClick={() => handleSuggestForBeat(attachedSongId)}
                       disabled={loadingSuggestions}
                       style={{
-                        padding: '9px 14px',
-                        background: '#222',
-                        border: '1px solid #333',
-                        borderRadius: '6px',
+                        padding: '9px 15px',
+                        background: '#1a1a20',
+                        border: '1px solid rgba(255,255,255,0.1)',
+                        borderRadius: '11px',
                         color: '#fff',
                         fontSize: '13px',
+                        fontWeight: '600',
                         cursor: 'pointer',
                       }}
                     >
@@ -962,12 +964,12 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     onClick={() => handleCopy()}
                     style={{
                       padding: '10px 16px',
-                      background: '#222',
-                      border: '1px solid #333',
-                      borderRadius: '6px',
+                      background: '#1a1a20',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: '11px',
                       color: '#fff',
                       fontSize: '13px',
-                      fontWeight: '500',
+                      fontWeight: '600',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -984,7 +986,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                       padding: '10px 22px',
                       background: '#24CF5F',
                       border: 'none',
-                      borderRadius: '6px',
+                      borderRadius: '11px',
                       color: '#000',
                       fontSize: '13px',
                       fontWeight: '700',
@@ -1007,9 +1009,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   style={{
                     flex: 1,
                     padding: '10px 12px',
-                    background: '#0d0d0d',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    background: '#0d0d11',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '11px',
                     color: '#fff',
                     fontSize: '13px',
                   }}
@@ -1026,7 +1028,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     padding: '10px 18px',
                     background: '#24CF5F',
                     border: 'none',
-                    borderRadius: '6px',
+                    borderRadius: '11px',
                     color: '#000',
                     fontSize: '13px',
                     fontWeight: '700',
@@ -1038,10 +1040,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
               </div>
 
               {aiShareSnippet && (
-                <div style={{
-                  background: '#0d0d0d',
-                  border: '1px solid #262626',
-                  borderRadius: '8px',
+                <div className="vibba-squircle" style={{
+                  background: '#0e0e12',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '14px',
                   padding: '12px',
                   display: 'flex',
                   justifyContent: 'space-between',
@@ -1052,12 +1054,13 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   <button
                     onClick={() => handleCopy(aiShareSnippet)}
                     style={{
-                      padding: '7px 12px',
-                      background: '#222',
-                      border: '1px solid #333',
-                      borderRadius: '6px',
+                      padding: '8px 13px',
+                      background: '#1a1a20',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: '10px',
                       color: '#fff',
                       fontSize: '12px',
+                      fontWeight: '600',
                       cursor: 'pointer',
                       flexShrink: 0,
                     }}
@@ -1076,11 +1079,12 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   {suggestions.map((sug, idx) => (
                     <div
                       key={idx}
+                      className="vibba-squircle"
                       style={{
-                        background: '#191919',
-                        border: '1px solid #2a2a2a',
-                        borderRadius: '8px',
-                        padding: '14px',
+                        background: '#17171d',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        borderRadius: '16px',
+                        padding: '15px',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '10px',
@@ -1096,9 +1100,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                       <pre style={{
                         margin: 0,
                         flex: 1,
-                        padding: '10px',
-                        background: '#0f0f0f',
-                        borderRadius: '6px',
+                        padding: '11px',
+                        background: '#0e0e12',
+                        borderRadius: '10px',
                         fontSize: '12px',
                         color: '#ddd',
                         whiteSpace: 'pre-wrap',
@@ -1116,11 +1120,11 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                           flashStatus('Loaded suggestion into editor');
                         }}
                         style={{
-                          padding: '8px 12px',
+                          padding: '9px 14px',
                           background: '#fff',
                           color: '#000',
                           border: 'none',
-                          borderRadius: '6px',
+                          borderRadius: '10px',
                           fontSize: '12px',
                           fontWeight: '700',
                           cursor: 'pointer',
@@ -1139,14 +1143,15 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
             <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
               <form
                 onSubmit={handleAddDictionaryEntry}
+                className="vibba-squircle"
                 style={{
                   display: 'grid',
                   gridTemplateColumns: '1fr 120px 140px 100px auto',
                   gap: '8px',
-                  background: '#101010',
+                  background: '#0e0e12',
                   padding: '12px',
-                  borderRadius: '8px',
-                  border: '1px solid #242424',
+                  borderRadius: '14px',
+                  border: '1px solid rgba(255,255,255,0.08)',
                 }}
               >
                 <input
@@ -1155,10 +1160,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   onChange={(e) => setNewEntryText(e.target.value)}
                   placeholder="Add your own line, flex, or ad-lib..."
                   style={{
-                    padding: '8px 10px',
-                    background: '#1a1a1a',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    padding: '8px 11px',
+                    background: '#17171d',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '13px',
                     outline: 'none',
@@ -1168,10 +1173,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   value={newEntryCategory}
                   onChange={(e) => setNewEntryCategory(e.target.value as any)}
                   style={{
-                    padding: '8px',
-                    background: '#1a1a1a',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    padding: '8px 10px',
+                    background: '#17171d',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '12px',
                   }}
@@ -1185,10 +1190,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   value={newEntryLane}
                   onChange={(e) => setNewEntryLane(e.target.value)}
                   style={{
-                    padding: '8px',
-                    background: '#1a1a1a',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    padding: '8px 10px',
+                    background: '#17171d',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '12px',
                   }}
@@ -1204,10 +1209,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   list="rhyme-groups-list"
                   placeholder="Rhyme (ink)"
                   style={{
-                    padding: '8px',
-                    background: '#1a1a1a',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    padding: '8px 10px',
+                    background: '#17171d',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '12px',
                   }}
@@ -1220,10 +1225,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                 <button
                   type="submit"
                   style={{
-                    padding: '8px 14px',
+                    padding: '8px 15px',
                     background: '#24CF5F',
                     border: 'none',
-                    borderRadius: '6px',
+                    borderRadius: '10px',
                     color: '#000',
                     fontSize: '12px',
                     fontWeight: '700',
@@ -1238,14 +1243,16 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                 {dictionary.map((entry) => (
                   <div
                     key={entry.id}
+                    className="vibba-squircle"
                     style={{
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'space-between',
                       gap: '12px',
-                      padding: '10px 12px',
-                      background: '#191919',
-                      borderRadius: '6px',
+                      padding: '10px 13px',
+                      background: '#16161b',
+                      border: '1px solid rgba(255,255,255,0.06)',
+                      borderRadius: '12px',
                       opacity: entry.isActive ? 1 : 0.45,
                     }}
                   >
@@ -1262,12 +1269,13 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                           await loadDictionary();
                         }}
                         style={{
-                          padding: '5px 10px',
-                          background: entry.isActive ? '#222' : '#333',
-                          border: '1px solid #333',
-                          borderRadius: '4px',
+                          padding: '5px 11px',
+                          background: entry.isActive ? '#1e1e25' : '#25252e',
+                          border: '1px solid rgba(255,255,255,0.09)',
+                          borderRadius: '8px',
                           color: '#fff',
                           fontSize: '11px',
+                          fontWeight: '600',
                           cursor: 'pointer',
                         }}
                       >
@@ -1279,10 +1287,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                           await loadDictionary();
                         }}
                         style={{
-                          padding: '5px 8px',
-                          background: 'transparent',
-                          border: '1px solid #333',
-                          borderRadius: '4px',
+                          padding: '5px 9px',
+                          background: '#1b1b21',
+                          border: '1px solid rgba(255,255,255,0.08)',
+                          borderRadius: '8px',
                           color: '#888',
                           cursor: 'pointer',
                         }}

@@ -581,10 +581,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                         }}
                         style={{
                           width: '100%',
-                          padding: '4px 6px',
-                          background: '#0a0a0a',
+                          padding: '5px 8px',
+                          background: '#0b0b0e',
                           border: '1px solid #24CF5F',
-                          borderRadius: '4px',
+                          borderRadius: '8px',
                           color: '#fff',
                           fontSize: '13px',
                           fontWeight: '600',
@@ -615,14 +615,16 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                       onClick={() => setMenuSessionId(menuSessionId === session.id ? null : session.id)}
                       title="Session Options"
                       style={{
-                        background: 'transparent',
-                        border: 'none',
-                        color: '#888',
+                        background: '#17171c',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                        color: '#a1a1aa',
                         cursor: 'pointer',
-                        padding: '4px',
-                        borderRadius: '5px',
+                        width: '30px',
+                        height: '30px',
+                        borderRadius: '9px',
                         display: 'flex',
                         alignItems: 'center',
+                        justifyContent: 'center',
                       }}
                     >
                       <MoreIcon size={16} />
@@ -705,10 +707,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                       }}
                       style={{
                         width: '100%',
-                        padding: '5px 8px',
-                        background: '#0a0a0a',
+                        padding: '6px 9px',
+                        background: '#0b0b0e',
                         border: '1px solid #24CF5F',
-                        borderRadius: '5px',
+                        borderRadius: '8px',
                         color: '#fff',
                         fontSize: '14px',
                         fontWeight: '600',
@@ -740,7 +742,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                     style={{
                       width: '30px',
                       height: '30px',
-                      borderRadius: '50%',
+                      borderRadius: '9px',
                       background: isPreviewing ? '#fff' : '#24CF5F',
                       border: 'none',
                       display: 'flex',
@@ -757,10 +759,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                     style={{
                       width: '30px',
                       height: '30px',
-                      borderRadius: '6px',
-                      background: 'transparent',
-                      border: 'none',
-                      color: '#888',
+                      borderRadius: '9px',
+                      background: '#17171c',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                      color: '#a1a1aa',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
