@@ -8,18 +8,18 @@
   color-scheme: dark;
   accent-color: #24CF5F;
   --vibba-green: #24CF5F;
-  --vibba-radius-xs: 7px;
-  --vibba-radius-sm: 10px;
-  --vibba-radius-md: 14px;
-  --vibba-radius-lg: 18px;
-  --vibba-surface-1: #121216;
-  --vibba-surface-2: #17171c;
-  --vibba-border: rgba(255, 255, 255, 0.1);
-  --vibba-border-hover: rgba(255, 255, 255, 0.22);
+  --vibba-radius-xs: 8px;
+  --vibba-radius-sm: 11px;
+  --vibba-radius-md: 16px;
+  --vibba-radius-lg: 20px;
+  --vibba-surface-1: #111115;
+  --vibba-surface-2: #1c1c23;
+  --vibba-border: rgba(255, 255, 255, 0.06);
+  --vibba-border-hover: rgba(255, 255, 255, 0.18);
 }
 
 html {
-  background-color: #0a0a0a;
+  background-color: #060608;
 }
 
 body {
@@ -30,7 +30,7 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
-  background-color: #0a0a0a;
+  background-color: #060608;
   color: #ffffff;
   -webkit-user-select: none;
   user-select: none;
@@ -55,7 +55,7 @@ body.is-dragging * {
 #root {
   width: 100vw;
   height: 100vh;
-  background-color: #0a0a0a;
+  background-color: #060608;
 }
 
 ::selection {
