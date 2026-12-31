@@ -120,14 +120,14 @@ const DownloadsView: React.FC = () => {
           display: 'flex', 
           alignItems: 'center', 
           gap: '12px',
-          background: '#141414',
+          background: '#131317',
           padding: '8px 12px',
-          borderRadius: '8px',
+          borderRadius: '14px',
           width: 'fit-content',
-          border: '1px solid #222'
+          border: '1px solid rgba(255,255,255,0.08)'
         }}>
-          <span style={{ fontSize: '11px', color: '#666', fontWeight: '600', letterSpacing: '0.05em' }}>FORMAT</span>
-          <div style={{ display: 'flex', background: '#0a0a0a', borderRadius: '6px', padding: '2px' }}>
+          <span style={{ fontSize: '11px', color: '#888', fontWeight: '600', letterSpacing: '0.05em' }}>FORMAT</span>
+          <div style={{ display: 'flex', background: '#0b0b0e', borderRadius: '10px', padding: '3px', border: '1px solid rgba(255,255,255,0.06)' }}>
             {['mp3', 'wav'].map((f) => (
               <button
                 key={f}
@@ -137,13 +137,13 @@ const DownloadsView: React.FC = () => {
                   await window.vibba.setDownloadFormat(format);
                 }}
                 style={{
-                  padding: '4px 14px',
-                  background: downloadFormat === f ? '#333' : 'transparent',
+                  padding: '5px 15px',
+                  background: downloadFormat === f ? '#24CF5F' : 'transparent',
                   border: 'none',
-                  borderRadius: '4px',
-                  color: downloadFormat === f ? '#fff' : '#555',
+                  borderRadius: '8px',
+                  color: downloadFormat === f ? '#000' : '#71717a',
                   fontSize: '11px',
-                  fontWeight: '600',
+                  fontWeight: '700',
                   cursor: 'pointer',
                   textTransform: 'uppercase',
                   transition: 'all 0.2s'
@@ -172,36 +172,35 @@ const DownloadsView: React.FC = () => {
             placeholder="Paste YouTube Playlist or Video URL..."
             style={{
                 width: '100%',
-                background: '#151515',
-                border: '1px solid #222',
-                borderRadius: '10px',
-                padding: '14px 16px',
+                background: '#131317',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '12px',
+                padding: '13px 16px',
                 color: '#fff',
                 outline: 'none',
-                fontSize: '15px',
-                transition: 'border-color 0.2s'
+                fontSize: '14px',
+                transition: 'border-color 0.2s, box-shadow 0.2s'
             }}
-            onFocus={(e) => e.target.style.borderColor = '#444'}
-            onBlur={(e) => e.target.style.borderColor = '#222'}
             />
         </div>
         <button 
           onClick={handleFetch}
           disabled={fetching}
           style={{
-            padding: '10px 20px',
-            background: fetching ? '#222' : '#222',
-            border: '1px solid #333',
-            borderRadius: '6px',
+            padding: '12px 22px',
+            background: '#1a1a20',
+            border: '1px solid rgba(255,255,255,0.12)',
+            borderRadius: '12px',
             color: '#fff',
             cursor: fetching ? 'not-allowed' : 'pointer',
-            fontWeight: '500',
+            fontWeight: '600',
             fontSize: '13px',
             transition: 'all 0.2s',
             opacity: fetching ? 0.5 : 1,
+            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
           }}
-          onMouseEnter={(e) => !fetching && (e.currentTarget.style.background = '#2a2a2a')}
-          onMouseLeave={(e) => !fetching && (e.currentTarget.style.background = '#222')}
+          onMouseEnter={(e) => !fetching && (e.currentTarget.style.background = '#23232b')}
+          onMouseLeave={(e) => !fetching && (e.currentTarget.style.background = '#1a1a20')}
         >
           {fetching ? 'Fetching...' : 'Fetch Items'}
         </button>
@@ -211,22 +210,20 @@ const DownloadsView: React.FC = () => {
       {playlist.length > 0 && (
         <section style={{ marginBottom: '48px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '20px' }}>
-            <h2 style={{ fontSize: '18px', fontWeight: '500' }}>Available to Download ({playlist.length})</h2>
+            <h2 style={{ fontSize: '18px', fontWeight: '600' }}>Available to Download ({playlist.length})</h2>
             <button 
               onClick={handleDownloadAll}
               style={{
-                padding: '8px 16px',
-                background: 'transparent',
-                border: '1px solid #333',
-                borderRadius: '6px',
-                color: '#fff',
+                padding: '9px 18px',
+                background: '#24CF5F',
+                border: 'none',
+                borderRadius: '10px',
+                color: '#000',
                 cursor: 'pointer',
                 fontSize: '13px',
-                fontWeight: '500',
+                fontWeight: '700',
                 transition: 'all 0.2s',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.background = '#333'}
-              onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
             >
               Download All
             </button>
@@ -238,18 +235,18 @@ const DownloadsView: React.FC = () => {
             gap: '24px' 
           }}>
             {playlist.map(item => (
-              <div key={item.id} style={{ 
-                background: '#141414', 
-                borderRadius: '8px', 
+              <div key={item.id} className="vibba-squircle" style={{ 
+                background: '#131317', 
+                borderRadius: '16px', 
                 overflow: 'hidden', 
-                border: 'none',
+                border: '1px solid rgba(255,255,255,0.08)',
                 transition: 'all 0.2s'
               }}
               onMouseEnter={(e) => {
-                  e.currentTarget.style.borderColor = '#333';
+                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.18)';
               }}
               onMouseLeave={(e) => {
-                  e.currentTarget.style.borderColor = '#1a1a1a';
+                  e.currentTarget.style.borderColor = 'rgba(255,255,255,0.08)';
               }}
               >
                 <div style={{ position: 'relative', aspectRatio: '16/9' }}>
@@ -284,21 +281,21 @@ const DownloadsView: React.FC = () => {
                     onClick={() => handleDownload(item)}
                     style={{
                       width: '100%',
-                      padding: '8px 16px',
-                      background: '#222',
-                      border: '1px solid #333',
-                      borderRadius: '6px',
+                      padding: '9px 16px',
+                      background: '#1b1b21',
+                      border: '1px solid rgba(255,255,255,0.1)',
+                      borderRadius: '10px',
                       color: '#fff',
                       cursor: 'pointer',
                       fontSize: '13px',
-                      fontWeight: '500',
+                      fontWeight: '600',
                       transition: 'all 0.2s',
                     }}
                     onMouseEnter={(e) => {
-                        e.currentTarget.style.background = '#2a2a2a';
+                        e.currentTarget.style.background = '#25252d';
                     }}
                     onMouseLeave={(e) => {
-                        e.currentTarget.style.background = '#222';
+                        e.currentTarget.style.background = '#1b1b21';
                     }}
                   >
                     Download {downloadFormat.toUpperCase()}
@@ -313,15 +310,15 @@ const DownloadsView: React.FC = () => {
       )}
 
       <section>
-        <h2 style={{ fontSize: '18px', fontWeight: '500', marginBottom: '20px' }}>Recent Activity</h2>
+        <h2 style={{ fontSize: '18px', fontWeight: '600', marginBottom: '20px' }}>Recent Activity</h2>
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', maxWidth: '1000px' }}>
           {downloads.length === 0 ? (
-            <div style={{ 
+            <div className="vibba-squircle" style={{ 
                 padding: '40px', 
                 textAlign: 'center', 
-                background: '#0d0d0d', 
-                borderRadius: '8px',
-                border: '1px dashed #222',
+                background: '#101014', 
+                borderRadius: '16px',
+                border: '1px dashed rgba(255,255,255,0.1)',
                 color: '#666' 
             }}>
                 <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '12px' }}>
@@ -332,24 +329,31 @@ const DownloadsView: React.FC = () => {
 
           ) : (
             downloads.map((download, index) => (
-              <div key={download.id} style={{ 
-                background: '#121212', 
-                borderRadius: '8px', 
+              <div key={download.id} className="vibba-squircle" style={{ 
+                background: '#131317', 
+                border: '1px solid rgba(255,255,255,0.06)',
+                borderRadius: '14px', 
                 padding: '12px 16px',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '16px',
-                transition: 'background 0.2s',
+                transition: 'background 0.2s, border-color 0.2s',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.background = '#181818'}
-              onMouseLeave={(e) => e.currentTarget.style.background = '#121212'}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = '#18181d';
+                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.12)';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = '#131317';
+                e.currentTarget.style.borderColor = 'rgba(255,255,255,0.06)';
+              }}
               >
                 {/* Artwork - matches Song List Item style */}
                 <div style={{
                   width: '40px',
                   height: '40px',
                   background: '#222',
-                  borderRadius: '4px',
+                  borderRadius: '9px',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -427,13 +431,14 @@ const DownloadsView: React.FC = () => {
                         }
                       }}
                       style={{
-                        padding: '6px 10px',
-                        background: '#222',
-                        border: '1px solid #333',
-                        borderRadius: '6px',
+                        padding: '7px 12px',
+                        background: '#1c1c23',
+                        border: '1px solid rgba(255,255,255,0.12)',
+                        borderRadius: '10px',
                         color: '#fff',
                         cursor: 'pointer',
                         fontSize: '12px',
+                        fontWeight: '600',
                         display: 'flex',
                         alignItems: 'center',
                         gap: '5px',
@@ -471,18 +476,18 @@ const DownloadsView: React.FC = () => {
                       </button>
                       
                       {songMenuOpen === download.id && (
-                        <div style={{
+                        <div className="vibba-squircle" style={{
                           position: 'absolute',
                           right: 0,
                           top: '100%',
-                          marginTop: '4px',
-                          background: '#1a1a1a',
-                          border: '1px solid #333',
-                          borderRadius: '6px',
-                          padding: '4px',
-                          minWidth: '150px',
+                          marginTop: '6px',
+                          background: '#16161b',
+                          border: '1px solid rgba(255,255,255,0.12)',
+                          borderRadius: '12px',
+                          padding: '5px',
+                          minWidth: '160px',
                           zIndex: 1000,
-                          boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
+                          boxShadow: '0 14px 36px rgba(0,0,0,0.72)',
                         }}>
                           <button
                             onClick={() => {
@@ -494,7 +499,7 @@ const DownloadsView: React.FC = () => {
                               padding: '8px 12px',
                               background: 'transparent',
                               border: 'none',
-                              borderRadius: '4px',
+                              borderRadius: '8px',
                               color: '#fff',
                               cursor: 'pointer',
                               fontSize: '13px',
@@ -503,7 +508,7 @@ const DownloadsView: React.FC = () => {
                               alignItems: 'center',
                               gap: '8px',
                             }}
-                            onMouseEnter={(e) => e.currentTarget.style.background = '#222'}
+                            onMouseEnter={(e) => e.currentTarget.style.background = '#23232c'}
                             onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                           >
                             Reveal in Finder

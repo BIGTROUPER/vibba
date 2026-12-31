@@ -4,6 +4,20 @@
   padding: 0;
 }
 
+:root {
+  color-scheme: dark;
+  accent-color: #24CF5F;
+  --vibba-green: #24CF5F;
+  --vibba-radius-xs: 7px;
+  --vibba-radius-sm: 10px;
+  --vibba-radius-md: 14px;
+  --vibba-radius-lg: 18px;
+  --vibba-surface-1: #121216;
+  --vibba-surface-2: #17171c;
+  --vibba-border: rgba(255, 255, 255, 0.1);
+  --vibba-border-hover: rgba(255, 255, 255, 0.22);
+}
+
 html {
   background-color: #0a0a0a;
 }
@@ -11,9 +25,8 @@ html {
 body {
   margin: 0;
   padding: 0;
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen',
-    'Ubuntu', 'Cantarell', 'Fira Sans', 'Droid Sans', 'Helvetica Neue',
-    sans-serif;
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', 'Roboto',
+    'Oxygen', 'Ubuntu', 'Cantarell', 'Helvetica Neue', sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   overflow: hidden;
@@ -45,6 +58,11 @@ body.is-dragging * {
   background-color: #0a0a0a;
 }
 
+::selection {
+  background: rgba(36, 207, 95, 0.28);
+  color: #ffffff;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -56,11 +74,122 @@ body.is-dragging * {
 
 ::-webkit-scrollbar-thumb {
   background: rgba(255, 255, 255, 0.16);
-  border-radius: 3px;
+  border-radius: 999px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
   background: rgba(255, 255, 255, 0.28);
+}
+
+/* Global modern squircle buttons & tactile interactions */
+button {
+  font-family: inherit;
+  transition:
+    transform 0.12s cubic-bezier(0.2, 0.8, 0.2, 1),
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    opacity 0.15s ease;
+}
+
+button:not(:disabled):active {
+  transform: scale(0.975);
+}
+
+button:focus-visible {
+  outline: 2px solid rgba(36, 207, 95, 0.72);
+  outline-offset: 2px;
+}
+
+/* Modern dark squircle inputs, textareas & custom selects */
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']),
+textarea,
+select {
+  font-family: inherit;
+  border-radius: var(--vibba-radius-sm);
+  transition:
+    border-color 0.16s ease,
+    background-color 0.16s ease,
+    box-shadow 0.16s ease;
+}
+
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file'])::placeholder,
+textarea::placeholder {
+  color: rgba(255, 255, 255, 0.34);
+}
+
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']):hover,
+textarea:hover,
+select:hover {
+  border-color: var(--vibba-border-hover) !important;
+}
+
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']):focus,
+input:not([type='range']):not([type='checkbox']):not([type='radio']):not([type='file']):focus-visible,
+textarea:focus,
+textarea:focus-visible,
+select:focus,
+select:focus-visible {
+  outline: none;
+  border-color: var(--vibba-green) !important;
+  box-shadow: 0 0 0 3px rgba(36, 207, 95, 0.18);
+}
+
+select {
+  -webkit-appearance: none;
+  appearance: none;
+  cursor: pointer;
+  padding-right: 26px !important;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239ca3af' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 8px center !important;
+  background-size: 12px 12px !important;
+}
+
+select option {
+  background-color: #141418;
+  color: #ffffff;
+}
+
+input[type='checkbox'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 5.5px;
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background-color: #141419;
+  cursor: pointer;
+  display: inline-grid;
+  place-content: center;
+  flex-shrink: 0;
+  transition: background-color 0.14s ease, border-color 0.14s ease, transform 0.12s ease;
+}
+
+input[type='checkbox']:hover {
+  border-color: rgba(255, 255, 255, 0.45);
+}
+
+input[type='checkbox']:checked {
+  background-color: var(--vibba-green);
+  border-color: var(--vibba-green);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%23000000' stroke-width='3.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 11px 11px;
+}
+
+/* Progressive enhancement: true continuous Apple squircle corners where supported */
+@supports (corner-shape: squircle) {
+  button,
+  input:not([type='range']),
+  select,
+  textarea,
+  .vibba-squircle,
+  .vibba-bottom-action-dock {
+    corner-shape: squircle;
+  }
 }
 
 /* Custom sleek Vibba dark sliders — eliminates chunky macOS blue defaults */

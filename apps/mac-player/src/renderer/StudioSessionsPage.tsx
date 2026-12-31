@@ -202,19 +202,20 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
     if (menuSessionId !== session.id) return null;
     return (
       <div
+        className="vibba-squircle"
         onClick={(e) => e.stopPropagation()}
         style={{
           position: 'absolute',
           right: 0,
           top: '100%',
-          marginTop: '4px',
-          background: '#161618',
-          border: '1px solid #2e2e36',
-          borderRadius: '8px',
+          marginTop: '6px',
+          background: '#16161b',
+          border: '1px solid rgba(255,255,255,0.12)',
+          borderRadius: '12px',
           padding: '5px',
-          minWidth: '165px',
+          minWidth: '170px',
           zIndex: 1200,
-          boxShadow: '0 10px 28px rgba(0,0,0,0.72)',
+          boxShadow: '0 14px 36px rgba(0,0,0,0.75)',
           display: 'flex',
           flexDirection: 'column',
           gap: '2px',
@@ -225,7 +226,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             setMenuSessionId(null);
             onOpenSession(session.id);
           }}
-          style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '5px', color: '#fff', fontSize: '12px', fontWeight: '600', textAlign: 'left', cursor: 'pointer' }}
+          style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '12px', fontWeight: '600', textAlign: 'left', cursor: 'pointer' }}
           onMouseEnter={(e) => (e.currentTarget.style.background = '#24242c')}
           onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
         >
@@ -237,7 +238,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             setEditingId(session.id);
             setEditDraft(session.title);
           }}
-          style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '5px', color: '#e4e4e7', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}
+          style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '8px', color: '#e4e4e7', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}
           onMouseEnter={(e) => (e.currentTarget.style.background = '#24242c')}
           onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
         >
@@ -248,19 +249,19 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             setMenuSessionId(null);
             window.vibba.studioOpenExportsFolder();
           }}
-          style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '5px', color: '#e4e4e7', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}
+          style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '8px', color: '#e4e4e7', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}
           onMouseEnter={(e) => (e.currentTarget.style.background = '#24242c')}
           onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
         >
           Open Exports in Finder
         </button>
-        <div style={{ height: '1px', background: '#26262e', margin: '3px 4px' }} />
+        <div style={{ height: '1px', background: 'rgba(255,255,255,0.08)', margin: '3px 4px' }} />
         <button
           onClick={async () => {
             setMenuSessionId(null);
             await onDeleteSession(session.id);
           }}
-          style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '5px', color: '#f87171', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}
+          style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '8px', color: '#f87171', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}
           onMouseEnter={(e) => (e.currentTarget.style.background = '#24242c')}
           onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
         >
@@ -344,25 +345,25 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             placeholder="Search sessions..."
             style={{
               width: '230px',
-              padding: '8px 12px',
-              background: '#141416',
-              border: '1px solid #282830',
-              borderRadius: '8px',
+              padding: '9px 13px',
+              background: '#131317',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '11px',
               color: '#fff',
               fontSize: '13px',
               outline: 'none',
             }}
           />
 
-          <div style={{ display: 'flex', background: '#141416', border: '1px solid #282830', borderRadius: '8px', padding: '2px' }}>
+          <div style={{ display: 'flex', background: '#131317', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', padding: '3px', gap: '2px' }}>
             <button
               onClick={() => setViewMode('grid')}
               title="Grid View"
               style={{
-                padding: '6px 9px',
+                padding: '6px 10px',
                 background: viewMode === 'grid' ? '#24242c' : 'transparent',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: '8px',
                 color: viewMode === 'grid' ? '#fff' : '#71717a',
                 cursor: 'pointer',
                 display: 'flex',
@@ -375,10 +376,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
               onClick={() => setViewMode('list')}
               title="List View"
               style={{
-                padding: '6px 9px',
+                padding: '6px 10px',
                 background: viewMode === 'list' ? '#24242c' : 'transparent',
                 border: 'none',
-                borderRadius: '6px',
+                borderRadius: '8px',
                 color: viewMode === 'list' ? '#fff' : '#71717a',
                 cursor: 'pointer',
                 display: 'flex',
@@ -392,10 +393,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
           <button
             onClick={onCreateSession}
             style={{
-              padding: '8px 15px',
+              padding: '9px 16px',
               background: '#24CF5F',
               border: 'none',
-              borderRadius: '8px',
+              borderRadius: '11px',
               color: '#000',
               fontSize: '13px',
               fontWeight: '700',
@@ -414,10 +415,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
               onClick={() => setHeaderMenuOpen((v) => !v)}
               title="Studio Menu"
               style={{
-                padding: '8px 10px',
-                background: '#141416',
-                border: '1px solid #282830',
-                borderRadius: '8px',
+                padding: '9px 11px',
+                background: '#131317',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '11px',
                 color: '#d4d4d8',
                 cursor: 'pointer',
                 display: 'flex',
@@ -427,25 +428,25 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
               <MoreIcon size={16} />
             </button>
             {headerMenuOpen && (
-              <div style={{
+              <div className="vibba-squircle" style={{
                 position: 'absolute',
                 right: 0,
                 top: '100%',
                 marginTop: '6px',
-                background: '#161618',
-                border: '1px solid #2e2e36',
-                borderRadius: '8px',
+                background: '#16161b',
+                border: '1px solid rgba(255,255,255,0.12)',
+                borderRadius: '12px',
                 padding: '5px',
-                minWidth: '205px',
+                minWidth: '210px',
                 zIndex: 1200,
-                boxShadow: '0 10px 28px rgba(0,0,0,0.72)',
+                boxShadow: '0 14px 36px rgba(0,0,0,0.75)',
               }}>
                 <button
                   onClick={() => {
                     setHeaderMenuOpen(false);
                     window.vibba.studioOpenExportsFolder();
                   }}
-                  style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '5px', color: '#fff', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}
+                  style={{ width: '100%', padding: '8px 10px', background: 'transparent', border: 'none', borderRadius: '8px', color: '#fff', fontSize: '12px', textAlign: 'left', cursor: 'pointer' }}
                   onMouseEnter={(e) => (e.currentTarget.style.background = '#24242c')}
                   onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                 >
@@ -459,9 +460,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
 
       {/* Empty State */}
       {filtered.length === 0 ? (
-        <div style={{
-          border: '1px dashed #26262e',
-          borderRadius: '12px',
+        <div className="vibba-squircle" style={{
+          border: '1px dashed rgba(255,255,255,0.12)',
+          background: '#101014',
+          borderRadius: '18px',
           padding: '56px 24px',
           textAlign: 'center',
           color: '#71717a',
@@ -478,7 +480,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
               padding: '9px 18px',
               background: '#24CF5F',
               border: 'none',
-              borderRadius: '8px',
+              borderRadius: '11px',
               color: '#000',
               fontSize: '13px',
               fontWeight: '700',
@@ -504,11 +506,12 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
               <div
                 key={session.id}
                 data-session-id={session.id}
+                className="vibba-squircle"
                 onClick={(e) => handleSessionCardClick(e, session.id)}
                 style={{
-                  background: isSelected ? 'rgba(36, 207, 95, 0.1)' : '#141417',
-                  border: isSelected || isPreviewing ? '1.5px solid #24CF5F' : '1px solid #202028',
-                  borderRadius: '10px',
+                  background: isSelected ? 'rgba(36, 207, 95, 0.1)' : '#131317',
+                  border: isSelected || isPreviewing ? '1.5px solid #24CF5F' : '1px solid rgba(255,255,255,0.08)',
+                  borderRadius: '16px',
                   padding: '14px',
                   cursor: isEditing ? 'default' : 'pointer',
                   display: 'flex',
@@ -525,10 +528,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                 }}
               >
                 {/* 1:1 Cover Art + Preview Play Button */}
-                <div style={{
+                <div className="vibba-squircle" style={{
                   width: '100%',
                   aspectRatio: '1 / 1',
-                  borderRadius: '7px',
+                  borderRadius: '12px',
                   overflow: 'hidden',
                   position: 'relative',
                   background: '#1c1c22',
@@ -664,6 +667,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
               <div
                 key={session.id}
                 data-session-id={session.id}
+                className="vibba-squircle"
                 onClick={(e) => handleSessionCardClick(e, session.id)}
                 style={{
                   display: 'grid',
@@ -671,19 +675,19 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                   gap: '12px',
                   alignItems: 'center',
                   padding: '10px 14px',
-                  borderRadius: '8px',
-                  background: isSelected ? 'rgba(36, 207, 95, 0.1)' : '#111114',
-                  border: isSelected || isPreviewing ? '1px solid #24CF5F' : '1px solid #1d1d24',
+                  borderRadius: '13px',
+                  background: isSelected ? 'rgba(36, 207, 95, 0.1)' : '#121216',
+                  border: isSelected || isPreviewing ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.06)',
                   cursor: isEditing ? 'default' : 'pointer',
                 }}
                 onMouseEnter={(e) => {
                   if (!isSelected) e.currentTarget.style.background = '#18181d';
                 }}
                 onMouseLeave={(e) => {
-                  if (!isSelected) e.currentTarget.style.background = '#111114';
+                  if (!isSelected) e.currentTarget.style.background = '#121216';
                 }}
               >
-                <div style={{ width: '40px', height: '40px', borderRadius: '6px', overflow: 'hidden', background: '#1c1c22' }}>
+                <div style={{ width: '40px', height: '40px', borderRadius: '9px', overflow: 'hidden', background: '#1c1c22' }}>
                   <MediaImage key={session.coverArt || session.id} src={session.coverArt || undefined} alt={session.title} iconSize={16} />
                 </div>
 
@@ -780,16 +784,16 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
           onMouseDown={(e) => e.stopPropagation()}
           style={{
             position: 'absolute',
-            bottom: '16px',
+            bottom: '18px',
             left: '50%',
-            background: '#000000',
-            border: '1px solid #2e2e36',
-            borderRadius: '999px',
-            padding: '8px 14px',
+            background: '#050507',
+            border: '1px solid rgba(255,255,255,0.14)',
+            borderRadius: '16px',
+            padding: '8px 12px',
             display: 'flex',
             alignItems: 'center',
             gap: '8px',
-            boxShadow: '0 12px 32px rgba(0,0,0,0.85)',
+            boxShadow: '0 16px 40px rgba(0,0,0,0.85), inset 0 1px 0 rgba(255,255,255,0.06)',
             zIndex: 500,
           }}
         >
@@ -800,10 +804,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             <button
               onClick={() => onOpenSession(selectedIds[0])}
               style={{
-                padding: '5px 12px',
+                padding: '6px 13px',
                 background: '#24CF5F',
                 border: '1px solid #24CF5F',
-                borderRadius: '999px',
+                borderRadius: '10px',
                 color: '#000',
                 fontSize: '11.5px',
                 fontWeight: '700',
@@ -822,10 +826,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
               }
             }}
             style={{
-              padding: '5px 11px',
-              background: '#0a0a0a',
-              border: '1px solid #7f1d1d',
-              borderRadius: '999px',
+              padding: '6px 12px',
+              background: '#160d0e',
+              border: '1px solid rgba(248,113,113,0.45)',
+              borderRadius: '10px',
               color: '#f87171',
               fontSize: '11.5px',
               fontWeight: '600',
@@ -837,10 +841,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
           <button
             onClick={() => setSelectedIds([])}
             style={{
-              padding: '5px 10px',
-              background: '#0a0a0a',
-              border: '1px solid #2e2e36',
-              borderRadius: '999px',
+              padding: '6px 11px',
+              background: '#141418',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '10px',
               color: '#a1a1aa',
               fontSize: '11.5px',
               cursor: 'pointer',

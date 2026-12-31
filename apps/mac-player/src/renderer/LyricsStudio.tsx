@@ -323,10 +323,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
   // Compact sidebar mode — embedded directly under the active beat/song
   if (compact) {
     return (
-      <div style={{
-        background: '#1a1a1a',
-        border: '1px solid #2a2a2a',
-        borderRadius: '8px',
+      <div className="vibba-squircle" style={{
+        background: '#15151a',
+        border: '1px solid rgba(255,255,255,0.09)',
+        borderRadius: '14px',
         padding: '14px',
         display: 'flex',
         flexDirection: 'column',
@@ -359,10 +359,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
           onChange={(e) => setLane(e.target.value)}
           style={{
             width: '100%',
-            padding: '7px 10px',
-            background: '#111',
-            border: '1px solid #333',
-            borderRadius: '6px',
+            padding: '8px 10px',
+            background: '#101014',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '10px',
             color: '#fff',
             fontSize: '12px',
             outline: 'none',
@@ -385,9 +385,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
               background: '#fff',
               color: '#000',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '10px',
               fontSize: '12px',
-              fontWeight: '600',
+              fontWeight: '700',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -403,12 +403,12 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
             disabled={loadingSuggestions || !selectedSong}
             style={{
               padding: '8px 10px',
-              background: '#222',
+              background: '#1d1d24',
               color: '#fff',
-              border: '1px solid #333',
-              borderRadius: '6px',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '10px',
               fontSize: '12px',
-              fontWeight: '500',
+              fontWeight: '600',
               cursor: selectedSong ? 'pointer' : 'not-allowed',
               opacity: selectedSong ? 1 : 0.5,
             }}
@@ -425,10 +425,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
           placeholder="Hook / Track title..."
           style={{
             width: '100%',
-            padding: '7px 10px',
-            background: '#111',
-            border: '1px solid #2b2b2b',
-            borderRadius: '6px',
+            padding: '8px 10px',
+            background: '#101014',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '10px',
             color: '#fff',
             fontSize: '12px',
             outline: 'none',
@@ -443,9 +443,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
           style={{
             width: '100%',
             padding: '10px',
-            background: '#0f0f0f',
-            border: '1px solid #2b2b2b',
-            borderRadius: '6px',
+            background: '#0e0e12',
+            border: '1px solid rgba(255,255,255,0.1)',
+            borderRadius: '10px',
             color: '#eee',
             fontSize: '12px',
             lineHeight: '1.5',
@@ -465,7 +465,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
               background: '#24CF5F',
               color: '#000',
               border: 'none',
-              borderRadius: '6px',
+              borderRadius: '10px',
               fontSize: '12px',
               fontWeight: '700',
               cursor: 'pointer',
@@ -477,10 +477,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
             onClick={() => handleCopy()}
             style={{
               padding: '8px 10px',
-              background: '#222',
+              background: '#1d1d24',
               color: '#fff',
-              border: '1px solid #333',
-              borderRadius: '6px',
+              border: '1px solid rgba(255,255,255,0.1)',
+              borderRadius: '10px',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -541,34 +541,36 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
             </span>
           )}
 
+          <div style={{ display: 'flex', gap: '4px', padding: '3px', background: '#111115', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)' }}>
           {(['editor', 'suggest', 'dictionary'] as const).map((t) => (
             <button
               key={t}
               onClick={() => setTab(t)}
               style={{
-                padding: '8px 14px',
-                background: tab === t ? '#333' : '#161616',
-                border: '1px solid #333',
-                borderRadius: '6px',
+                padding: '7px 14px',
+                background: tab === t ? '#24242c' : 'transparent',
+                border: tab === t ? '1px solid rgba(255,255,255,0.12)' : '1px solid transparent',
+                borderRadius: '9px',
                 color: '#fff',
-                fontSize: '13px',
-                fontWeight: '500',
+                fontSize: '12.5px',
+                fontWeight: '600',
                 cursor: 'pointer',
               }}
             >
               {t === 'editor' ? 'Generator & Editor' : t === 'suggest' ? 'Beat Suggestions' : `Style Dictionary (${dictionary.length})`}
             </button>
           ))}
+          </div>
         </div>
       </div>
 
       {/* Main Split Workspace */}
       <div style={{ display: 'grid', gridTemplateColumns: '280px 1fr', gap: '20px', flex: 1, minHeight: 0 }}>
         {/* Left Sidebar: Saved Lyrics Vault */}
-        <div style={{
-          background: '#141414',
-          border: '1px solid #222',
-          borderRadius: '10px',
+        <div className="vibba-squircle" style={{
+          background: '#131317',
+          border: '1px solid rgba(255,255,255,0.08)',
+          borderRadius: '16px',
           padding: '14px',
           display: 'flex',
           flexDirection: 'column',
@@ -583,11 +585,12 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
               onClick={handleNewDraft}
               style={{
                 padding: '5px 10px',
-                background: '#222',
-                border: '1px solid #333',
-                borderRadius: '6px',
+                background: '#1c1c22',
+                border: '1px solid rgba(255,255,255,0.1)',
+                borderRadius: '9px',
                 color: '#fff',
                 fontSize: '12px',
+                fontWeight: '600',
                 cursor: 'pointer',
                 display: 'flex',
                 alignItems: 'center',
@@ -606,10 +609,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
             placeholder="Filter drafts or beats..."
             style={{
               width: '100%',
-              padding: '8px 10px',
-              background: '#0d0d0d',
-              border: '1px solid #262626',
-              borderRadius: '6px',
+              padding: '8px 11px',
+              background: '#0d0d11',
+              border: '1px solid rgba(255,255,255,0.09)',
+              borderRadius: '10px',
               color: '#fff',
               fontSize: '12px',
               outline: 'none',
@@ -625,12 +628,13 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
               filteredSaved.map((item) => (
                 <div
                   key={item.id}
+                  className="vibba-squircle"
                   onClick={() => handleLoadLyric(item)}
                   style={{
-                    padding: '10px',
-                    background: activeId === item.id ? '#242424' : '#191919',
-                    border: activeId === item.id ? '1px solid #24CF5F' : '1px solid #242424',
-                    borderRadius: '8px',
+                    padding: '10px 11px',
+                    background: activeId === item.id ? '#1e1e26' : '#17171c',
+                    border: activeId === item.id ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.06)',
+                    borderRadius: '12px',
                     cursor: 'pointer',
                   }}
                 >
@@ -682,10 +686,10 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
         </div>
 
         {/* Right Panel: Generator / Beat Suggestions / Style Dictionary */}
-        <div style={{
-          background: '#141414',
-          border: '1px solid #222',
-          borderRadius: '10px',
+        <div className="vibba-squircle" style={{
+          background: '#131317',
+          border: '1px solid rgba(255,255,255,0.08)',
+          borderRadius: '16px',
           padding: '20px',
           overflowY: 'auto',
           display: 'flex',
@@ -701,13 +705,13 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     key={l.id}
                     onClick={() => setLane(l.id)}
                     style={{
-                      padding: '6px 12px',
-                      borderRadius: '999px',
-                      border: lane === l.id ? '1px solid #24CF5F' : '1px solid #2c2c2c',
-                      background: lane === l.id ? 'rgba(36,207,95,0.16)' : '#1a1a1a',
+                      padding: '6px 13px',
+                      borderRadius: '10px',
+                      border: lane === l.id ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.09)',
+                      background: lane === l.id ? 'rgba(36,207,95,0.16)' : '#18181e',
                       color: lane === l.id ? '#24CF5F' : '#ccc',
                       fontSize: '12px',
-                      fontWeight: '500',
+                      fontWeight: '600',
                       cursor: 'pointer',
                     }}
                   >
@@ -717,24 +721,24 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
               </div>
 
               {/* Randomizer Controls */}
-              <div style={{
+              <div className="vibba-squircle" style={{
                 display: 'flex',
                 flexWrap: 'wrap',
                 gap: '10px',
                 alignItems: 'center',
-                background: '#101010',
+                background: '#0e0e12',
                 padding: '12px',
-                borderRadius: '8px',
-                border: '1px solid #242424',
+                borderRadius: '14px',
+                border: '1px solid rgba(255,255,255,0.08)',
               }}>
                 <select
                   value={structure}
                   onChange={(e) => setStructure(e.target.value as any)}
                   style={{
                     padding: '8px 12px',
-                    background: '#1a1a1a',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    background: '#17171d',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '13px',
                   }}
@@ -753,9 +757,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     flex: 1,
                     minWidth: '180px',
                     padding: '8px 12px',
-                    background: '#1a1a1a',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    background: '#17171d',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '13px',
                     outline: 'none',
@@ -770,7 +774,7 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                     background: '#fff',
                     color: '#000',
                     border: 'none',
-                    borderRadius: '6px',
+                    borderRadius: '10px',
                     fontSize: '13px',
                     fontWeight: '700',
                     cursor: 'pointer',
@@ -786,12 +790,13 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                 <button
                   onClick={() => handleRandomize('hook-only')}
                   style={{
-                    padding: '9px 12px',
-                    background: '#222',
+                    padding: '9px 13px',
+                    background: '#1a1a20',
                     color: '#fff',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     fontSize: '12px',
+                    fontWeight: '600',
                     cursor: 'pointer',
                   }}
                 >
@@ -801,12 +806,13 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                 <button
                   onClick={() => handleRandomize('verse-only')}
                   style={{
-                    padding: '9px 12px',
-                    background: '#222',
+                    padding: '9px 13px',
+                    background: '#1a1a20',
                     color: '#fff',
-                    border: '1px solid #333',
-                    borderRadius: '6px',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     fontSize: '12px',
+                    fontWeight: '600',
                     cursor: 'pointer',
                   }}
                 >
@@ -823,9 +829,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   placeholder="Song Title (e.g. BLACK ROVES)"
                   style={{
                     padding: '10px 12px',
-                    background: '#0d0d0d',
-                    border: '1px solid #2a2a2a',
-                    borderRadius: '6px',
+                    background: '#0d0d11',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '14px',
                     fontWeight: '600',
@@ -839,9 +845,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   placeholder="BPM"
                   style={{
                     padding: '10px 12px',
-                    background: '#0d0d0d',
-                    border: '1px solid #2a2a2a',
-                    borderRadius: '6px',
+                    background: '#0d0d11',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '13px',
                     outline: 'none',
@@ -854,9 +860,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   placeholder="Key (Dm)"
                   style={{
                     padding: '10px 12px',
-                    background: '#0d0d0d',
-                    border: '1px solid #2a2a2a',
-                    borderRadius: '6px',
+                    background: '#0d0d11',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: '#fff',
                     fontSize: '13px',
                     outline: 'none',
@@ -867,9 +873,9 @@ export const LyricsStudio: React.FC<LyricsStudioProps> = ({
                   onChange={(e) => setAttachedSongId(e.target.value)}
                   style={{
                     padding: '10px 12px',
-                    background: '#0d0d0d',
-                    border: '1px solid #2a2a2a',
-                    borderRadius: '6px',
+                    background: '#0d0d11',
+                    border: '1px solid rgba(255,255,255,0.1)',
+                    borderRadius: '10px',
                     color: attachedSongId ? '#24CF5F' : '#aaa',
                     fontSize: '13px',
                     outline: 'none',
