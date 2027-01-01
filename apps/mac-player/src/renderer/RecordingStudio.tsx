@@ -524,7 +524,6 @@ const ClipWaveformCanvas: React.FC<{
   reversed?: boolean;
   color: string;
   mutedLook?: boolean;
-  buffersVersion?: number;
 }> = React.memo(
   ({
     audioBuffer,
@@ -540,7 +539,6 @@ const ClipWaveformCanvas: React.FC<{
     reversed = false,
     color,
     mutedLook = false,
-    buffersVersion = 0,
   }) => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -661,7 +659,6 @@ const ClipWaveformCanvas: React.FC<{
       reversed,
       color,
       mutedLook,
-      buffersVersion,
     ]);
 
     return (
@@ -738,7 +735,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   onLibraryChanged,
   onLyricsChanged,
 }) => {
-  const engineRef = useRef<StudioAudioEngine>(new StudioAudioEngine());
+  const engineInstanceRef = useRef<StudioAudioEngine | null>(null);
+  if (!engineInstanceRef.current) {
+    engineInstanceRef.current = new StudioAudioEngine();
+  }
+  const engineRef = engineInstanceRef as React.MutableRefObject<StudioAudioEngine>;
   const [projects, setProjects] = useState<any[]>([]);
   const [project, setProject] = useState<StudioProjectData | null>(null);
   const [isStudioLoading, setIsStudioLoading] = useState(true);
@@ -814,6 +815,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
   // Bottom dock (FX / Clip / Mic) + Resizable Split State
   const [dockTab, setDockTab] = useState<'fx' | 'clip' | 'input'>('fx');
+  const dockTabRef = useRef<'fx' | 'clip' | 'input'>(dockTab);
+  dockTabRef.current = dockTab;
   const [dockHeight, setDockHeight] = useState<number>(() => {
     const saved = Number(localStorage.getItem('vibba_studio_dock_height'));
     return Number.isFinite(saved) && saved >= 148 && saved <= 560 ? saved : 256;
@@ -1299,7 +1302,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
   const loadProjectById = useCallback(
     async (id: string) => {
-      engineRef.current.stopPlayback();
+      engineRef.current.stopPlayback(false);
+      engineRef.current.clearSessionGraph();
       setPreviewSessionId(null);
       setIsPlaying(false);
       setIsRecording(false);
@@ -1612,6 +1616,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     activeMonitorTrack?.id,
     activeMonitorTrack?.monitoring,
     activeMonitorTrack?.fxPresetName,
+    activeMonitorTrack?.fxBypass,
+    activeMonitorTrack?.autopitchEnabled,
     armedChainSig,
     project?.musicalKey,
   ]);
@@ -1619,7 +1625,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   // Direct-DOM meter & pitch tuner updates (zero React re-renders!)
   useEffect(() => {
     const id = window.setInterval(() => {
-      const { level, peakDb, freqHz } = engineRef.current.getInputMeterAndPitch();
+      const { level, peakDb, freqHz } = engineRef.current.getInputMeterAndPitch(dockTabRef.current === 'input');
       const masterLvl = engineRef.current.getMasterLevel();
       const ctxInfoNow = engineRef.current.getContextInfo();
       setMicCtxInfo((prev) =>
@@ -1712,11 +1718,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     hotRescheduleTimerRef.current = window.setTimeout(() => {
       hotRescheduleTimerRef.current = null;
       if (!isPlayingRef.current || isRecordingRef.current) return;
-      const resumeAt = playheadSecRef.current;
-      playStartWallRef.current = performance.now();
-      playStartOffsetRef.current = resumeAt;
-      engineRef.current.startPlayback(nextProj, resumeAt);
-    }, 40);
+      void engineRef.current.syncLiveProject(nextProj, { rescheduleClips: true });
+    }, 35);
   }, []);
 
   const scheduleDbPersist = useCallback((key: string, fn: () => Promise<void>, immediate = false) => {
@@ -1781,8 +1784,20 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     if (updates.masterVolumeDb !== undefined) {
       engineRef.current.setLiveMasterVolume(updates.masterVolumeDb);
     }
-    if ('masteringPreset' in updates && isPlayingRef.current && !isRecordingRef.current) {
-      hotReschedulePlayback(nextProj);
+    if (isPlayingRef.current && !isRecordingRef.current) {
+      if (
+        'masteringPreset' in updates ||
+        'loopEnabled' in updates ||
+        'loopStartBar' in updates ||
+        'loopEndBar' in updates ||
+        'bpm' in updates ||
+        'timeSigNum' in updates ||
+        'musicalKey' in updates
+      ) {
+        hotReschedulePlayback(nextProj);
+      } else if ('metronomeEnabled' in updates) {
+        void engineRef.current.syncLiveProject(nextProj, { rescheduleClips: false });
+      }
     }
 
     if (skipUndo === true) {
@@ -1875,9 +1890,13 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     }
 
     if (isPlayingRef.current && !isRecordingRef.current) {
-      if ('fxChain' in updates && !fxHint) {
-        hotReschedulePlayback(nextProj);
-      } else if ('automation' in updates || 'sidechainDucking' in updates) {
+      if (
+        ('fxChain' in updates && !fxHint) ||
+        'fxBypass' in updates ||
+        'autopitchEnabled' in updates ||
+        'automation' in updates ||
+        'sidechainDucking' in updates
+      ) {
         hotReschedulePlayback(nextProj);
       }
     }
@@ -2180,29 +2199,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       const tick = () => {
         const currProj = projectRef.current;
         if (!currProj) return;
-        const elapsed = (performance.now() - playStartWallRef.current) / 1000;
-        let currentPos = playStartOffsetRef.current + elapsed;
-        const secPerBeat = 60 / currProj.bpm;
-        const secPerBar = secPerBeat * currProj.timeSigNum;
-
-        if (currProj.loopEnabled && !isRecordingRef.current) {
-          const loopStartSec = Math.max(0, (currProj.loopStartBar - 1) * secPerBar);
-          const loopEndSec = Math.max(loopStartSec + secPerBar, (currProj.loopEndBar - 1) * secPerBar);
-          if (currentPos >= loopEndSec) {
-            currentPos = loopStartSec;
-            playStartWallRef.current = performance.now();
-            playStartOffsetRef.current = loopStartSec;
-            engineRef.current.startPlayback(currProj, loopStartSec);
-          }
-        }
-
-        if (currProj.metronomeEnabled) {
-          const beatIndex = Math.floor(currentPos / secPerBeat);
-          if (beatIndex !== lastMetronomeBeatRef.current && beatIndex >= 0) {
-            lastMetronomeBeatRef.current = beatIndex;
-            engineRef.current.playClick(beatIndex % currProj.timeSigNum === 0);
-          }
-        }
+        // Read exact sample-accurate position from the Web Audio clock (loop wraps & metronome are audio-clock scheduled)
+        const currentPos = engineRef.current.isTransportPlaying()
+          ? engineRef.current.getPlaybackPositionSec()
+          : playheadSecRef.current;
 
         if (currentPos > timelineTotalSecRef.current - 20) {
           const nextMinTotal = Math.ceil((currentPos + 45) / 30) * 30;
@@ -2271,10 +2271,14 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     const countBars = project.countInBars || 0;
     if (countBars > 0) {
       const totalBeats = countBars * project.timeSigNum;
-      const beatMs = (60 / project.bpm) * 1000;
+      const beatSec = 60 / project.bpm;
+      const beatMs = beatSec * 1000;
+      // Schedule all count-in clicks directly on the audio clock for sample-accurate timing
+      for (let b = 0; b < totalBeats; b++) {
+        engineRef.current.playClick(b % project.timeSigNum === 0, b * beatSec + 0.02);
+      }
       for (let b = 0; b < totalBeats; b++) {
         setCountInBeat(totalBeats - b);
-        engineRef.current.playClick(b % project.timeSigNum === 0);
         await new Promise((r) => setTimeout(r, beatMs));
       }
       setCountInBeat(null);
@@ -3926,8 +3930,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       const lSt = loopDragRef.current;
       if (lSt && proj) {
         loopDragRef.current = null;
-        if (lSt.origStartBar !== proj.loopStartBar || lSt.origEndBar !== proj.loopEndBar) {
+        const loopChanged = lSt.origStartBar !== proj.loopStartBar || lSt.origEndBar !== proj.loopEndBar;
+        if (loopChanged) {
           pushUndo(lSt.preDragSnapshot, 'Adjust Loop Region', true);
+          hotReschedulePlayback(proj);
         }
         await window.vibba.studioUpdateProject(proj.id, {
           loopStartBar: proj.loopStartBar,
@@ -6172,9 +6178,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     syncPlayheadDom(clickSec);
                     setPlayheadSec(clickSec);
                     if (isPlaying && !isRecording) {
-                      engineRef.current.startPlayback(project, clickSec);
-                      playStartWallRef.current = performance.now();
-                      playStartOffsetRef.current = clickSec;
+                      void engineRef.current.seekTo(project, clickSec);
                     }
                   }}
                   style={{
@@ -6617,7 +6621,6 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 reversed={clip.reversed}
                                 color={activeColor}
                                 mutedLook={mutedLook}
-                                buffersVersion={buffersVersion}
                               />
                             )}
 
