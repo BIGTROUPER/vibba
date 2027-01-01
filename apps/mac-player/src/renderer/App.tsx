@@ -1307,10 +1307,7 @@ const App: React.FC = () => {
           alignItems: windowWidth < 768 ? 'stretch' : 'center',
           marginBottom: currentView !== 'studio' && musicDir ? '12px' : '0px',
           gap: windowWidth < 768 ? '12px' : '12px',
-          background: '#0f0f0f',
-          border: '1px solid rgba(255,255,255,0.055)',
-          borderRadius: '18px',
-          padding: '8px 12px',
+          padding: '4px 2px',
         }}>
           <div style={{
             display: 'flex',
@@ -1323,7 +1320,7 @@ const App: React.FC = () => {
 
             {/* View Switcher */}
             {musicDir && (
-              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', padding: '4px', background: '#070707', borderRadius: '14px' }}>
+              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', padding: '4px', background: '#0e0e0e', borderRadius: '14px' }}>
                 <button
                   onClick={() => {
                     setCurrentView('songs');
