@@ -95,7 +95,7 @@ const SongRow: React.FC<SongRowProps> = ({
         onClick={(e) => onRowClick(song, index, e)}
         style={{
           padding: '11px 15px',
-          background: isSelected ? 'rgba(36, 207, 95, 0.14)' : isNowPlaying ? '#17171c' : 'transparent',
+          background: isSelected ? 'rgba(36, 207, 95, 0.14)' : isNowPlaying ? '#181818' : 'transparent',
           border: isSelected ? '1px solid rgba(36, 207, 95, 0.55)' : '1px solid transparent',
           borderRadius: '13px',
           cursor: 'pointer',
@@ -107,7 +107,7 @@ const SongRow: React.FC<SongRowProps> = ({
         }}
         onMouseEnter={(e) => {
           if (!isNowPlaying && !isSelected) {
-            e.currentTarget.style.background = '#15151a';
+            e.currentTarget.style.background = '#141414';
           }
         }}
         onMouseLeave={(e) => {
@@ -122,7 +122,7 @@ const SongRow: React.FC<SongRowProps> = ({
           <div style={{
             width: '40px',
             height: '40px',
-            background: '#1c1c22',
+            background: '#1b1b1b',
             borderRadius: '9px',
             display: 'flex',
             alignItems: 'center',
@@ -269,7 +269,7 @@ const SongRow: React.FC<SongRowProps> = ({
               right: 0,
               top: '100%',
               marginTop: '6px',
-              background: '#16161b',
+              background: '#151515',
               border: '1px solid rgba(255,255,255,0.12)',
               borderRadius: '12px',
               padding: '5px',
@@ -295,7 +295,7 @@ const SongRow: React.FC<SongRowProps> = ({
                     alignItems: 'center',
                     gap: '8px',
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = '#23232c'}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#232323'}
                   onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                 >
                   Record on Beat (Studio)
@@ -1238,7 +1238,7 @@ const App: React.FC = () => {
       height: '100vh',
       display: 'flex',
       flexDirection: 'column',
-      background: '#060608',
+      background: '#000000',
       color: 'white',
       position: 'relative',
     }}>
@@ -1297,7 +1297,7 @@ const App: React.FC = () => {
         padding: currentView === 'studio'
           ? '10px 14px 4px'
           : (windowWidth < 768 ? '12px 14px 10px' : '14px 18px 12px'),
-        background: '#060608',
+        background: '#000000',
         WebkitAppRegion: 'drag',
       } as React.CSSProperties}>
         <div style={{
@@ -1307,7 +1307,7 @@ const App: React.FC = () => {
           alignItems: windowWidth < 768 ? 'stretch' : 'center',
           marginBottom: currentView !== 'studio' && musicDir ? '12px' : '0px',
           gap: windowWidth < 768 ? '12px' : '12px',
-          background: '#111115',
+          background: '#0f0f0f',
           border: '1px solid rgba(255,255,255,0.055)',
           borderRadius: '18px',
           padding: '8px 12px',
@@ -1323,7 +1323,7 @@ const App: React.FC = () => {
 
             {/* View Switcher */}
             {musicDir && (
-              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', padding: '4px', background: '#09090c', borderRadius: '14px' }}>
+              <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', padding: '4px', background: '#070707', borderRadius: '14px' }}>
                 <button
                   onClick={() => {
                     setCurrentView('songs');
@@ -1332,7 +1332,7 @@ const App: React.FC = () => {
                   }}
                   style={{
                     padding: '7px 14px',
-                    background: currentView === 'songs' ? '#222229' : 'transparent',
+                    background: currentView === 'songs' ? '#222222' : 'transparent',
                     border: 'none',
                     borderRadius: '11px',
                     color: currentView === 'songs' ? '#fff' : '#a1a1aa',
@@ -1352,7 +1352,7 @@ const App: React.FC = () => {
                   }}
                   style={{
                     padding: '7px 14px',
-                    background: currentView === 'favorites' ? '#222229' : 'transparent',
+                    background: currentView === 'favorites' ? '#222222' : 'transparent',
                     border: 'none',
                     borderRadius: '11px',
                     color: currentView === 'favorites' ? '#fff' : '#a1a1aa',
@@ -1372,7 +1372,7 @@ const App: React.FC = () => {
                   onClick={() => setCurrentView('playlists')}
                   style={{
                     padding: '7px 14px',
-                    background: currentView === 'playlists' ? '#222229' : 'transparent',
+                    background: currentView === 'playlists' ? '#222222' : 'transparent',
                     border: 'none',
                     borderRadius: '11px',
                     color: currentView === 'playlists' ? '#fff' : '#a1a1aa',
@@ -1395,7 +1395,7 @@ const App: React.FC = () => {
                   }}
                   style={{
                     padding: '7px 14px',
-                    background: currentView === 'downloads' ? '#222229' : 'transparent',
+                    background: currentView === 'downloads' ? '#222222' : 'transparent',
                     border: 'none',
                     borderRadius: '11px',
                     color: currentView === 'downloads' ? '#fff' : '#a1a1aa',
@@ -1450,7 +1450,7 @@ const App: React.FC = () => {
                 }}
                 style={{
                   padding: '8px 16px',
-                  background: currentView === 'studio' ? '#24CF5F' : '#1b1b22',
+                  background: currentView === 'studio' ? '#24CF5F' : '#1a1a1a',
                   border: 'none',
                   borderRadius: '12px',
                   color: currentView === 'studio' ? '#000' : '#fff',
@@ -1477,7 +1477,7 @@ const App: React.FC = () => {
               onClick={handleSelectDirectory}
               style={{
                 padding: '9px 15px',
-                background: '#1c1c23',
+                background: '#1b1b1b',
                 border: 'none',
                 borderRadius: '12px',
                 color: '#e4e4e7',
@@ -1486,8 +1486,8 @@ const App: React.FC = () => {
                 fontSize: '12.5px',
                 transition: 'all 0.2s',
               }}
-              onMouseEnter={(e) => e.currentTarget.style.background = '#26262f'}
-              onMouseLeave={(e) => e.currentTarget.style.background = '#1c1c23'}
+              onMouseEnter={(e) => e.currentTarget.style.background = '#262626'}
+              onMouseLeave={(e) => e.currentTarget.style.background = '#1b1b1b'}
             >
               {!musicDir ? 'Select Music Directory' : 'Change Directory'}
             </button>
@@ -1498,7 +1498,7 @@ const App: React.FC = () => {
                   disabled={isScanning}
                   style={{
                     padding: '9px 15px',
-                    background: '#1c1c23',
+                    background: '#1b1b1b',
                     border: 'none',
                     borderRadius: '12px',
                     color: '#e4e4e7',
@@ -1508,8 +1508,8 @@ const App: React.FC = () => {
                     opacity: isScanning ? 0.5 : 1,
                     transition: 'all 0.2s',
                   }}
-                  onMouseEnter={(e) => !isScanning && (e.currentTarget.style.background = '#26262f')}
-                  onMouseLeave={(e) => !isScanning && (e.currentTarget.style.background = '#1c1c23')}
+                  onMouseEnter={(e) => !isScanning && (e.currentTarget.style.background = '#262626')}
+                  onMouseLeave={(e) => !isScanning && (e.currentTarget.style.background = '#1b1b1b')}
                 >
                   {isScanning ? 'Scanning...' : 'Scan Library'}
                 </button>
@@ -1517,7 +1517,7 @@ const App: React.FC = () => {
                   onClick={handleSync}
                   style={{
                     padding: '9px 15px',
-                    background: '#1c1c23',
+                    background: '#1b1b1b',
                     border: 'none',
                     borderRadius: '12px',
                     color: '#e4e4e7',
@@ -1526,8 +1526,8 @@ const App: React.FC = () => {
                     fontSize: '12.5px',
                     transition: 'all 0.2s',
                   }}
-                  onMouseEnter={(e) => e.currentTarget.style.background = '#26262f'}
-                  onMouseLeave={(e) => e.currentTarget.style.background = '#1c1c23'}
+                  onMouseEnter={(e) => e.currentTarget.style.background = '#262626'}
+                  onMouseLeave={(e) => e.currentTarget.style.background = '#1b1b1b'}
                 >
                   Sync
                 </button>
@@ -1546,7 +1546,7 @@ const App: React.FC = () => {
             style={{
               width: '100%',
               padding: '12px 16px',
-              background: '#111115',
+              background: '#0f0f0f',
               border: '1px solid rgba(255,255,255,0.06)',
               borderRadius: '14px',
               color: '#fff',
@@ -1563,7 +1563,7 @@ const App: React.FC = () => {
         <div style={{
           margin: '0 18px 8px',
           padding: '10px 16px',
-          background: '#111115',
+          background: '#0f0f0f',
           borderRadius: '12px',
           fontSize: '13px',
           color: '#888',
@@ -1591,7 +1591,7 @@ const App: React.FC = () => {
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            background: currentView === 'studio' ? 'transparent' : '#101014',
+            background: currentView === 'studio' ? 'transparent' : '#0c0c0c',
             borderRadius: currentView === 'studio' ? '0px' : '20px',
             border: currentView === 'studio' ? 'none' : '1px solid rgba(255,255,255,0.055)',
           }}
@@ -1749,7 +1749,7 @@ const App: React.FC = () => {
                             onClick={handleExportBeatPlaylist}
                             style={{
                               padding: '9px 16px',
-                              background: '#19191f',
+                              background: '#191919',
                               border: '1px solid rgba(255,255,255,0.1)',
                               borderRadius: '11px',
                               color: '#fff',
@@ -1769,7 +1769,7 @@ const App: React.FC = () => {
                             onClick={handleEditPlaylist}
                             style={{
                               padding: '9px 16px',
-                              background: '#19191f',
+                              background: '#191919',
                               border: '1px solid rgba(255,255,255,0.1)',
                               borderRadius: '11px',
                               color: '#fff',
@@ -1787,7 +1787,7 @@ const App: React.FC = () => {
                             }}
                             style={{
                               padding: '9px 18px',
-                              background: '#19191f',
+                              background: '#191919',
                               border: '1px solid rgba(255,255,255,0.1)',
                               borderRadius: '11px',
                               color: '#fff',
@@ -1802,12 +1802,12 @@ const App: React.FC = () => {
                       ) : (
                         <>
                           {/* View Toggle */}
-                          <div style={{ display: 'flex', gap: '4px', background: '#131317', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '11px', padding: '3px' }}>
+                          <div style={{ display: 'flex', gap: '4px', background: '#111111', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '11px', padding: '3px' }}>
                             <button
                               onClick={() => setPlaylistViewMode('grid')}
                               style={{
                                 padding: '6px 10px',
-                                background: playlistViewMode === 'grid' ? '#24242c' : 'transparent',
+                                background: playlistViewMode === 'grid' ? '#242424' : 'transparent',
                                 border: 'none',
                                 borderRadius: '8px',
                                 color: '#fff',
@@ -1824,7 +1824,7 @@ const App: React.FC = () => {
                               onClick={() => setPlaylistViewMode('list')}
                               style={{
                                 padding: '6px 10px',
-                                background: playlistViewMode === 'list' ? '#24242c' : 'transparent',
+                                background: playlistViewMode === 'list' ? '#242424' : 'transparent',
                                 border: 'none',
                                 borderRadius: '8px',
                                 color: '#fff',
@@ -1842,7 +1842,7 @@ const App: React.FC = () => {
                             onClick={() => setShowCreatePlaylistDialog(true)}
                             style={{
                               padding: '9px 18px',
-                              background: '#19191f',
+                              background: '#191919',
                               border: '1px solid rgba(255,255,255,0.1)',
                               borderRadius: '11px',
                               color: '#fff',
@@ -1938,7 +1938,7 @@ const App: React.FC = () => {
                               await loadPlaylistSongs(playlist.id);
                             }}
                             style={{
-                              background: '#131317',
+                              background: '#111111',
                               border: '1px solid rgba(255,255,255,0.07)',
                               borderRadius: '16px',
                               cursor: 'pointer',
@@ -1947,8 +1947,8 @@ const App: React.FC = () => {
                               display: 'flex',
                               flexDirection: 'column',
                             }}
-                            onMouseEnter={(e) => e.currentTarget.style.background = '#1a1a20'}
-                            onMouseLeave={(e) => e.currentTarget.style.background = '#131317'}
+                            onMouseEnter={(e) => e.currentTarget.style.background = '#1a1a1a'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = '#111111'}
                           >
                             <div style={{
                               width: '100%',
@@ -2045,7 +2045,7 @@ const App: React.FC = () => {
                             }}
                             style={{
                               padding: '12px 14px',
-                              background: '#131317',
+                              background: '#111111',
                               border: '1px solid rgba(255,255,255,0.07)',
                               borderRadius: '13px',
                               cursor: 'pointer',
@@ -2054,8 +2054,8 @@ const App: React.FC = () => {
                               alignItems: 'center',
                               gap: '14px',
                             }}
-                            onMouseEnter={(e) => e.currentTarget.style.background = '#1a1a20'}
-                            onMouseLeave={(e) => e.currentTarget.style.background = '#131317'}
+                            onMouseEnter={(e) => e.currentTarget.style.background = '#1a1a1a'}
+                            onMouseLeave={(e) => e.currentTarget.style.background = '#111111'}
                           >
                             <div style={{
                               width: '52px',
@@ -2176,7 +2176,7 @@ const App: React.FC = () => {
                   left: '50%',
                   width: 'fit-content',
                   maxWidth: '94%',
-                  background: '#050507',
+                  background: '#000000',
                   border: '1px solid rgba(255,255,255,0.14)',
                   borderRadius: '16px',
                   padding: '8px 12px',
@@ -2213,7 +2213,7 @@ const App: React.FC = () => {
                     onClick={() => setBatchPlaylistMenuOpen((v) => !v)}
                     style={{
                       padding: '6px 13px',
-                      background: '#141419',
+                      background: '#131313',
                       border: '1px solid rgba(255,255,255,0.12)',
                       borderRadius: '10px',
                       color: '#fff',
@@ -2231,7 +2231,7 @@ const App: React.FC = () => {
                         position: 'absolute',
                         bottom: 'calc(100% + 8px)',
                         left: 0,
-                        background: '#131317',
+                        background: '#111111',
                         border: '1px solid rgba(255,255,255,0.12)',
                         borderRadius: '12px',
                         padding: '5px',
@@ -2272,7 +2272,7 @@ const App: React.FC = () => {
                               fontSize: '12px',
                               cursor: 'pointer',
                             }}
-                            onMouseEnter={(e) => (e.currentTarget.style.background = '#1b1b22')}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = '#1a1a1a')}
                             onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                           >
                             {pl.name}
@@ -2295,7 +2295,7 @@ const App: React.FC = () => {
                   }}
                   style={{
                     padding: '6px 12px',
-                    background: '#141419',
+                    background: '#131313',
                     border: '1px solid rgba(255,255,255,0.12)',
                     borderRadius: '10px',
                     color: '#fff',
@@ -2338,7 +2338,7 @@ const App: React.FC = () => {
                   }}
                   style={{
                     padding: '6px 11px',
-                    background: '#141419',
+                    background: '#131313',
                     border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: '10px',
                     color: '#a1a1aa',
@@ -2357,7 +2357,7 @@ const App: React.FC = () => {
         {currentSong && windowWidth >= 900 && currentView !== 'studio' && (
           <div className="vibba-squircle" style={{
             width: '328px',
-            background: '#111115',
+            background: '#0f0f0f',
             border: '1px solid rgba(255,255,255,0.055)',
             borderRadius: '20px',
             padding: '18px',
@@ -2371,7 +2371,7 @@ const App: React.FC = () => {
               width: '100%',
               aspectRatio: '1 / 1',
               flexShrink: 0,
-              background: '#18181d',
+              background: '#181818',
               borderRadius: '16px',
               display: 'flex',
               alignItems: 'center',
@@ -2451,7 +2451,7 @@ const App: React.FC = () => {
                   style={{
                     height: '44px',
                     borderRadius: '14px',
-                    background: favorites.some(f => f.id === currentSong.id) ? 'rgba(36,207,95,0.18)' : '#1c1c23',
+                    background: favorites.some(f => f.id === currentSong.id) ? 'rgba(36,207,95,0.18)' : '#1b1b1b',
                     border: 'none',
                     color: '#fff',
                     cursor: 'pointer',
@@ -2469,7 +2469,7 @@ const App: React.FC = () => {
                   style={{
                     height: '44px',
                     borderRadius: '14px',
-                    background: showPlaylistMenu ? '#282832' : '#1c1c23',
+                    background: showPlaylistMenu ? '#282828' : '#1b1b1b',
                     border: 'none',
                     color: '#fff',
                     cursor: 'pointer',
@@ -2487,7 +2487,7 @@ const App: React.FC = () => {
                   style={{
                     height: '44px',
                     borderRadius: '14px',
-                    background: (lyricsCountMap[currentSong.id] || 0) > 0 ? 'rgba(36,207,95,0.18)' : '#1c1c23',
+                    background: (lyricsCountMap[currentSong.id] || 0) > 0 ? 'rgba(36,207,95,0.18)' : '#1b1b1b',
                     border: 'none',
                     color: (lyricsCountMap[currentSong.id] || 0) > 0 ? '#24CF5F' : '#d4d4d8',
                     cursor: 'pointer',
@@ -2544,7 +2544,7 @@ const App: React.FC = () => {
                     top: '52px',
                     left: 0,
                     right: 0,
-                    background: '#131317',
+                    background: '#111111',
                     border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: '12px',
                     padding: '6px',
@@ -2570,7 +2570,7 @@ const App: React.FC = () => {
                         alignItems: 'center',
                         gap: '8px',
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = '#202026'}
+                      onMouseEnter={(e) => e.currentTarget.style.background = '#202020'}
                       onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
                       <PlusIcon size={13} color="#24CF5F" />
@@ -2596,7 +2596,7 @@ const App: React.FC = () => {
                           fontSize: '12px',
                           textAlign: 'left',
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = '#202026'}
+                        onMouseEnter={(e) => e.currentTarget.style.background = '#202020'}
                         onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                       >
                         {playlist.name}
@@ -2610,7 +2610,7 @@ const App: React.FC = () => {
             {/* Song Info */}
             <div style={{
               padding: '12px 14px',
-              background: '#131317',
+              background: '#111111',
               border: '1px solid rgba(255,255,255,0.07)',
               borderRadius: '12px',
               fontSize: '12px',
@@ -2646,7 +2646,7 @@ const App: React.FC = () => {
         <div className="vibba-squircle" style={{
           margin: '0 18px 14px',
           padding: windowWidth < 768 ? '12px 16px' : '14px 22px',
-          background: '#111115',
+          background: '#0f0f0f',
           border: '1px solid rgba(255,255,255,0.06)',
           borderRadius: '18px',
         }}>
@@ -2703,7 +2703,7 @@ const App: React.FC = () => {
             <div style={{
               width: '56px',
               height: '56px',
-              background: '#18181d',
+              background: '#181818',
               border: '1px solid rgba(255,255,255,0.08)',
               borderRadius: '11px',
               display: 'flex',
@@ -2883,7 +2883,7 @@ const App: React.FC = () => {
           <div
             className="vibba-squircle"
             style={{
-              background: '#131317',
+              background: '#111111',
               border: '1px solid rgba(255,255,255,0.12)',
               borderRadius: '18px',
               boxShadow: '0 24px 64px rgba(0,0,0,0.82)',
@@ -2922,7 +2922,7 @@ const App: React.FC = () => {
                   style={{
                     width: '100px',
                     height: '100px',
-                    background: editPlaylistCoverArt ? `url(${editPlaylistCoverArt})` : '#18181e',
+                    background: editPlaylistCoverArt ? `url(${editPlaylistCoverArt})` : '#181818',
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                     borderRadius: '14px',
@@ -2955,7 +2955,7 @@ const App: React.FC = () => {
                     onClick={() => document.getElementById('edit-cover-art-input')?.click()}
                     style={{
                       padding: '10px 16px',
-                      background: '#19191f',
+                      background: '#191919',
                       border: '1px solid rgba(255,255,255,0.1)',
                       borderRadius: '10px',
                       color: '#fff',
@@ -2973,7 +2973,7 @@ const App: React.FC = () => {
                       onClick={() => setEditPlaylistCoverArt(null)}
                       style={{
                         padding: '10px 16px',
-                        background: '#15151a',
+                        background: '#141414',
                         border: '1px solid rgba(255,255,255,0.08)',
                         borderRadius: '10px',
                         color: '#a1a1aa',
@@ -3000,7 +3000,7 @@ const App: React.FC = () => {
               }}>
                 Playlist Type
               </label>
-              <div style={{ display: 'flex', gap: '4px', background: '#0e0e12', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '4px' }}>
+              <div style={{ display: 'flex', gap: '4px', background: '#0d0d0d', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '4px' }}>
                 {(['general', 'beats'] as const).map((k) => (
                   <button
                     key={k}
@@ -3052,7 +3052,7 @@ const App: React.FC = () => {
                 style={{
                   width: '100%',
                   padding: '12px 14px',
-                  background: '#0b0b0e',
+                  background: '#080808',
                   border: '1px solid rgba(255,255,255,0.1)',
                   borderRadius: '11px',
                   color: '#fff',
@@ -3074,7 +3074,7 @@ const App: React.FC = () => {
                 }}
                 style={{
                   padding: '10px 20px',
-                  background: '#19191f',
+                  background: '#191919',
                   border: '1px solid rgba(255,255,255,0.1)',
                   borderRadius: '11px',
                   color: '#fff',
@@ -3090,7 +3090,7 @@ const App: React.FC = () => {
                 disabled={!editPlaylistName.trim()}
                 style={{
                   padding: '10px 22px',
-                  background: editPlaylistName.trim() ? '#24CF5F' : '#1e1e24',
+                  background: editPlaylistName.trim() ? '#24CF5F' : '#1e1e1e',
                   border: 'none',
                   borderRadius: '11px',
                   color: editPlaylistName.trim() ? '#000' : '#666',
@@ -3126,7 +3126,7 @@ const App: React.FC = () => {
           <div
             className="vibba-squircle"
             style={{
-              background: '#131317',
+              background: '#111111',
               border: '1px solid rgba(255,255,255,0.12)',
               borderRadius: '18px',
               boxShadow: '0 24px 64px rgba(0,0,0,0.82)',
@@ -3165,7 +3165,7 @@ const App: React.FC = () => {
                   style={{
                     width: '100px',
                     height: '100px',
-                    background: newPlaylistCoverArt ? `url(${newPlaylistCoverArt})` : '#18181e',
+                    background: newPlaylistCoverArt ? `url(${newPlaylistCoverArt})` : '#181818',
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
                     borderRadius: '14px',
@@ -3198,7 +3198,7 @@ const App: React.FC = () => {
                     onClick={() => document.getElementById('cover-art-input')?.click()}
                     style={{
                       padding: '10px 16px',
-                      background: '#19191f',
+                      background: '#191919',
                       border: '1px solid rgba(255,255,255,0.1)',
                       borderRadius: '10px',
                       color: '#fff',
@@ -3216,7 +3216,7 @@ const App: React.FC = () => {
                       onClick={() => setNewPlaylistCoverArt(null)}
                       style={{
                         padding: '10px 16px',
-                        background: '#15151a',
+                        background: '#141414',
                         border: '1px solid rgba(255,255,255,0.08)',
                         borderRadius: '10px',
                         color: '#a1a1aa',
@@ -3243,7 +3243,7 @@ const App: React.FC = () => {
               }}>
                 Playlist Type
               </label>
-              <div style={{ display: 'flex', gap: '4px', background: '#0e0e12', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '4px' }}>
+              <div style={{ display: 'flex', gap: '4px', background: '#0d0d0d', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '4px' }}>
                 {(['general', 'beats'] as const).map((k) => (
                   <button
                     key={k}
@@ -3295,7 +3295,7 @@ const App: React.FC = () => {
                 style={{
                   width: '100%',
                   padding: '12px 14px',
-                  background: '#0b0b0e',
+                  background: '#080808',
                   border: '1px solid rgba(255,255,255,0.1)',
                   borderRadius: '11px',
                   color: '#fff',
@@ -3317,7 +3317,7 @@ const App: React.FC = () => {
                 }}
                 style={{
                   padding: '10px 20px',
-                  background: '#19191f',
+                  background: '#191919',
                   border: '1px solid rgba(255,255,255,0.1)',
                   borderRadius: '11px',
                   color: '#fff',
@@ -3333,7 +3333,7 @@ const App: React.FC = () => {
                 disabled={!newPlaylistName.trim()}
                 style={{
                   padding: '10px 22px',
-                  background: newPlaylistName.trim() ? '#24CF5F' : '#1e1e24',
+                  background: newPlaylistName.trim() ? '#24CF5F' : '#1e1e1e',
                   border: 'none',
                   borderRadius: '11px',
                   color: newPlaylistName.trim() ? '#000' : '#666',
@@ -3365,7 +3365,7 @@ const App: React.FC = () => {
           <div
             className="vibba-squircle"
             style={{
-              background: '#131317',
+              background: '#111111',
               border: '1px solid rgba(255,255,255,0.12)',
               borderRadius: '18px',
               boxShadow: '0 24px 64px rgba(0,0,0,0.82)',
@@ -3416,7 +3416,7 @@ const App: React.FC = () => {
                 <button
                   onClick={() => setShowAddSongsModal(false)}
                   style={{
-                    background: '#19191f',
+                    background: '#191919',
                     border: '1px solid rgba(255,255,255,0.1)',
                     borderRadius: '10px',
                     color: '#fff',
@@ -3438,7 +3438,7 @@ const App: React.FC = () => {
               style={{
                 width: '100%',
                 padding: '10px 14px',
-                background: '#0b0b0e',
+                background: '#080808',
                 border: '1px solid rgba(255,255,255,0.1)',
                 borderRadius: '11px',
                 color: '#fff',
@@ -3486,7 +3486,7 @@ const App: React.FC = () => {
                         justifyContent: 'space-between',
                         gap: '12px',
                         padding: '10px 12px',
-                        background: isChecked ? 'rgba(36, 207, 95, 0.14)' : '#18181d',
+                        background: isChecked ? 'rgba(36, 207, 95, 0.14)' : '#181818',
                         border: isChecked ? '1px solid rgba(36, 207, 95, 0.45)' : '1px solid rgba(255,255,255,0.06)',
                         borderRadius: '11px',
                         cursor: alreadyIn ? 'default' : 'pointer',
@@ -3517,7 +3517,7 @@ const App: React.FC = () => {
                         }}
                         style={{
                           padding: '7px 13px',
-                          background: alreadyIn ? '#1f1f25' : '#24CF5F',
+                          background: alreadyIn ? '#1f1f1f' : '#24CF5F',
                           color: alreadyIn ? '#666' : '#000',
                           border: 'none',
                           borderRadius: '9px',

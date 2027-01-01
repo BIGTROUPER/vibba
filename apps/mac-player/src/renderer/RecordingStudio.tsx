@@ -462,8 +462,8 @@ const RotaryKnob: React.FC<{
         style={{ cursor: 'ns-resize', userSelect: 'none', flexShrink: 0, display: 'block' }}
       >
         {title && <title>{title}</title>}
-        <circle cx={cx} cy={cy} r={r * 0.82} fill="#141418" stroke="#2c2c34" strokeWidth="1" />
-        <path d={trackArc} fill="none" stroke="#26262e" strokeWidth={Math.max(2.2, size * 0.085)} strokeLinecap="round" />
+        <circle cx={cx} cy={cy} r={r * 0.82} fill="#131313" stroke="#2c2c2c" strokeWidth="1" />
+        <path d={trackArc} fill="none" stroke="#262626" strokeWidth={Math.max(2.2, size * 0.085)} strokeLinecap="round" />
         {activeArc && (
           <path d={activeArc} fill="none" stroke={accentColor} strokeWidth={Math.max(2.2, size * 0.085)} strokeLinecap="round" />
         )}
@@ -1528,7 +1528,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       }
       if (inputClipLedRef.current) {
         const clipping = peakDb > -1.2;
-        inputClipLedRef.current.style.backgroundColor = clipping ? '#ef4444' : '#1e1e24';
+        inputClipLedRef.current.style.backgroundColor = clipping ? '#ef4444' : '#1e1e1e';
         inputClipLedRef.current.style.color = clipping ? '#ffffff' : '#52525b';
       }
       if (tunerNoteRef.current && tunerCentsRef.current) {
@@ -1559,12 +1559,12 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           if (tunerHzRef.current) tunerHzRef.current.textContent = '-- Hz';
           if (tunerNeedleRef.current) {
             tunerNeedleRef.current.style.left = '50%';
-            tunerNeedleRef.current.style.backgroundColor = '#3f3f46';
+            tunerNeedleRef.current.style.backgroundColor = '#3f3f3f';
           }
           if (tunerKeyBadgeRef.current) {
             tunerKeyBadgeRef.current.textContent = 'LISTENING';
             tunerKeyBadgeRef.current.style.color = '#71717a';
-            tunerKeyBadgeRef.current.style.borderColor = '#27272a';
+            tunerKeyBadgeRef.current.style.borderColor = '#272727';
           }
         }
       }
@@ -3923,10 +3923,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         />
         {showNewModal && (
           <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000 }} onClick={() => setShowNewModal(false)}>
-            <div className="vibba-squircle" style={{ background: '#131317', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '20px', boxShadow: '0 24px 64px rgba(0,0,0,0.84)', padding: '24px', width: '440px', maxWidth: '92vw', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
+            <div className="vibba-squircle" style={{ background: '#111111', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '20px', boxShadow: '0 24px 64px rgba(0,0,0,0.84)', padding: '24px', width: '440px', maxWidth: '92vw', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
               <h3 style={{ margin: 0, fontSize: '18px', fontWeight: '700' }}>New Studio Session</h3>
-              <input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Session title..." style={{ padding: '11px 13px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', color: '#fff', fontSize: '13px' }} />
-              <div style={{ display: 'flex', gap: '4px', background: '#0b0b0e', borderRadius: '12px', padding: '4px' }}>
+              <input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Session title..." style={{ padding: '11px 13px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', color: '#fff', fontSize: '13px' }} />
+              <div style={{ display: 'flex', gap: '4px', background: '#080808', borderRadius: '12px', padding: '4px' }}>
                 {[{ id: 'bigtrouper-stack', label: 'BIGTROUPER Stack (6 Tracks)' }, { id: 'blank', label: '2-Track Basic (Beat + Lead)' }].map((tpl) => (
                   <button
                     key={tpl.id}
@@ -3958,19 +3958,19 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     if (s.musicalKey) setNewKey(s.musicalKey);
                   }
                 }}
-                style={{ padding: '11px 13px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', color: '#fff', fontSize: '13px' }}
+                style={{ padding: '11px 13px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', color: '#fff', fontSize: '13px' }}
               >
                 <option value="">Start without Beat (drag or drop later)</option>
                 {songs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
               </select>
               <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-                <input type="number" value={newBpm} onChange={(e) => setNewBpm(Number(e.target.value) || 140)} placeholder="BPM" style={{ padding: '11px 13px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', color: '#fff', fontSize: '13px' }} />
-                <select value={newKey} onChange={(e) => setNewKey(e.target.value)} style={{ padding: '11px 13px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', color: '#fff', fontSize: '13px' }}>
+                <input type="number" value={newBpm} onChange={(e) => setNewBpm(Number(e.target.value) || 140)} placeholder="BPM" style={{ padding: '11px 13px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', color: '#fff', fontSize: '13px' }} />
+                <select value={newKey} onChange={(e) => setNewKey(e.target.value)} style={{ padding: '11px 13px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '11px', color: '#fff', fontSize: '13px' }}>
                   {MUSICAL_KEYS.map((k) => <option key={k} value={k}>{k}</option>)}
                 </select>
               </div>
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '4px' }}>
-                <button onClick={() => setShowNewModal(false)} style={{ padding: '10px 18px', background: '#1c1c23', border: 'none', borderRadius: '11px', color: '#fff', fontWeight: '600', cursor: 'pointer' }}>Cancel</button>
+                <button onClick={() => setShowNewModal(false)} style={{ padding: '10px 18px', background: '#1b1b1b', border: 'none', borderRadius: '11px', color: '#fff', fontWeight: '600', cursor: 'pointer' }}>Cancel</button>
                 <button
                   onClick={async () => {
                     setIsStudioLoading(true);
@@ -4051,13 +4051,13 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         justifyContent: 'space-between',
         gap: '8px',
         padding: '8px 10px',
-        background: '#111115',
+        background: '#0f0f0f',
         border: '1px solid rgba(255,255,255,0.055)',
         borderRadius: '18px',
       }}>
         {/* Left: Sessions List + Quick-Switch Dropdown + Editable Title + New + Undo/Redo */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: '#09090c', borderRadius: '13px', padding: '3px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', background: '#070707', borderRadius: '13px', padding: '3px' }}>
             <button
               onClick={() => {
                 stopAllTransport();
@@ -4067,7 +4067,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               style={{
                 height: '30px',
                 padding: '0 11px',
-                background: '#1c1c23',
+                background: '#1b1b1b',
                 border: 'none',
                 borderRadius: '10px',
                 color: '#e4e4e7',
@@ -4090,7 +4090,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               style={{
                 height: '30px',
                 padding: '0 8px',
-                background: '#1c1c23',
+                background: '#1b1b1b',
                 border: 'none',
                 borderRadius: '10px',
                 color: '#d4d4d8',
@@ -4115,7 +4115,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               style={{
                 height: '30px',
                 padding: '0 10px',
-                background: '#141419',
+                background: '#131313',
                 border: '1px solid rgba(255,255,255,0.06)',
                 borderRadius: '10px',
                 color: '#fff',
@@ -4149,14 +4149,14 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#09090c', borderRadius: '12px', padding: '3px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#070707', borderRadius: '12px', padding: '3px' }}>
             <button
               onClick={handleUndo}
               disabled={undoStack.length === 0}
               style={{
                 height: '30px',
                 padding: '0 9px',
-                background: '#1c1c23',
+                background: '#1b1b1b',
                 border: 'none',
                 borderRadius: '9.5px',
                 cursor: undoStack.length ? 'pointer' : 'default',
@@ -4177,7 +4177,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               style={{
                 height: '30px',
                 padding: '0 9px',
-                background: '#1c1c23',
+                background: '#1b1b1b',
                 border: 'none',
                 borderRadius: '9.5px',
                 cursor: redoStack.length ? 'pointer' : 'default',
@@ -4202,7 +4202,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 style={{
                   height: '30px',
                   padding: '0 10px',
-                  background: showHistoryPopover ? '#24CF5F' : '#1c1c23',
+                  background: showHistoryPopover ? '#24CF5F' : '#1b1b1b',
                   border: 'none',
                   borderRadius: '9.5px',
                   cursor: 'pointer',
@@ -4238,7 +4238,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     left: 0,
                     width: '350px',
                     maxHeight: '460px',
-                    background: '#131317',
+                    background: '#111111',
                     border: '1px solid rgba(255,255,255,0.12)',
                     borderRadius: '14px',
                     boxShadow: '0 18px 44px rgba(0,0,0,0.82)',
@@ -4275,7 +4275,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       style={{
                         flex: 1,
                         padding: '7px 10px',
-                        background: '#0b0b0e',
+                        background: '#080808',
                         border: '1px solid rgba(255,255,255,0.1)',
                         borderRadius: '9px',
                         color: '#fff',
@@ -4317,7 +4317,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             style={{
                               padding: '8px 9px',
                               borderRadius: '10px',
-                              background: isManual ? 'rgba(36, 207, 95, 0.08)' : '#18181d',
+                              background: isManual ? 'rgba(36, 207, 95, 0.08)' : '#181818',
                               border: isManual ? '1px solid rgba(36, 207, 95, 0.3)' : '1px solid rgba(255,255,255,0.06)',
                               display: 'flex',
                               alignItems: 'center',
@@ -4333,7 +4333,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                     fontWeight: '700',
                                     padding: '1px 6px',
                                     borderRadius: '6px',
-                                    background: isManual ? '#24CF5F' : isCurrentHead ? '#38bdf8' : '#27272f',
+                                    background: isManual ? '#24CF5F' : isCurrentHead ? '#38bdf8' : '#272727',
                                     color: isManual || isCurrentHead ? '#000' : '#a1a1aa',
                                     textTransform: 'uppercase',
                                   }}
@@ -4364,7 +4364,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 onClick={() => void handleRestoreHistorySnapshot(snap)}
                                 style={{
                                   padding: '5px 9px',
-                                  background: '#22222a',
+                                  background: '#222222',
                                   border: '1px solid rgba(255,255,255,0.1)',
                                   borderRadius: '8px',
                                   color: '#fff',
@@ -4404,14 +4404,14 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         </div>
 
         {/* Center: Transport Capsule */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', background: '#09090c', borderRadius: '13px', padding: '3px 5px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', background: '#070707', borderRadius: '13px', padding: '3px 5px' }}>
           <button
             onClick={() => {
               stopAllTransport();
               syncPlayheadDom(0);
               setPlayheadSec(0);
             }}
-            style={{ height: '30px', padding: '0 10px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '11px', cursor: 'pointer' }}
+            style={{ height: '30px', padding: '0 10px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '11px', cursor: 'pointer' }}
             title="Return to Start"
           >
             ⏮
@@ -4472,7 +4472,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               alignItems: 'center',
               justifyContent: 'center',
               padding: '0 11px',
-              background: '#16161b',
+              background: '#151515',
               border: 'none',
               borderRadius: '10px',
               fontSize: '12px',
@@ -4486,7 +4486,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             {formatTimeDisplay(playheadSec, project.bpm, project.timeSigNum)}
           </div>
 
-          <div className="vibba-squircle" style={{ height: '30px', display: 'flex', alignItems: 'center', background: '#1c1c23', border: 'none', borderRadius: '10px', padding: '0 6px', gap: '4px' }}>
+          <div className="vibba-squircle" style={{ height: '30px', display: 'flex', alignItems: 'center', background: '#1b1b1b', border: 'none', borderRadius: '10px', padding: '0 6px', gap: '4px' }}>
             <input
               type="number"
               value={project.bpm}
@@ -4498,7 +4498,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             <span style={{ fontSize: '10px', color: '#71717a' }}>BPM</span>
             <button
               onClick={handleTapTempo}
-              style={{ padding: '3px 7px', background: '#292933', border: 'none', borderRadius: '7px', color: '#e4e4e7', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
+              style={{ padding: '3px 7px', background: '#292929', border: 'none', borderRadius: '7px', color: '#e4e4e7', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
             >
               TAP
             </button>
@@ -4507,7 +4507,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           <select
             value={project.musicalKey}
             onChange={(e) => patchProject({ musicalKey: e.target.value })}
-            style={{ height: '30px', padding: '0 8px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px', fontWeight: '600' }}
+            style={{ height: '30px', padding: '0 8px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px', fontWeight: '600' }}
           >
             {MUSICAL_KEYS.map((k) => <option key={k} value={k}>{k}</option>)}
           </select>
@@ -4517,7 +4517,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             style={{
               height: '30px',
               padding: '0 11px',
-              background: project.metronomeEnabled ? '#24CF5F' : '#1c1c23',
+              background: project.metronomeEnabled ? '#24CF5F' : '#1b1b1b',
               border: 'none',
               borderRadius: '10px',
               color: project.metronomeEnabled ? '#000' : '#d4d4d8',
@@ -4532,7 +4532,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           <select
             value={project.countInBars}
             onChange={(e) => patchProject({ countInBars: Number(e.target.value) })}
-            style={{ height: '30px', padding: '0 7px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: '#d4d4d8', fontSize: '11px', fontWeight: '600' }}
+            style={{ height: '30px', padding: '0 7px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: '#d4d4d8', fontSize: '11px', fontWeight: '600' }}
           >
             <option value={0}>Count: Off</option>
             <option value={1}>Count: 1 Bar</option>
@@ -4544,7 +4544,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             style={{
               height: '30px',
               padding: '0 11px',
-              background: project.loopEnabled ? '#eab308' : '#1c1c23',
+              background: project.loopEnabled ? '#eab308' : '#1b1b1b',
               border: 'none',
               borderRadius: '10px',
               color: project.loopEnabled ? '#000' : '#d4d4d8',
@@ -4558,16 +4558,16 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
         </div>
 
         {/* Right: Mastering, Master Fader, Bounce, Packs Toggle, Right Lyrics Toggle */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', background: '#09090c', borderRadius: '13px', padding: '3px 5px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', background: '#070707', borderRadius: '13px', padding: '3px 5px' }}>
           <select
             value={project.masteringPreset}
             onChange={(e) => patchProject({ masteringPreset: e.target.value })}
-            style={{ height: '30px', padding: '0 8px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: '#d4d4d8', fontSize: '12px', fontWeight: '600' }}
+            style={{ height: '30px', padding: '0 8px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: '#d4d4d8', fontSize: '12px', fontWeight: '600' }}
           >
             {MASTERING_PRESETS.map((m) => <option key={m.id} value={m.id}>{m.label}</option>)}
           </select>
 
-          <div className="vibba-squircle" style={{ height: '30px', display: 'flex', alignItems: 'center', gap: '5px', background: '#1c1c23', padding: '0 8px', borderRadius: '10px', border: 'none' }}>
+          <div className="vibba-squircle" style={{ height: '30px', display: 'flex', alignItems: 'center', gap: '5px', background: '#1b1b1b', padding: '0 8px', borderRadius: '10px', border: 'none' }}>
             <div style={{ width: '4px', height: '16px', background: '#0a0a0a', borderRadius: '2px', overflow: 'hidden', display: 'flex', alignItems: 'flex-end' }}>
               <div ref={masterMeterFillRef} style={{ width: '100%', height: '0%', backgroundColor: '#24CF5F' }} />
             </div>
@@ -4592,7 +4592,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               style={{
                 padding: '3px 6px',
                 borderRadius: '6.5px',
-                background: masterMono ? '#eab308' : '#292933',
+                background: masterMono ? '#eab308' : '#292929',
                 border: 'none',
                 color: masterMono ? '#000' : '#a1a1aa',
                 fontSize: '9px',
@@ -4604,7 +4604,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             </button>
           </div>
 
-          <div className="vibba-squircle" style={{ height: '30px', display: 'flex', alignItems: 'center', gap: '4px', background: '#1c1c23', border: 'none', borderRadius: '10px', padding: '0 5px' }}>
+          <div className="vibba-squircle" style={{ height: '30px', display: 'flex', alignItems: 'center', gap: '4px', background: '#1b1b1b', border: 'none', borderRadius: '10px', padding: '0 5px' }}>
             <select
               value={project.referenceSongId || ''}
               onChange={(e) => patchProject({ referenceSongId: e.target.value || null }, true)}
@@ -4619,7 +4619,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               style={{
                 padding: '3px 7px',
                 borderRadius: '6.5px',
-                background: refABActive ? '#eab308' : '#292933',
+                background: refABActive ? '#eab308' : '#292929',
                 border: 'none',
                 color: refABActive ? '#000' : '#d4d4d8',
                 fontSize: '10px',
@@ -4635,7 +4635,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           <select
             value={bounceFormat}
             onChange={(e) => setBounceFormat(e.target.value as 'mp3' | 'wav' | 'flac')}
-            style={{ height: '30px', padding: '0 7px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '11px', fontWeight: '600' }}
+            style={{ height: '30px', padding: '0 7px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '11px', fontWeight: '600' }}
           >
             <option value="mp3">MP3</option>
             <option value="wav">WAV</option>
@@ -4687,7 +4687,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             style={{
               height: '30px',
               padding: '0 11px',
-              background: showPacksDrawer ? 'rgba(36,207,95,0.18)' : '#1c1c23',
+              background: showPacksDrawer ? 'rgba(36,207,95,0.18)' : '#1b1b1b',
               border: 'none',
               borderRadius: '10px',
               color: showPacksDrawer ? '#24CF5F' : '#d4d4d8',
@@ -4709,7 +4709,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             style={{
               height: '30px',
               padding: '0 11px',
-              background: showLyricsDrawer ? '#24CF5F' : '#1c1c23',
+              background: showLyricsDrawer ? '#24CF5F' : '#1b1b1b',
               border: 'none',
               borderRadius: '10px',
               color: showLyricsDrawer ? '#000' : '#d4d4d8',
@@ -4735,7 +4735,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           <div className="vibba-squircle" style={{
             width: '236px',
             flexShrink: 0,
-            background: '#111115',
+            background: '#0f0f0f',
             border: '1px solid rgba(255,255,255,0.055)',
             borderRadius: '18px',
             display: 'flex',
@@ -4756,7 +4756,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         await dropAudioOntoTrack({ filePath: fp }, selectedTrack?.id, playheadSecRef.current);
                       }
                     }}
-                    style={{ padding: '4px 8px', background: '#17171c', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '7px', color: '#ccc', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}
+                    style={{ padding: '4px 8px', background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '7px', color: '#ccc', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}
                   >
                     + File
                   </button>
@@ -4776,7 +4776,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 style={{
                   width: '100%',
                   padding: '7px 9px',
-                  background: '#141418',
+                  background: '#131313',
                   border: '1px solid rgba(255,255,255,0.09)',
                   borderRadius: '9px',
                   color: '#fff',
@@ -4803,7 +4803,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 style={{
                   width: '100%',
                   padding: '7px 10px',
-                  background: '#0b0b0e',
+                  background: '#080808',
                   border: '1px solid rgba(255,255,255,0.09)',
                   borderRadius: '9px',
                   color: '#fff',
@@ -4845,7 +4845,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       }}
                       style={{
                         padding: '8px 9px',
-                        background: '#131317',
+                        background: '#111111',
                         border: '1px solid rgba(255,255,255,0.07)',
                         borderRadius: '11px',
                         cursor: 'grab',
@@ -4865,7 +4865,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           width: '26px',
                           height: '26px',
                           borderRadius: '8px',
-                          background: isPrev ? '#24CF5F' : '#1b1b22',
+                          background: isPrev ? '#24CF5F' : '#1a1a1a',
                           border: isPrev ? 'none' : '1px solid rgba(255,255,255,0.09)',
                           display: 'flex',
                           alignItems: 'center',
@@ -4887,7 +4887,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         style={{
                           width: '26px',
                           height: '26px',
-                          background: '#1b1b22',
+                          background: '#1a1a1a',
                           border: '1px solid rgba(255,255,255,0.09)',
                           borderRadius: '8px',
                           color: '#24CF5F',
@@ -4920,7 +4920,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             display: 'flex',
             flexDirection: 'column',
             overflow: 'hidden',
-            background: '#101014',
+            background: '#0c0c0c',
             border: '1px solid rgba(255,255,255,0.055)',
             borderRadius: '18px',
           }}>
@@ -4930,7 +4930,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             alignItems: 'center',
             justifyContent: 'space-between',
             padding: '7px 12px',
-            background: '#141419',
+            background: '#131313',
             borderBottom: '1px solid rgba(255,255,255,0.05)',
             gap: '8px',
           }}>
@@ -4940,7 +4940,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 style={{
                   height: '29px',
                   padding: '0 11px',
-                  background: project.snapToGrid ? 'rgba(36,207,95,0.16)' : '#1c1c23',
+                  background: project.snapToGrid ? 'rgba(36,207,95,0.16)' : '#1b1b1b',
                   border: 'none',
                   borderRadius: '10px',
                   color: project.snapToGrid ? '#24CF5F' : '#888',
@@ -4958,7 +4958,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 style={{
                   height: '29px',
                   padding: '0 11px',
-                  background: '#1c1c23',
+                  background: '#1b1b1b',
                   border: 'none',
                   borderRadius: '10px',
                   color: selectedClip ? '#fff' : '#555',
@@ -4977,7 +4977,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               <button
                 onClick={() => handleDuplicateSelectedClip()}
                 disabled={selectedClipIds.length === 0}
-                style={{ height: '29px', padding: '0 11px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: selectedClipIds.length > 0 ? '#fff' : '#555', fontSize: '11px', fontWeight: '600', cursor: selectedClipIds.length > 0 ? 'pointer' : 'default' }}
+                style={{ height: '29px', padding: '0 11px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: selectedClipIds.length > 0 ? '#fff' : '#555', fontSize: '11px', fontWeight: '600', cursor: selectedClipIds.length > 0 ? 'pointer' : 'default' }}
               >
                 {selectedClipIds.length > 1 ? `Duplicate (${selectedClipIds.length})` : 'Duplicate'}
               </button>
@@ -4985,7 +4985,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               <button
                 onClick={() => handleDeleteSelectedClip()}
                 disabled={selectedClipIds.length === 0}
-                style={{ height: '29px', padding: '0 11px', background: selectedClipIds.length > 0 ? 'rgba(248,113,113,0.16)' : '#1c1c23', border: 'none', borderRadius: '10px', color: selectedClipIds.length > 0 ? '#f87171' : '#555', fontSize: '11px', fontWeight: '600', cursor: selectedClipIds.length > 0 ? 'pointer' : 'default' }}
+                style={{ height: '29px', padding: '0 11px', background: selectedClipIds.length > 0 ? 'rgba(248,113,113,0.16)' : '#1b1b1b', border: 'none', borderRadius: '10px', color: selectedClipIds.length > 0 ? '#f87171' : '#555', fontSize: '11px', fontWeight: '600', cursor: selectedClipIds.length > 0 ? 'pointer' : 'default' }}
               >
                 {selectedClipIds.length > 1 ? `Delete (${selectedClipIds.length})` : 'Delete'}
               </button>
@@ -5005,7 +5005,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     await dropAudioOntoTrack({ filePath: fp }, selectedTrack?.id, playheadSecRef.current);
                   }
                 }}
-                style={{ height: '29px', padding: '0 11px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: '#e4e4e7', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}
+                style={{ height: '29px', padding: '0 11px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: '#e4e4e7', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}
               >
                 + Import Audio
               </button>
@@ -5013,7 +5013,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               {analysisBanner && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#1c1c23', border: 'none', padding: '4px 10px', borderRadius: '10px', fontSize: '11px', color: '#ccc' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', background: '#1b1b1b', border: 'none', padding: '4px 10px', borderRadius: '10px', fontSize: '11px', color: '#ccc' }}>
                   <span>
                     {analysisBanner.peakDb}dB peak · {analysisBanner.rmsDb}dB RMS
                     {analysisBanner.bpm ? ` · ${analysisBanner.bpm} BPM` : ''}
@@ -5045,8 +5045,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               )}
               {statusBanner && <span style={{ color: '#24CF5F', fontWeight: '600', fontSize: '11px' }}>{statusBanner}</span>}
               <span style={{ color: '#71717a', fontSize: '11px' }}>Zoom</span>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#09090c', border: 'none', borderRadius: '10px', padding: '3px' }}>
-                <button onClick={() => setPxPerSec((z) => Math.max(6, Number((z / 1.22).toFixed(2))))} style={{ height: '23px', padding: '0 8px', background: '#1c1c23', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '12px', cursor: 'pointer' }} title="Zoom Out (Cmd+-)">-</button>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: '#070707', border: 'none', borderRadius: '10px', padding: '3px' }}>
+                <button onClick={() => setPxPerSec((z) => Math.max(6, Number((z / 1.22).toFixed(2))))} style={{ height: '23px', padding: '0 8px', background: '#1b1b1b', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '12px', cursor: 'pointer' }} title="Zoom Out (Cmd+-)">-</button>
                 <button
                   onClick={() => setPxPerSec(34)}
                   style={{ height: '23px', padding: '0 7px', background: 'transparent', border: 'none', borderRadius: '7px', color: '#a1a1aa', fontSize: '10px', fontWeight: '600', cursor: 'pointer', fontVariantNumeric: 'tabular-nums' }}
@@ -5054,7 +5054,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 >
                   {Math.round((pxPerSec / 34) * 100)}%
                 </button>
-                <button onClick={() => setPxPerSec((z) => Math.min(240, Number((z * 1.22).toFixed(2))))} style={{ height: '23px', padding: '0 8px', background: '#1c1c23', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '12px', cursor: 'pointer' }} title="Zoom In (Cmd+=)">+</button>
+                <button onClick={() => setPxPerSec((z) => Math.min(240, Number((z * 1.22).toFixed(2))))} style={{ height: '23px', padding: '0 8px', background: '#1b1b1b', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '12px', cursor: 'pointer' }} title="Zoom In (Cmd+=)">+</button>
               </div>
             </div>
           </div>
@@ -5062,14 +5062,14 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           {/* Multi-Track Timeline */}
           <div ref={timelinePaneRef} style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
             {/* Left Track Headers */}
-            <div ref={trackHeadersColRef} style={{ width: '256px', flexShrink: 0, background: '#111115', borderRight: '1px solid rgba(255,255,255,0.05)', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+            <div ref={trackHeadersColRef} style={{ width: '256px', flexShrink: 0, background: '#0f0f0f', borderRight: '1px solid rgba(255,255,255,0.05)', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
               <div style={{ height: '28px', borderBottom: '1px solid rgba(255,255,255,0.05)', padding: '0 8px 0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '10px', color: '#71717a', flexShrink: 0, letterSpacing: '0.06em' }}>
                 <span>TRACKS ({project.tracks.length})</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <button
                     onClick={toggleAllTracksCollapsed}
                     title={collapsedTrackIds.size === project.tracks.length ? 'Expand all tracks' : 'Collapse all tracks'}
-                    style={{ background: '#1c1c23', border: 'none', borderRadius: '7px', color: '#a1a1aa', fontSize: '10px', fontWeight: '600', padding: '3px 8px', cursor: 'pointer' }}
+                    style={{ background: '#1b1b1b', border: 'none', borderRadius: '7px', color: '#a1a1aa', fontSize: '10px', fontWeight: '600', padding: '3px 8px', cursor: 'pointer' }}
                   >
                     {collapsedTrackIds.size === project.tracks.length ? 'Expand' : 'Collapse'}
                   </button>
@@ -5088,7 +5088,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       }
                       setSelectedTrackId(tr.id);
                     }}
-                    style={{ background: '#1c1c23', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '10px', fontWeight: '600', padding: '3px 8px', cursor: 'pointer' }}
+                    style={{ background: '#1b1b1b', border: 'none', borderRadius: '7px', color: '#fff', fontSize: '10px', fontWeight: '600', padding: '3px 8px', cursor: 'pointer' }}
                   >
                     + Track
                   </button>
@@ -5146,7 +5146,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       borderBottom: '1px solid #1a1a1a',
                       borderLeft: `3px solid ${isSilenced ? '#52525b' : trackColor}`,
                       boxShadow: isMultiTrackSel ? 'inset 0 0 0 1px rgba(36,207,95,0.45)' : 'none',
-                      background: isMultiTrackSel ? 'rgba(36,207,95,0.09)' : isSel ? '#161618' : 'transparent',
+                      background: isMultiTrackSel ? 'rgba(36,207,95,0.09)' : isSel ? '#141414' : 'transparent',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: isCollapsed ? 'center' : 'space-between',
@@ -5194,8 +5194,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         >
                           <MoreIcon size={13} />
                         </button>
-                        <button onClick={() => void handleBatchTrackMute(track)} style={{ width: '21px', height: '20px', borderRadius: '6.5px', border: 'none', background: track.muted ? '#eab308' : '#1e1e26', color: track.muted ? '#000' : '#a1a1aa', fontSize: '9px', fontWeight: '700', cursor: 'pointer' }}>M</button>
-                        <button onClick={() => void handleBatchTrackSolo(track)} style={{ width: '21px', height: '20px', borderRadius: '6.5px', border: 'none', background: track.solo ? '#24CF5F' : '#1e1e26', color: track.solo ? '#000' : '#a1a1aa', fontSize: '9px', fontWeight: '700', cursor: 'pointer' }}>S</button>
+                        <button onClick={() => void handleBatchTrackMute(track)} style={{ width: '21px', height: '20px', borderRadius: '6.5px', border: 'none', background: track.muted ? '#eab308' : '#1e1e1e', color: track.muted ? '#000' : '#a1a1aa', fontSize: '9px', fontWeight: '700', cursor: 'pointer' }}>M</button>
+                        <button onClick={() => void handleBatchTrackSolo(track)} style={{ width: '21px', height: '20px', borderRadius: '6.5px', border: 'none', background: track.solo ? '#24CF5F' : '#1e1e1e', color: track.solo ? '#000' : '#a1a1aa', fontSize: '9px', fontWeight: '700', cursor: 'pointer' }}>S</button>
                         <RotaryKnob
                           value={track.pan}
                           min={-100}
@@ -5271,7 +5271,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               flexShrink: 0,
                             }}
                             onMouseEnter={(e) => {
-                              e.currentTarget.style.background = '#232329';
+                              e.currentTarget.style.background = '#232323';
                               e.currentTarget.style.color = '#fff';
                             }}
                             onMouseLeave={(e) => {
@@ -5284,8 +5284,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         </div>
 
                         <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }} onClick={(e) => e.stopPropagation()}>
-                          <button onClick={() => void handleBatchTrackMute(track)} style={{ width: '23px', height: '22px', borderRadius: '7.5px', border: 'none', background: track.muted ? '#eab308' : '#1e1e26', color: track.muted ? '#000' : '#a1a1aa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>M</button>
-                          <button onClick={() => void handleBatchTrackSolo(track)} style={{ width: '23px', height: '22px', borderRadius: '7.5px', border: 'none', background: track.solo ? '#24CF5F' : '#1e1e26', color: track.solo ? '#000' : '#a1a1aa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>S</button>
+                          <button onClick={() => void handleBatchTrackMute(track)} style={{ width: '23px', height: '22px', borderRadius: '7.5px', border: 'none', background: track.muted ? '#eab308' : '#1e1e1e', color: track.muted ? '#000' : '#a1a1aa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>M</button>
+                          <button onClick={() => void handleBatchTrackSolo(track)} style={{ width: '23px', height: '22px', borderRadius: '7.5px', border: 'none', background: track.solo ? '#24CF5F' : '#1e1e1e', color: track.solo ? '#000' : '#a1a1aa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>S</button>
                           <button
                             onClick={async () => {
                               const nextArm = !track.armed;
@@ -5294,13 +5294,13 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               }
                               await patchTrack(track.id, { armed: nextArm }, true);
                             }}
-                            style={{ width: '23px', height: '22px', borderRadius: '7.5px', border: 'none', background: track.armed ? '#ef4444' : '#1e1e26', color: '#fff', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
+                            style={{ width: '23px', height: '22px', borderRadius: '7.5px', border: 'none', background: track.armed ? '#ef4444' : '#1e1e1e', color: '#fff', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
                           >
                             R
                           </button>
                           <button
                             onClick={() => patchTrack(track.id, { monitoring: !track.monitoring })}
-                            style={{ padding: '0 7px', height: '22px', borderRadius: '7.5px', border: 'none', background: track.monitoring ? '#24CF5F' : '#1e1e26', color: track.monitoring ? '#000' : '#a1a1aa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
+                            style={{ padding: '0 7px', height: '22px', borderRadius: '7.5px', border: 'none', background: track.monitoring ? '#24CF5F' : '#1e1e1e', color: track.monitoring ? '#000' : '#a1a1aa', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
                           >
                             MON
                           </button>
@@ -5319,7 +5319,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               height: '22px',
                               borderRadius: '7.5px',
                               border: 'none',
-                              background: automationTrackIds.has(track.id) ? 'rgba(56,189,248,0.2)' : '#1e1e26',
+                              background: automationTrackIds.has(track.id) ? 'rgba(56,189,248,0.2)' : '#1e1e1e',
                               color: automationTrackIds.has(track.id) ? '#38bdf8' : '#71717a',
                               fontSize: '9px',
                               fontWeight: '700',
@@ -5337,7 +5337,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 height: '22px',
                                 borderRadius: '7.5px',
                                 border: 'none',
-                                background: track.sidechainDucking ? 'rgba(234,179,8,0.2)' : '#1e1e26',
+                                background: track.sidechainDucking ? 'rgba(234,179,8,0.2)' : '#1e1e1e',
                                 color: track.sidechainDucking ? '#eab308' : '#71717a',
                                 fontSize: '9px',
                                 fontWeight: '700',
@@ -5377,7 +5377,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             style={{
                               marginTop: '6px',
                               paddingTop: '6px',
-                              borderTop: '1px solid #22222a',
+                              borderTop: '1px solid #222222',
                               height: '50px',
                               display: 'flex',
                               flexDirection: 'column',
@@ -5399,8 +5399,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                       height: '20px',
                                       padding: '0 4px',
                                       borderRadius: '4px',
-                                      border: active ? `1px solid ${meta.color}` : '1px solid #27272d',
-                                      background: active ? `${meta.color}22` : '#111114',
+                                      border: active ? `1px solid ${meta.color}` : '1px solid #272727',
+                                      background: active ? `${meta.color}22` : '#0f0f0f',
                                       color: active ? meta.color : hasPts ? '#d4d4d8' : '#71717a',
                                       fontSize: '9px',
                                       fontWeight: '700',
@@ -5434,8 +5434,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                   height: '21px',
                                   padding: '0 8px',
                                   borderRadius: '4px',
-                                  border: '1px solid #2e2e36',
-                                  background: '#16161b',
+                                  border: '1px solid #2e2e2e',
+                                  background: '#151515',
                                   color: '#e4e4e7',
                                   fontSize: '10px',
                                   fontWeight: '600',
@@ -5459,7 +5459,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                   height: '21px',
                                   padding: '0 7px',
                                   borderRadius: '4px',
-                                  border: '1px solid #27272d',
+                                  border: '1px solid #272727',
                                   background: 'transparent',
                                   color: '#a1a1aa',
                                   fontSize: '10px',
@@ -6077,7 +6077,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               right: 0,
                               top: '90px',
                               height: `${subH}px`,
-                              borderTop: '1px solid #22222a',
+                              borderTop: '1px solid #222222',
                               background: 'rgba(12,12,16,0.92)',
                               zIndex: 22,
                               cursor: 'crosshair',
@@ -6162,7 +6162,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                     height: '10px',
                                     borderRadius: '50%',
                                     background: meta.color,
-                                    border: '2px solid #09090b',
+                                    border: '2px solid #070707',
                                     cursor: 'grab',
                                     zIndex: 26,
                                     boxShadow: `0 0 6px ${meta.color}66`,
@@ -6199,9 +6199,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           </div>
 
           {/* BOTTOM DOCK BENTO CARD: FX RACK (TRANSPARENT BORDERED TRAYS) / CLIP EDITOR / MIC & AUTOPITCH */}
-          <div className="vibba-squircle" style={{ height: '256px', flexShrink: 0, background: '#111115', border: '1px solid rgba(255,255,255,0.055)', borderRadius: '18px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 14px', background: '#141419', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <div style={{ display: 'flex', gap: '4px', padding: '3px', background: '#09090c', borderRadius: '12px' }}>
+          <div className="vibba-squircle" style={{ height: '256px', flexShrink: 0, background: '#0f0f0f', border: '1px solid rgba(255,255,255,0.055)', borderRadius: '18px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 14px', background: '#131313', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+              <div style={{ display: 'flex', gap: '4px', padding: '3px', background: '#070707', borderRadius: '12px' }}>
                 {[
                   { id: 'fx', label: 'FX Rack' },
                   { id: 'clip', label: 'Pitch & Clip Editor' },
@@ -6229,9 +6229,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               {project.loopEnabled && (
                 <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#eab308' }}>
                   <span>Loop Bars:</span>
-                  <input type="number" min={1} value={project.loopStartBar} onChange={(e) => patchProject({ loopStartBar: Math.max(1, Number(e.target.value) || 1) }, true)} style={{ width: '44px', background: '#09090c', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#fff', padding: '3px 5px', textAlign: 'center' }} />
+                  <input type="number" min={1} value={project.loopStartBar} onChange={(e) => patchProject({ loopStartBar: Math.max(1, Number(e.target.value) || 1) }, true)} style={{ width: '44px', background: '#070707', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#fff', padding: '3px 5px', textAlign: 'center' }} />
                   <span>→</span>
-                  <input type="number" min={2} value={project.loopEndBar} onChange={(e) => patchProject({ loopEndBar: Math.max(project.loopStartBar + 1, Number(e.target.value) || 5) }, true)} style={{ width: '44px', background: '#09090c', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#fff', padding: '3px 5px', textAlign: 'center' }} />
+                  <input type="number" min={2} value={project.loopEndBar} onChange={(e) => patchProject({ loopEndBar: Math.max(project.loopStartBar + 1, Number(e.target.value) || 5) }, true)} style={{ width: '44px', background: '#070707', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#fff', padding: '3px 5px', textAlign: 'center' }} />
                 </div>
               )}
             </div>
@@ -6243,7 +6243,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     <select
                       value={selectedTrack.fxPresetName}
                       onChange={(e) => handleApplyPresetToTrack(selectedTrack, e.target.value)}
-                      style={{ height: '32px', padding: '0 11px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: '#24CF5F', fontSize: '12px', fontWeight: '700' }}
+                      style={{ height: '32px', padding: '0 11px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: '#24CF5F', fontSize: '12px', fontWeight: '700' }}
                     >
                       <option value="None">Preset: None (Clean)</option>
                       {presets.map((p) => (
@@ -6256,7 +6256,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         setPresetNameInput(selectedTrack.fxPresetName !== 'None' ? `${selectedTrack.fxPresetName} Custom` : 'My Preset');
                         setShowSavePresetModal(true);
                       }}
-                      style={{ height: '32px', padding: '0 13px', background: '#1c1c23', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+                      style={{ height: '32px', padding: '0 13px', background: '#1b1b1b', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
                     >
                       Save Preset
                     </button>
@@ -6266,7 +6266,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       style={{
                         height: '32px',
                         padding: '0 13px',
-                        background: selectedTrack.fxBypass ? '#ef4444' : '#1c1c23',
+                        background: selectedTrack.fxBypass ? '#ef4444' : '#1b1b1b',
                         border: 'none',
                         borderRadius: '10px',
                         color: '#fff',
@@ -6464,7 +6464,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   return (
                     <div style={{ display: 'grid', gridTemplateColumns: 'minmax(250px, 1.15fr) minmax(260px, 1.25fr) minmax(220px, 1fr)', gap: '12px', alignItems: 'stretch' }}>
                       {/* Col 1: Pitch Shift & Time Stretch */}
-                      <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#121216', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
+                      <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#111111', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <span style={{ fontSize: '11px', fontWeight: '700', color: '#e4e4e7', letterSpacing: '0.04em' }}>PITCH & TIME ENGINE</span>
                           <span style={{ fontSize: '10px', color: accent, fontWeight: '700' }}>
@@ -6476,7 +6476,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                               <button
                                 onClick={() => patchClip(selectedClip.id, { pitchSemitones: Math.max(-12, selectedClip.pitchSemitones - 1) })}
-                                style={{ width: '26px', height: '26px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: '#18181e', color: '#fff', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                                style={{ width: '26px', height: '26px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: '#181818', color: '#fff', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
                               >
                                 −
                               </button>
@@ -6494,7 +6494,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               />
                               <button
                                 onClick={() => patchClip(selectedClip.id, { pitchSemitones: Math.min(12, selectedClip.pitchSemitones + 1) })}
-                                style={{ width: '26px', height: '26px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: '#18181e', color: '#fff', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
+                                style={{ width: '26px', height: '26px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.1)', background: '#181818', color: '#fff', fontSize: '13px', fontWeight: '700', cursor: 'pointer' }}
                               >
                                 +
                               </button>
@@ -6509,7 +6509,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                     padding: '3px 7px',
                                     borderRadius: '7px',
                                     border: selectedClip.pitchSemitones === st ? `1px solid ${accent}` : '1px solid rgba(255,255,255,0.09)',
-                                    background: selectedClip.pitchSemitones === st ? `${accent}22` : '#17171c',
+                                    background: selectedClip.pitchSemitones === st ? `${accent}22` : '#181818',
                                     color: selectedClip.pitchSemitones === st ? accent : '#a1a1aa',
                                     fontSize: '9px',
                                     fontWeight: '700',
@@ -6546,7 +6546,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                     padding: '3px 7px',
                                     borderRadius: '7px',
                                     border: Math.abs(selectedClip.playbackRate - spd) < 0.02 ? `1px solid ${accent}` : '1px solid rgba(255,255,255,0.09)',
-                                    background: Math.abs(selectedClip.playbackRate - spd) < 0.02 ? `${accent}22` : '#17171c',
+                                    background: Math.abs(selectedClip.playbackRate - spd) < 0.02 ? `${accent}22` : '#181818',
                                     color: Math.abs(selectedClip.playbackRate - spd) < 0.02 ? accent : '#a1a1aa',
                                     fontSize: '9px',
                                     fontWeight: '700',
@@ -6562,7 +6562,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       </div>
 
                       {/* Col 2: Gain & Fade Envelope */}
-                      <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#121216', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
+                      <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#111111', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
                           <span style={{ fontSize: '11px', fontWeight: '700', color: '#e4e4e7', letterSpacing: '0.04em' }}>GAIN & FADE ENVELOPE</span>
                           <span style={{ fontSize: '10px', color: '#71717a', fontVariantNumeric: 'tabular-nums' }}>
@@ -6621,17 +6621,17 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       </div>
 
                       {/* Col 3: Clip DSP Actions */}
-                      <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#121216', padding: '11px 12px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
+                      <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#111111', padding: '11px 12px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
                         <span style={{ fontSize: '11px', fontWeight: '700', color: '#e4e4e7', letterSpacing: '0.04em' }}>REGION DSP & ACTIONS</span>
                         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '6px' }}>
-                          <button onClick={() => handleNormalizeClip(selectedClip)} style={{ padding: '7px 6px', background: '#18181e', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Normalize</button>
-                          <button onClick={() => handleDenoiseClip(selectedClip)} style={{ padding: '7px 6px', background: '#18181e', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Denoise</button>
+                          <button onClick={() => handleNormalizeClip(selectedClip)} style={{ padding: '7px 6px', background: '#181818', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Normalize</button>
+                          <button onClick={() => handleDenoiseClip(selectedClip)} style={{ padding: '7px 6px', background: '#181818', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Denoise</button>
                           <button onClick={() => handleAnalyzeClip(selectedClip)} style={{ padding: '7px 6px', background: 'rgba(36,207,95,0.1)', color: '#24CF5F', border: '1px solid rgba(36,207,95,0.35)', borderRadius: '9px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Analyze</button>
-                          <button onClick={() => patchClip(selectedClip.id, { reversed: !selectedClip.reversed })} style={{ padding: '7px 6px', background: selectedClip.reversed ? '#24CF5F' : '#18181e', color: selectedClip.reversed ? '#000' : '#fff', border: selectedClip.reversed ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Reverse</button>
-                          <button onClick={() => patchClip(selectedClip.id, { muted: !selectedClip.muted })} style={{ padding: '7px 6px', background: selectedClip.muted ? '#eab308' : '#18181e', color: selectedClip.muted ? '#000' : '#fff', border: selectedClip.muted ? '1px solid #eab308' : '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>{selectedClip.muted ? 'Unmute' : 'Mute'}</button>
-                          <button onClick={() => handleExportClipWav(selectedClip)} style={{ padding: '7px 6px', background: '#18181e', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Export WAV</button>
-                          <button onClick={handleSplitSelectedClip} style={{ padding: '7px 6px', background: '#18181e', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Slice</button>
-                          <button onClick={() => handleDuplicateSelectedClip()} style={{ padding: '7px 6px', background: '#18181e', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Duplicate</button>
+                          <button onClick={() => patchClip(selectedClip.id, { reversed: !selectedClip.reversed })} style={{ padding: '7px 6px', background: selectedClip.reversed ? '#24CF5F' : '#181818', color: selectedClip.reversed ? '#000' : '#fff', border: selectedClip.reversed ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Reverse</button>
+                          <button onClick={() => patchClip(selectedClip.id, { muted: !selectedClip.muted })} style={{ padding: '7px 6px', background: selectedClip.muted ? '#eab308' : '#181818', color: selectedClip.muted ? '#000' : '#fff', border: selectedClip.muted ? '1px solid #eab308' : '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>{selectedClip.muted ? 'Unmute' : 'Mute'}</button>
+                          <button onClick={() => handleExportClipWav(selectedClip)} style={{ padding: '7px 6px', background: '#181818', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Export WAV</button>
+                          <button onClick={handleSplitSelectedClip} style={{ padding: '7px 6px', background: '#181818', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Slice</button>
+                          <button onClick={() => handleDuplicateSelectedClip()} style={{ padding: '7px 6px', background: '#181818', color: '#fff', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>Duplicate</button>
                           <button onClick={() => handleDeleteSelectedClip()} style={{ padding: '7px 6px', background: 'rgba(248,113,113,0.1)', color: '#f87171', border: '1px solid rgba(248,113,113,0.35)', borderRadius: '9px', fontSize: '11px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><TrashIcon size={13} color="#f87171" /></button>
                           <button onClick={() => handleGlitchChopClip(selectedClip, 'repeat-2x')} style={{ padding: '7px 4px', background: 'rgba(192,132,252,0.12)', color: '#c084fc', border: '1px solid rgba(192,132,252,0.35)', borderRadius: '9px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>Fimi 2x Rpt</button>
                           <button onClick={() => handleGlitchChopClip(selectedClip, 'reverse-glitch')} style={{ padding: '7px 4px', background: 'rgba(192,132,252,0.12)', color: '#c084fc', border: '1px solid rgba(192,132,252,0.35)', borderRadius: '9px', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}>Rev Glitch</button>
@@ -6663,12 +6663,12 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       : { label: ctxInfo.micMuted ? 'HW MUTED' : 'LIVE', color: ctxInfo.micMuted ? '#eab308' : '#24CF5F', bg: ctxInfo.micMuted ? 'rgba(234,179,8,0.14)' : 'rgba(36,207,95,0.14)' }
                     : micStatus === 'opening'
                     ? { label: 'CONNECTING…', color: '#38bdf8', bg: 'rgba(56,189,248,0.14)' }
-                    : { label: 'STANDBY', color: '#71717a', bg: '#18181d' };
+                    : { label: 'STANDBY', color: '#71717a', bg: '#181818' };
 
                 return (
                   <div style={{ display: 'grid', gridTemplateColumns: 'minmax(270px, 1.15fr) minmax(260px, 1.1fr) minmax(240px, 1fr)', gap: '12px', alignItems: 'stretch' }}>
                     {/* Col 1: Hardware Audio Input & Output Routing */}
-                    <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#121216', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
+                    <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#111111', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '6px' }}>
                         <span style={{ fontSize: '11px', fontWeight: '700', color: '#e4e4e7', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '6px' }}>
                           <MicIcon size={13} color="#ef4444" />
@@ -6694,7 +6694,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           <span style={{ fontSize: '10px', color: '#71717a', fontVariantNumeric: 'tabular-nums' }}>
                             {(ctxInfo.sampleRate / 1000).toFixed(1)} kHz{ctxInfo.baseLatencyMs > 0 ? ` · ${ctxInfo.baseLatencyMs}ms` : ''}
                           </span>
-                          <button onClick={() => { void refreshDevices(); void openAndSyncMic(selectedDeviceId || undefined, activeMonitorTrack); }} style={{ background: '#18181e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '7px', color: '#d4d4d8', fontSize: '10px', fontWeight: '600', padding: '3px 8px', cursor: 'pointer' }}>Refresh</button>
+                          <button onClick={() => { void refreshDevices(); void openAndSyncMic(selectedDeviceId || undefined, activeMonitorTrack); }} style={{ background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '7px', color: '#d4d4d8', fontSize: '10px', fontWeight: '600', padding: '3px 8px', cursor: 'pointer' }}>Refresh</button>
                         </div>
                       </div>
 
@@ -6722,7 +6722,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             localStorage.setItem('vibba_studio_input_id', nextIn);
                             setSelectedDeviceId(nextIn);
                           }}
-                          style={{ padding: '6px 8px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '9px', color: '#fff', fontSize: '11px' }}
+                          style={{ padding: '6px 8px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '9px', color: '#fff', fontSize: '11px' }}
                         >
                           {audioDevices.length === 0 && <option value="">Default System Microphone</option>}
                           {audioDevices.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Input ${i + 1}`}</option>)}
@@ -6744,7 +6744,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               flashBanner(`Output switch error: ${err.message}`);
                             }
                           }}
-                          style={{ padding: '6px 8px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '9px', color: '#fff', fontSize: '11px' }}
+                          style={{ padding: '6px 8px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '9px', color: '#fff', fontSize: '11px' }}
                         >
                           <option value="">Default System Output</option>
                           {outputDevices.map((d, i) => <option key={d.deviceId || i} value={d.deviceId}>{d.label || `Output ${i + 1}`}</option>)}
@@ -6753,11 +6753,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <span style={{ fontSize: '10px', color: '#888', width: '44px' }}>Level</span>
-                        <div style={{ flex: 1, height: '8px', background: '#0c0c10', borderRadius: '5px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
+                        <div style={{ flex: 1, height: '8px', background: '#090909', borderRadius: '5px', overflow: 'hidden', border: '1px solid rgba(255,255,255,0.08)' }}>
                           <div ref={inputMeterFillRef} style={{ width: '0%', height: '100%', backgroundColor: '#24CF5F' }} />
                         </div>
                         <span ref={inputDbRef} style={{ fontSize: '10px', color: '#a1a1aa', minWidth: '46px', textAlign: 'right', fontVariantNumeric: 'tabular-nums' }}>-∞ dB</span>
-                        <span ref={inputClipLedRef} style={{ fontSize: '9px', fontWeight: '800', padding: '2px 6px', borderRadius: '5px', background: '#1e1e24', color: '#52525b' }}>CLIP</span>
+                        <span ref={inputClipLedRef} style={{ fontSize: '9px', fontWeight: '800', padding: '2px 6px', borderRadius: '5px', background: '#1e1e1e', color: '#52525b' }}>CLIP</span>
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: '10px', color: '#888' }}>
@@ -6805,7 +6805,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             }
                             await patchTrack(routingTrack.id, { armed: nextArm }, true);
                           }}
-                          style={{ flex: 1, padding: '8px', background: routingTrack.armed ? '#ef4444' : '#18181e', border: routingTrack.armed ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '11px', fontWeight: '700', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
+                          style={{ flex: 1, padding: '8px', background: routingTrack.armed ? '#ef4444' : '#181818', border: routingTrack.armed ? '1px solid #ef4444' : '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '11px', fontWeight: '700', cursor: 'pointer', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}
                           title={`Arm ${routingTrack.name} for recording`}
                         >
                           {routingTrack.armed ? `Armed: ${routingTrack.name}` : `Arm ${routingTrack.name}`}
@@ -6815,7 +6815,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             await engineRef.current.resumeContext();
                             await patchTrack(routingTrack.id, { monitoring: !routingTrack.monitoring }, true);
                           }}
-                          style={{ flex: 1, padding: '8px', background: routingTrack.monitoring ? '#24CF5F' : '#18181e', border: routingTrack.monitoring ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: routingTrack.monitoring ? '#000' : '#fff', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
+                          style={{ flex: 1, padding: '8px', background: routingTrack.monitoring ? '#24CF5F' : '#181818', border: routingTrack.monitoring ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: routingTrack.monitoring ? '#000' : '#fff', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}
                           title={`Toggle live input monitoring on ${routingTrack.name}`}
                         >
                           {routingTrack.monitoring ? 'Monitoring ON' : 'Monitoring OFF'}
@@ -6824,10 +6824,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     </div>
 
                     {/* Col 2: Strobe Chromatic Tuner & Musical Scale Map */}
-                    <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#121216', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
+                    <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#111111', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '8px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <span style={{ fontSize: '11px', fontWeight: '700', color: '#e4e4e7', letterSpacing: '0.04em' }}>CHROMATIC TUNER</span>
-                        <span ref={tunerKeyBadgeRef} style={{ fontSize: '9px', fontWeight: '800', padding: '2px 7px', borderRadius: '999px', border: '1px solid #27272a', color: '#71717a' }}>
+                        <span ref={tunerKeyBadgeRef} style={{ fontSize: '9px', fontWeight: '800', padding: '2px 7px', borderRadius: '999px', border: '1px solid #272727', color: '#71717a' }}>
                           LISTENING
                         </span>
                       </div>
@@ -6835,10 +6835,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px' }}>
                         <div ref={tunerNoteRef} style={{ fontSize: '30px', fontWeight: '800', color: '#52525b', minWidth: '58px', lineHeight: 1 }}>--</div>
                         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                          <div style={{ position: 'relative', height: '14px', background: '#141418', borderRadius: '7px', border: '1px solid #27272f', overflow: 'hidden' }}>
+                          <div style={{ position: 'relative', height: '14px', background: '#131313', borderRadius: '7px', border: '1px solid #272727', overflow: 'hidden' }}>
                             {/* Center green in-tune window */}
                             <div style={{ position: 'absolute', left: '42%', width: '16%', top: 0, bottom: 0, background: 'rgba(36,207,95,0.16)', borderLeft: '1px solid rgba(36,207,95,0.35)', borderRight: '1px solid rgba(36,207,95,0.35)' }} />
-                            <div ref={tunerNeedleRef} style={{ position: 'absolute', left: '50%', top: '2px', bottom: '2px', width: '4px', marginLeft: '-2px', borderRadius: '2px', background: '#3f3f46', transition: 'left 60ms linear' }} />
+                            <div ref={tunerNeedleRef} style={{ position: 'absolute', left: '50%', top: '2px', bottom: '2px', width: '4px', marginLeft: '-2px', borderRadius: '2px', background: '#3f3f3f', transition: 'left 60ms linear' }} />
                           </div>
                           <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '9px', color: '#71717a', fontVariantNumeric: 'tabular-nums' }}>
                             <span>-50¢</span>
@@ -6866,8 +6866,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                   borderRadius: '3px',
                                   fontSize: '9px',
                                   fontWeight: inScale ? '700' : '500',
-                                  background: inScale ? 'rgba(36,207,95,0.16)' : '#141418',
-                                  border: inScale ? '1px solid rgba(36,207,95,0.45)' : '1px solid #222228',
+                                  background: inScale ? 'rgba(36,207,95,0.16)' : '#131313',
+                                  border: inScale ? '1px solid rgba(36,207,95,0.45)' : '1px solid #222222',
                                   color: inScale ? '#24CF5F' : '#52525b',
                                 }}
                               >
@@ -6883,7 +6883,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     {(() => {
                       const atCfg = resolveAutoTuneStyleConfig(selectedTrack);
                       return (
-                        <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#121216', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '7px' }}>
+                        <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.09)', background: '#111111', padding: '11px 14px', borderRadius: '14px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', gap: '7px' }}>
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
                               <span style={{ fontSize: '11px', fontWeight: '700', color: '#e4e4e7', letterSpacing: '0.04em' }}>AUTOTUNE</span>
@@ -6893,7 +6893,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             </div>
                             <button
                               onClick={() => patchTrack(selectedTrack.id, { autopitchEnabled: !selectedTrack.autopitchEnabled })}
-                              style={{ padding: '4px 10px', background: selectedTrack.autopitchEnabled ? '#24CF5F' : '#18181e', border: selectedTrack.autopitchEnabled ? 'none' : '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: selectedTrack.autopitchEnabled ? '#000' : '#fff', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
+                              style={{ padding: '4px 10px', background: selectedTrack.autopitchEnabled ? '#24CF5F' : '#181818', border: selectedTrack.autopitchEnabled ? 'none' : '1px solid rgba(255,255,255,0.1)', borderRadius: '8px', color: selectedTrack.autopitchEnabled ? '#000' : '#fff', fontSize: '10px', fontWeight: '700', cursor: 'pointer' }}
                             >
                               {selectedTrack.autopitchEnabled ? 'Active' : 'Bypassed'}
                             </button>
@@ -6920,7 +6920,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                     padding: '5px 5px',
                                     borderRadius: '8px',
                                     border: active ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.09)',
-                                    background: active ? 'rgba(36,207,95,0.16)' : '#17171c',
+                                    background: active ? 'rgba(36,207,95,0.16)' : '#181818',
                                     color: active ? '#24CF5F' : '#a1a1aa',
                                     fontSize: '9.5px',
                                     fontWeight: active ? '700' : '500',
@@ -7000,7 +7000,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           <div className="vibba-squircle" style={{
             width: '356px',
             flexShrink: 0,
-            background: '#111115',
+            background: '#0f0f0f',
             border: '1px solid rgba(255,255,255,0.055)',
             borderRadius: '18px',
             display: 'flex',
@@ -7008,20 +7008,20 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             minHeight: 0,
             overflow: 'hidden',
           }}>
-            <div style={{ padding: '11px 12px', borderBottom: '1px solid rgba(255,255,255,0.05)', background: '#141419', display: 'flex', flexDirection: 'column', gap: '9px' }}>
+            <div style={{ padding: '11px 12px', borderBottom: '1px solid rgba(255,255,255,0.05)', background: '#131313', display: 'flex', flexDirection: 'column', gap: '9px' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                 <span style={{ fontSize: '13px', fontWeight: '700', display: 'flex', alignItems: 'center', gap: '6px', color: '#fff' }}>
                   <MicIcon size={14} color="#24CF5F" />
                   Lyrics
                 </span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-                  <button onClick={() => setLyricsFontSize((s) => Math.max(13, s - 2))} style={{ padding: '4px 9px', background: '#1c1c23', border: 'none', borderRadius: '8px', color: '#d4d4d8', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>A-</button>
-                  <button onClick={() => setLyricsFontSize((s) => Math.min(28, s + 2))} style={{ padding: '4px 9px', background: '#1c1c23', border: 'none', borderRadius: '8px', color: '#d4d4d8', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>A+</button>
+                  <button onClick={() => setLyricsFontSize((s) => Math.max(13, s - 2))} style={{ padding: '4px 9px', background: '#1b1b1b', border: 'none', borderRadius: '8px', color: '#d4d4d8', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>A-</button>
+                  <button onClick={() => setLyricsFontSize((s) => Math.min(28, s + 2))} style={{ padding: '4px 9px', background: '#1b1b1b', border: 'none', borderRadius: '8px', color: '#d4d4d8', fontSize: '11px', fontWeight: '600', cursor: 'pointer' }}>A+</button>
                   <button onClick={() => setShowLyricsDrawer(false)} style={{ padding: '2px 7px', background: 'transparent', border: 'none', color: '#777', fontSize: '15px', cursor: 'pointer' }}>×</button>
                 </div>
               </div>
 
-              <div style={{ display: 'flex', gap: '4px', background: '#09090c', border: 'none', borderRadius: '12px', padding: '3px' }}>
+              <div style={{ display: 'flex', gap: '4px', background: '#070707', border: 'none', borderRadius: '12px', padding: '3px' }}>
                 {[
                   { id: 'teleprompter', label: 'Lyrics' },
                   { id: 'suggest', label: 'Match Beat' },
@@ -7055,10 +7055,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             {lyricsTab === 'teleprompter' && (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', minHeight: 0 }}>
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 116px', gap: '6px' }}>
-                  <select value={lyricLane} onChange={(e) => setLyricLane(e.target.value)} style={{ height: '34px', padding: '0 10px', background: '#191920', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px', fontWeight: '600' }}>
+                  <select value={lyricLane} onChange={(e) => setLyricLane(e.target.value)} style={{ height: '34px', padding: '0 10px', background: '#191919', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px', fontWeight: '600' }}>
                     {LYRIC_LANES.map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
                   </select>
-                  <select value={lyricStructure} onChange={(e) => setLyricStructure(e.target.value as any)} style={{ height: '34px', padding: '0 10px', background: '#191920', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px', fontWeight: '600' }}>
+                  <select value={lyricStructure} onChange={(e) => setLyricStructure(e.target.value as any)} style={{ height: '34px', padding: '0 10px', background: '#191919', border: 'none', borderRadius: '10px', color: '#fff', fontSize: '12px', fontWeight: '600' }}>
                     <option value="hook-verse">Hook + Verse</option>
                     <option value="full-song">Full Song</option>
                     <option value="hook-only">Hook Only</option>
@@ -7071,7 +7071,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   value={lyricSeedWords}
                   onChange={(e) => setLyricSeedWords(e.target.value)}
                   placeholder="Keywords (e.g. black roves, chrome, storm)..."
-                  style={{ padding: '9px 12px', background: '#09090c', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '11px', color: '#fff', fontSize: '12px', outline: 'none' }}
+                  style={{ padding: '9px 12px', background: '#070707', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '11px', color: '#fff', fontSize: '12px', outline: 'none' }}
                 />
 
                 <div style={{ display: 'flex', gap: '6px' }}>
@@ -7094,7 +7094,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       const hook = gen.content.trim();
                       setLyricContent((prev) => prev.includes('[HOOK]') ? prev.replace(/\[HOOK\][\s\S]*?(?=\n\[|$)/, hook) : `${hook}\n\n${prev}`);
                     }}
-                    style={{ height: '36px', padding: '0 12px', background: '#1c1c23', border: 'none', borderRadius: '11px', color: '#fff', fontSize: '11.5px', fontWeight: '600', cursor: 'pointer' }}
+                    style={{ height: '36px', padding: '0 12px', background: '#1b1b1b', border: 'none', borderRadius: '11px', color: '#fff', fontSize: '11.5px', fontWeight: '600', cursor: 'pointer' }}
                   >
                     Hook
                   </button>
@@ -7104,7 +7104,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       const verse = gen.content.trim();
                       setLyricContent((prev) => prev.includes('[VERSE]') ? prev.replace(/\[VERSE\][\s\S]*?(?=\n\[|$)/, verse) : `${prev}\n\n${verse}`);
                     }}
-                    style={{ height: '36px', padding: '0 12px', background: '#1c1c23', border: 'none', borderRadius: '11px', color: '#fff', fontSize: '11.5px', fontWeight: '600', cursor: 'pointer' }}
+                    style={{ height: '36px', padding: '0 12px', background: '#1b1b1b', border: 'none', borderRadius: '11px', color: '#fff', fontSize: '11.5px', fontWeight: '600', cursor: 'pointer' }}
                   >
                     Verse
                   </button>
@@ -7130,14 +7130,14 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   <button
                     onClick={() => setShowAiConfig((v) => !v)}
                     title="Configure Local Vault Engine or connect Gemini / OpenAI / Ollama"
-                    style={{ height: '32px', padding: '0 11px', background: showAiConfig ? '#282832' : '#1c1c23', border: 'none', borderRadius: '10px', color: aiProvider === 'local' ? '#d4d4d8' : '#eab308', fontSize: '10.5px', fontWeight: '700', cursor: 'pointer' }}
+                    style={{ height: '32px', padding: '0 11px', background: showAiConfig ? '#282828' : '#1b1b1b', border: 'none', borderRadius: '10px', color: aiProvider === 'local' ? '#d4d4d8' : '#eab308', fontSize: '10.5px', fontWeight: '700', cursor: 'pointer' }}
                   >
                     {aiProvider === 'local' ? 'AI' : aiProvider.toUpperCase()}
                   </button>
                 </div>
 
                 {showAiConfig && (
-                  <div className="vibba-squircle" style={{ padding: '10px', borderRadius: '11px', border: '1px solid rgba(255,255,255,0.09)', background: '#131317', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div className="vibba-squircle" style={{ padding: '10px', borderRadius: '11px', border: '1px solid rgba(255,255,255,0.09)', background: '#111111', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '10px', color: '#a1a1aa' }}>
                       <span>AI Co-Writer Engine</span>
                       <span>Zero-key local default</span>
@@ -7149,7 +7149,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         setAiProvider(v);
                         localStorage.setItem('vibba_ai_provider', v);
                       }}
-                      style={{ padding: '6px 8px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px' }}
+                      style={{ padding: '6px 8px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px' }}
                     >
                       <option value="local">Local Vault &amp; Dictionary Engine (Offline)</option>
                       <option value="gemini">Google Gemini (BYO API Key)</option>
@@ -7165,7 +7165,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           localStorage.setItem('vibba_ai_key', e.target.value);
                         }}
                         placeholder={`Paste ${aiProvider === 'gemini' ? 'Gemini' : 'OpenAI'} API key...`}
-                        style={{ padding: '6px 9px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px', outline: 'none' }}
+                        style={{ padding: '6px 9px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px', outline: 'none' }}
                       />
                     )}
                     {(aiProvider === 'ollama' || aiProvider === 'openai') && (
@@ -7177,7 +7177,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           localStorage.setItem('vibba_ai_endpoint', e.target.value);
                         }}
                         placeholder={aiProvider === 'ollama' ? 'http://127.0.0.1:11434' : 'Optional custom base URL'}
-                        style={{ padding: '6px 9px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px', outline: 'none' }}
+                        style={{ padding: '6px 9px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px', outline: 'none' }}
                       />
                     )}
                   </div>
@@ -7188,7 +7188,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   value={lyricTitle}
                   onChange={(e) => setLyricTitle(e.target.value)}
                   placeholder="Song / Hook Title..."
-                  style={{ padding: '8px 11px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', color: '#fff', fontSize: '13px', fontWeight: '600', outline: 'none' }}
+                  style={{ padding: '8px 11px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', color: '#fff', fontSize: '13px', fontWeight: '600', outline: 'none' }}
                 />
 
                 {/* Native App Typography + Proper Font Scaling (Zero Monospace!) */}
@@ -7200,7 +7200,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     flex: 1,
                     width: '100%',
                     padding: '14px',
-                    background: '#0b0b0e',
+                    background: '#080808',
                     border: '1px solid rgba(255,255,255,0.08)',
                     borderRadius: '12px',
                     color: '#f5f5f5',
@@ -7247,7 +7247,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         flashBanner('Copied lyrics');
                       }
                     }}
-                    style={{ width: '38px', height: '38px', background: '#1c1c23', border: 'none', borderRadius: '12px', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+                    style={{ width: '38px', height: '38px', background: '#1b1b1b', border: 'none', borderRadius: '12px', color: '#fff', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
                   >
                     <CopyIcon size={14} />
                   </button>
@@ -7261,11 +7261,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   {loadingSuggestions ? 'Analyzing Session Beat...' : 'Suggest Lyrics for Current Beat'}
                 </button>
                 {beatSuggestions.map((sug, i) => (
-                  <div key={i} className="vibba-squircle" style={{ background: '#131317', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '13px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                  <div key={i} className="vibba-squircle" style={{ background: '#111111', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '13px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
                     <div style={{ fontSize: '13px', fontWeight: '700', color: '#fff' }}>{sug.title}</div>
                     <div style={{ fontSize: '11px', color: '#24CF5F' }}>{sug.lane}</div>
                     <div style={{ fontSize: '11px', color: '#888' }}>{sug.reason}</div>
-                    <div style={{ padding: '9px 11px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '9px', fontSize: '14px', lineHeight: '1.55', color: '#eee', whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
+                    <div style={{ padding: '9px 11px', background: '#080808', border: '1px solid rgba(255,255,255,0.06)', borderRadius: '9px', fontSize: '14px', lineHeight: '1.55', color: '#eee', whiteSpace: 'pre-wrap', fontFamily: 'inherit' }}>
                       {sug.content}
                     </div>
                     <button
@@ -7288,7 +7288,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
             {lyricsTab === 'vault' && (
               <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: '8px', padding: '12px', minHeight: 0 }}>
                 <div style={{ display: 'flex', gap: '6px' }}>
-                  <input type="text" value={vaultSearch} onChange={(e) => setVaultSearch(e.target.value)} placeholder="Search saved lyrics..." style={{ flex: 1, padding: '8px 10px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', color: '#fff', fontSize: '12px', outline: 'none' }} />
+                  <input type="text" value={vaultSearch} onChange={(e) => setVaultSearch(e.target.value)} placeholder="Search saved lyrics..." style={{ flex: 1, padding: '8px 10px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', color: '#fff', fontSize: '12px', outline: 'none' }} />
                   <button
                     disabled={remixingVocals}
                     onClick={handleRemixVaultVocals}
@@ -7312,7 +7312,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           setLyricLane(item.lane || 'dark-carti');
                           setLyricsTab('teleprompter');
                         }}
-                        style={{ padding: '10px 11px', background: '#131317', border: lyricId === item.id ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.07)', borderRadius: '11px', cursor: 'pointer' }}
+                        style={{ padding: '10px 11px', background: '#111111', border: lyricId === item.id ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.07)', borderRadius: '11px', cursor: 'pointer' }}
                       >
                         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                           <span style={{ fontSize: '13px', fontWeight: '600', color: '#fff' }}>{item.title}</span>
@@ -7351,27 +7351,27 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     setDictionary(await window.vibba.getStyleDictionary());
                     flashBanner('Added to style dictionary');
                   }}
-                  style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '12px', background: '#131317', border: '1px solid rgba(255,255,255,0.08)' }}
+                  style={{ display: 'flex', flexDirection: 'column', gap: '6px', padding: '10px', borderRadius: '12px', background: '#111111', border: '1px solid rgba(255,255,255,0.08)' }}
                 >
-                  <input type="text" value={dictText} onChange={(e) => setDictText(e.target.value)} placeholder="Add hook bar, flex, or ad-lib..." style={{ padding: '8px 10px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', color: '#fff', fontSize: '12px', outline: 'none' }} />
+                  <input type="text" value={dictText} onChange={(e) => setDictText(e.target.value)} placeholder="Add hook bar, flex, or ad-lib..." style={{ padding: '8px 10px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '9px', color: '#fff', fontSize: '12px', outline: 'none' }} />
                   <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 70px auto', gap: '5px' }}>
-                    <select value={dictCategory} onChange={(e) => setDictCategory(e.target.value as any)} style={{ padding: '6px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px' }}>
+                    <select value={dictCategory} onChange={(e) => setDictCategory(e.target.value as any)} style={{ padding: '6px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px' }}>
                       <option value="hook_line">Hook</option>
                       <option value="verse_line">Verse</option>
                       <option value="adlib">Adlib</option>
                       <option value="echo_word">Echo</option>
                     </select>
-                    <select value={dictLane} onChange={(e) => setDictLane(e.target.value)} style={{ padding: '6px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px' }}>
+                    <select value={dictLane} onChange={(e) => setDictLane(e.target.value)} style={{ padding: '6px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px' }}>
                       {LYRIC_LANES.filter((l) => l.id !== 'all').map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
                     </select>
-                    <input type="text" value={dictRhyme} onChange={(e) => setDictRhyme(e.target.value)} placeholder="rhyme" style={{ padding: '6px', background: '#0b0b0e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px' }} />
+                    <input type="text" value={dictRhyme} onChange={(e) => setDictRhyme(e.target.value)} placeholder="rhyme" style={{ padding: '6px', background: '#080808', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '8px', color: '#fff', fontSize: '11px' }} />
                     <button type="submit" style={{ padding: '6px 11px', background: '#24CF5F', border: 'none', borderRadius: '8px', color: '#000', fontSize: '11px', fontWeight: '700', cursor: 'pointer' }}>Add</button>
                   </div>
                 </form>
 
                 <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '5px' }}>
                   {dictionary.map((entry) => (
-                    <div key={entry.id} style={{ padding: '9px 10px', background: '#131317', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', opacity: entry.isActive ? 1 : 0.45 }}>
+                    <div key={entry.id} style={{ padding: '9px 10px', background: '#111111', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', opacity: entry.isActive ? 1 : 0.45 }}>
                       <div style={{ flex: 1, minWidth: 0 }}>
                         <div style={{ fontSize: '12px', color: '#fff' }}>{entry.text}</div>
                         <div style={{ fontSize: '10px', color: '#777' }}>{entry.lane} · -{entry.rhymeGroup}</div>
@@ -7381,7 +7381,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           await window.vibba.toggleStyleDictionaryEntry(entry.id);
                           setDictionary(await window.vibba.getStyleDictionary());
                         }}
-                        style={{ padding: '4px 8px', background: '#18181e', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '7px', color: '#ccc', fontSize: '10px', fontWeight: '600', cursor: 'pointer' }}
+                        style={{ padding: '4px 8px', background: '#181818', border: '1px solid rgba(255,255,255,0.09)', borderRadius: '7px', color: '#ccc', fontSize: '10px', fontWeight: '600', cursor: 'pointer' }}
                       >
                         {entry.isActive ? 'On' : 'Off'}
                       </button>
@@ -7406,9 +7406,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       {/* NEW SESSION MODAL */}
       {showNewModal && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000 }} onClick={() => setShowNewModal(false)}>
-          <div className="vibba-squircle" style={{ background: '#131317', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '18px', boxShadow: '0 24px 64px rgba(0,0,0,0.82)', padding: '24px', width: '460px', maxWidth: '92vw', display: 'flex', flexDirection: 'column', gap: '14px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="vibba-squircle" style={{ background: '#111111', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '18px', boxShadow: '0 24px 64px rgba(0,0,0,0.82)', padding: '24px', width: '460px', maxWidth: '92vw', display: 'flex', flexDirection: 'column', gap: '14px' }} onClick={(e) => e.stopPropagation()}>
             <h2 style={{ fontSize: '18px', fontWeight: '700', margin: 0 }}>New Studio Session</h2>
-            <input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Session Title..." style={{ padding: '10px 12px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '14px' }} />
+            <input type="text" value={newTitle} onChange={(e) => setNewTitle(e.target.value)} placeholder="Session Title..." style={{ padding: '10px 12px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '14px' }} />
             <div style={{ display: 'flex', gap: '8px' }}>
               {[
                 { id: 'bigtrouper-stack', label: 'BIGTROUPER Stack (6 Tracks)' },
@@ -7420,7 +7420,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   style={{
                     flex: 1,
                     padding: '10px',
-                    background: newTemplate === tpl.id ? 'rgba(36,207,95,0.16)' : '#0c0c10',
+                    background: newTemplate === tpl.id ? 'rgba(36,207,95,0.16)' : '#090909',
                     border: newTemplate === tpl.id ? '1px solid #24CF5F' : '1px solid rgba(255,255,255,0.1)',
                     borderRadius: '10px',
                     color: newTemplate === tpl.id ? '#24CF5F' : '#ccc',
@@ -7444,19 +7444,19 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   if (s.musicalKey) setNewKey(s.musicalKey);
                 }
               }}
-              style={{ padding: '10px 12px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '13px' }}
+              style={{ padding: '10px 12px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '13px' }}
             >
               <option value="">Start without Beat (drag or drop later)</option>
               {songs.map((s) => <option key={s.id} value={s.id}>{s.title}</option>)}
             </select>
             <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
-              <input type="number" value={newBpm} onChange={(e) => setNewBpm(Number(e.target.value) || 140)} placeholder="BPM" style={{ padding: '10px 12px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '13px' }} />
-              <select value={newKey} onChange={(e) => setNewKey(e.target.value)} style={{ padding: '10px 12px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '13px' }}>
+              <input type="number" value={newBpm} onChange={(e) => setNewBpm(Number(e.target.value) || 140)} placeholder="BPM" style={{ padding: '10px 12px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '13px' }} />
+              <select value={newKey} onChange={(e) => setNewKey(e.target.value)} style={{ padding: '10px 12px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '13px' }}>
                 {MUSICAL_KEYS.map((k) => <option key={k} value={k}>{k}</option>)}
               </select>
             </div>
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowNewModal(false)} style={{ padding: '9px 16px', background: '#18181e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowNewModal(false)} style={{ padding: '9px 16px', background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', cursor: 'pointer' }}>Cancel</button>
               <button
                 onClick={async () => {
                   setIsStudioLoading(true);
@@ -7484,11 +7484,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       {/* SAVE PRESET MODAL */}
       {showSavePresetModal && selectedTrack && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', display: 'flex', alignItems: 'center', justifyContent: 'center', zIndex: 10000 }} onClick={() => setShowSavePresetModal(false)}>
-          <div className="vibba-squircle" style={{ background: '#131317', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '18px', boxShadow: '0 24px 64px rgba(0,0,0,0.82)', padding: '24px', width: '380px', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
+          <div className="vibba-squircle" style={{ background: '#111111', border: '1px solid rgba(255,255,255,0.12)', borderRadius: '18px', boxShadow: '0 24px 64px rgba(0,0,0,0.82)', padding: '24px', width: '380px', display: 'flex', flexDirection: 'column', gap: '12px' }} onClick={(e) => e.stopPropagation()}>
             <h3 style={{ margin: 0, fontSize: '16px' }}>Save FX Chain Preset</h3>
-            <input type="text" value={presetNameInput} onChange={(e) => setPresetNameInput(e.target.value)} placeholder="Preset Name..." style={{ padding: '10px 12px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '13px' }} />
+            <input type="text" value={presetNameInput} onChange={(e) => setPresetNameInput(e.target.value)} placeholder="Preset Name..." style={{ padding: '10px 12px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '13px' }} />
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
-              <button onClick={() => setShowSavePresetModal(false)} style={{ padding: '8px 14px', background: '#18181e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', cursor: 'pointer' }}>Cancel</button>
+              <button onClick={() => setShowSavePresetModal(false)} style={{ padding: '8px 14px', background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', cursor: 'pointer' }}>Cancel</button>
               <button
                 onClick={async () => {
                   if (!presetNameInput.trim()) return;
@@ -7550,7 +7550,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 width: '242px',
                 maxHeight: 'calc(100vh - 24px)',
                 overflowY: 'auto',
-                background: '#141418',
+                background: '#131313',
                 border: '1px solid rgba(255,255,255,0.12)',
                 borderRadius: '13px',
                 padding: '6px',
@@ -7569,13 +7569,13 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 return (
                 <>
                   {isBatchTracks && (
-                    <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: '700', color: '#24CF5F', borderBottom: '1px solid #26262e', marginBottom: '2px' }}>
+                    <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: '700', color: '#24CF5F', borderBottom: '1px solid #262626', marginBottom: '2px' }}>
                       {batchTracks.length} Tracks Selected
                     </div>
                   )}
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       const btIds = new Set(batchTracks.map((t) => t.id));
@@ -7588,13 +7588,13 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   >
                     <span>Select Clips on Track{isBatchTracks ? `s (${batchTracks.length})` : ''}</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); focusRenameTrack(ctxTrack.id); }}>
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); focusRenameTrack(ctxTrack.id); }}>
                     <span>Rename</span>
                   </button>
                   <button
                     disabled={freezingTrackId === ctxTrack.id}
                     style={{ ...itemBtnStyle, color: frozenTracks[ctxTrack.id] ? '#38bdf8' : '#e4e4e7' }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       setContextMenu(null);
@@ -7605,7 +7605,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     {frozenTracks[ctxTrack.id] && <span style={{ fontSize: '10px', color: '#38bdf8' }}>ON</span>}
                   </button>
 
-                  <div style={{ height: '1px', background: '#26262e', margin: '4px 6px' }} />
+                  <div style={{ height: '1px', background: '#262626', margin: '4px 6px' }} />
                   <div style={{ padding: '4px 10px 6px', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                     <span style={{ fontSize: '11px', color: '#a1a1aa' }}>Change Color{isBatchTracks ? ` (${batchTracks.length})` : ''}</span>
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '5px' }}>
@@ -7636,7 +7636,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
-                              color: '#09090b',
+                              color: '#070707',
                               fontSize: '11px',
                               fontWeight: '800',
                             }}
@@ -7647,11 +7647,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       })}
                     </div>
                   </div>
-                  <div style={{ height: '1px', background: '#26262e', margin: '3px 6px' }} />
+                  <div style={{ height: '1px', background: '#262626', margin: '3px 6px' }} />
 
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={async () => {
                       const nextArm = !ctxTrack.armed;
@@ -7667,7 +7667,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       patchTrack(ctxTrack.id, { monitoring: !ctxTrack.monitoring });
@@ -7679,7 +7679,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={async () => {
                       setContextMenu(null);
@@ -7691,7 +7691,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={async () => {
                       setContextMenu(null);
@@ -7704,7 +7704,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   {ctxTrack.trackType === 'beat' && (
                     <button
                       style={itemBtnStyle}
-                      onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                      onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                       onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                       onClick={() => {
                         patchTrack(ctxTrack.id, { sidechainDucking: !ctxTrack.sidechainDucking });
@@ -7717,7 +7717,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   )}
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       const xPos = Math.min(contextMenu.x + 12, window.innerWidth - 320);
@@ -7730,7 +7730,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       setSelectedTrackId(ctxTrack.id);
@@ -7741,12 +7741,12 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     <span>Edit FX Chain / Reset Blend</span>
                   </button>
 
-                  <div style={{ height: '1px', background: '#26262e', margin: '3px 6px' }} />
+                  <div style={{ height: '1px', background: '#262626', margin: '3px 6px' }} />
 
                   <button
                     disabled={ctxTrackIdx <= 0}
                     style={{ ...itemBtnStyle, color: ctxTrackIdx <= 0 ? '#52525b' : '#e4e4e7', cursor: ctxTrackIdx <= 0 ? 'default' : 'pointer' }}
-                    onMouseEnter={(e) => ctxTrackIdx > 0 && (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => ctxTrackIdx > 0 && (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       if (ctxTrackIdx <= 0) return;
@@ -7759,7 +7759,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   <button
                     disabled={ctxTrackIdx < 0 || ctxTrackIdx >= project.tracks.length - 1}
                     style={{ ...itemBtnStyle, color: ctxTrackIdx < 0 || ctxTrackIdx >= project.tracks.length - 1 ? '#52525b' : '#e4e4e7', cursor: ctxTrackIdx < 0 || ctxTrackIdx >= project.tracks.length - 1 ? 'default' : 'pointer' }}
-                    onMouseEnter={(e) => ctxTrackIdx >= 0 && ctxTrackIdx < project.tracks.length - 1 && (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => ctxTrackIdx >= 0 && ctxTrackIdx < project.tracks.length - 1 && (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       if (ctxTrackIdx < 0 || ctxTrackIdx >= project.tracks.length - 1) return;
@@ -7771,7 +7771,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       setContextMenu(null);
@@ -7781,11 +7781,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     <span>{collapsedTrackIds.has(ctxTrack.id) ? 'Expand Track' : 'Collapse Track'}</span>
                   </button>
 
-                  <div style={{ height: '1px', background: '#26262e', margin: '3px 6px' }} />
+                  <div style={{ height: '1px', background: '#262626', margin: '3px 6px' }} />
 
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={async () => {
                       setContextMenu(null);
@@ -7799,7 +7799,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       setContextMenu(null);
@@ -7809,11 +7809,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     <span>Export as Audio</span>
                   </button>
 
-                  <div style={{ height: '1px', background: '#26262e', margin: '3px 6px' }} />
+                  <div style={{ height: '1px', background: '#262626', margin: '3px 6px' }} />
 
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={async () => {
                       setContextMenu(null);
@@ -7827,7 +7827,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   <button
                     disabled={project.tracks.length <= 1}
                     style={{ ...itemBtnStyle, color: project.tracks.length <= 1 ? '#52525b' : '#f87171', cursor: project.tracks.length <= 1 ? 'default' : 'pointer' }}
-                    onMouseEnter={(e) => project.tracks.length > 1 && (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => project.tracks.length > 1 && (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={async () => {
                       if (project.tracks.length <= 1) return;
@@ -7870,23 +7870,23 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 return (
                 <>
                   {isBatchClips && (
-                    <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: '700', color: '#24CF5F', borderBottom: '1px solid #26262e', marginBottom: '2px' }}>
+                    <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: '700', color: '#24CF5F', borderBottom: '1px solid #262626', marginBottom: '2px' }}>
                       {batchClips.length} Regions Selected
                     </div>
                   )}
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); void handleCutClip(batchClips); }}>
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); void handleCutClip(batchClips); }}>
                     <span>Cut{isBatchClips ? ` (${batchClips.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘X</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); handleCopyClip(batchClips); }}>
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => { setContextMenu(null); handleCopyClip(batchClips); }}>
                     <span>Copy{isBatchClips ? ` (${batchClips.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘C</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     void handleDuplicateSelectedClip(batchClips);
                   }}>
                     <span>Duplicate{isBatchClips ? ` (${batchClips.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌘D</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     const splitPoint =
                       playheadSecRef.current > ctxClip.startSeconds + 0.05 &&
@@ -7897,23 +7897,23 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   }}>
                     <span>Slice</span><span style={{ fontSize: '10px', color: '#71717a' }}>S</span>
                   </button>
-                  <button style={{ ...itemBtnStyle, color: '#f87171' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={{ ...itemBtnStyle, color: '#f87171' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     void handleDeleteSelectedClip(batchClips);
                   }}>
                     <span>Delete{isBatchClips ? ` (${batchClips.length})` : ''}</span><span style={{ fontSize: '10px', color: '#71717a' }}>⌫</span>
                   </button>
 
-                  <div style={{ height: '1px', background: '#26262e', margin: '4px 6px' }} />
+                  <div style={{ height: '1px', background: '#262626', margin: '4px 6px' }} />
 
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     setRenamingClipId(ctxClip.id);
                     setRenameClipDraft(ctxClip.name);
                   }}>
                     <span>Rename Region</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     if (isBatchClips) {
                       const spb = (60 / project.bpm) * (project.timeSigNum || 4);
@@ -7929,16 +7929,16 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   }}>
                     <span>Set Cycle to Selection{isBatchClips ? ` (${batchClips.length})` : ''}</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     handleExportClipWav(ctxClip);
                   }}>
                     <span>Export Region as WAV</span>
                   </button>
 
-                  <div style={{ height: '1px', background: '#26262e', margin: '4px 6px' }} />
+                  <div style={{ height: '1px', background: '#262626', margin: '4px 6px' }} />
 
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={async () => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={async () => {
                     setContextMenu(null);
                     const nextMuted = !ctxClip.muted;
                     if (isBatchClips) {
@@ -7952,57 +7952,57 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   }}>
                     <span>{ctxClip.muted ? 'Unmute' : 'Mute'} Region{isBatchClips ? `s (${batchClips.length})` : ''}</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     toggleClipCollapsed(ctxClip.id);
                   }}>
                     <span>{collapsedClipIds.has(ctxClip.id) ? 'Expand Clip' : 'Collapse Clip'}</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     handleAnalyzeClip(ctxClip);
                   }}>
                     <span>Analyze Region (BPM / Key)</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     handleDenoiseClip(ctxClip);
                   }}>
                     <span>Denoise</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     patchClip(ctxClip.id, { reversed: !ctxClip.reversed });
                   }}>
                     <span>Reverse Region</span>
                   </button>
-                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     handleNormalizeClip(ctxClip);
                   }}>
                     <span>Normalize (-0.5 dB)</span>
                   </button>
-                  <div style={{ height: '1px', background: '#26262e', margin: '3px 6px' }} />
-                  <button style={{ ...itemBtnStyle, color: '#c084fc' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <div style={{ height: '1px', background: '#262626', margin: '3px 6px' }} />
+                  <button style={{ ...itemBtnStyle, color: '#c084fc' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     handleGlitchChopClip(ctxClip, 'repeat-2x');
                   }}>
                     <span>Glitch Chop: Fimi 2x Repeat</span>
                   </button>
-                  <button style={{ ...itemBtnStyle, color: '#c084fc' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={{ ...itemBtnStyle, color: '#c084fc' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     handleGlitchChopClip(ctxClip, 'reverse-glitch');
                   }}>
                     <span>Glitch Chop: Rev-Pull &amp; Repeat</span>
                   </button>
-                  <button style={{ ...itemBtnStyle, color: '#c084fc' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                  <button style={{ ...itemBtnStyle, color: '#c084fc' }} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                     setContextMenu(null);
                     handleGlitchChopClip(ctxClip, 'stutter-16th');
                   }}>
                     <span>Glitch Chop: 1/16 Stutter</span>
                   </button>
                   {ctxTrack && (
-                    <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
+                    <button style={itemBtnStyle} onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')} onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')} onClick={() => {
                       const xPos = Math.min(contextMenu.x, window.innerWidth - 320);
                       const yPos = Math.min(contextMenu.y, window.innerHeight - 380);
                       setContextMenu(null);
@@ -8021,7 +8021,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     </button>
                   )}
 
-                  <div style={{ height: '1px', background: '#26262e', margin: '4px 6px' }} />
+                  <div style={{ height: '1px', background: '#262626', margin: '4px 6px' }} />
                   <div style={{ padding: '5px 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px' }}>
                     <span style={{ fontSize: '10px', color: '#71717a' }}>Track Color</span>
                     <div style={{ display: 'flex', gap: '5px' }}>
@@ -8060,7 +8060,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   <button
                     disabled={clipClipboard.length === 0}
                     style={{ ...itemBtnStyle, color: clipClipboard.length > 0 ? '#fff' : '#52525b', cursor: clipClipboard.length > 0 ? 'pointer' : 'default' }}
-                    onMouseEnter={(e) => clipClipboard.length > 0 && (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => clipClipboard.length > 0 && (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={() => {
                       if (clipClipboard.length === 0) return;
@@ -8073,7 +8073,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </button>
                   <button
                     style={itemBtnStyle}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                     onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                     onClick={async () => {
                       const dropSec = 'cursorSec' in contextMenu ? contextMenu.cursorSec : 0;
@@ -8090,7 +8090,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     <>
                       <button
                         style={itemBtnStyle}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                         onClick={() => {
                           setContextMenu(null);
@@ -8101,7 +8101,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       </button>
                       <button
                         style={itemBtnStyle}
-                        onMouseEnter={(e) => (e.currentTarget.style.background = '#222228')}
+                        onMouseEnter={(e) => (e.currentTarget.style.background = '#222222')}
                         onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                         onClick={() => {
                           const xPos = Math.min(contextMenu.x, window.innerWidth - 320);
@@ -8138,7 +8138,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 top: `${Math.max(8, Math.min(autoPresetMenu.top, window.innerHeight - 400))}px`,
                 width: '308px',
                 maxHeight: '390px',
-                background: '#131317',
+                background: '#111111',
                 border: '1px solid rgba(255,255,255,0.12)',
                 borderRadius: '14px',
                 boxShadow: '0 16px 42px rgba(0,0,0,0.84)',
@@ -8153,7 +8153,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   <span style={{ fontSize: '10px', color: '#24CF5F', fontWeight: '600' }}>{activeSection.label}</span>
                 </div>
                 {!autoPresetMenu.sectionOverride && (
-                  <div style={{ display: 'flex', gap: '3px', background: '#0b0b0f', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '9px', padding: '3px' }}>
+                  <div style={{ display: 'flex', gap: '3px', background: '#080808', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '9px', padding: '3px' }}>
                     {([
                       ['auto', 'Smart'],
                       ['loop', 'Loop'],
@@ -8197,7 +8197,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           <button
                             key={preset.id}
                             onClick={() => applyAutomationPreset(targetTrack, preset, autoPresetMenu.sectionOverride)}
-                            onMouseEnter={(e) => (e.currentTarget.style.background = '#202028')}
+                            onMouseEnter={(e) => (e.currentTarget.style.background = '#202020')}
                             onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
                             style={{
                               width: '100%',
@@ -8251,7 +8251,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               position: 'fixed',
               left: `${Math.max(8, addFxMenuPos.left)}px`,
               bottom: `${Math.max(8, addFxMenuPos.bottom)}px`,
-              background: '#15151a',
+              background: '#141414',
               border: '1px solid rgba(255,255,255,0.12)',
               borderRadius: '13px',
               padding: '6px',
@@ -8270,7 +8270,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   setAddFxMenuPos(null);
                 }}
                 style={{ width: '100%', textAlign: 'left', padding: '7px 10px', background: 'transparent', border: 'none', color: '#fff', fontSize: '12px', cursor: 'pointer', borderRadius: '8px' }}
-                onMouseEnter={(e) => (e.currentTarget.style.background = '#24242c')}
+                onMouseEnter={(e) => (e.currentTarget.style.background = '#242424')}
                 onMouseLeave={(e) => (e.currentTarget.style.background = 'transparent')}
               >
                 {ef.label}

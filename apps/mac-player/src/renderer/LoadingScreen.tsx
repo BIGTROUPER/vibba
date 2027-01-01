@@ -6,7 +6,7 @@ const LoadingScreen: React.FC = () => {
     <div style={{
       position: 'fixed',
       inset: 0,
-      backgroundColor: '#0a0a0a',
+      backgroundColor: '#000000',
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center',

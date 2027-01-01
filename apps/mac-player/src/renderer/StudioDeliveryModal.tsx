@@ -222,7 +222,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
   const inputStyle: React.CSSProperties = {
     width: '100%',
     padding: '8px 11px',
-    background: '#0c0c10',
+    background: '#090909',
     border: '1px solid rgba(255,255,255,0.1)',
     borderRadius: '10px',
     color: '#fff',
@@ -250,7 +250,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
           width: '820px',
           maxWidth: '94vw',
           maxHeight: '88vh',
-          background: '#111116',
+          background: '#0f0f0f',
           border: '1px solid rgba(255,255,255,0.12)',
           borderRadius: '18px',
           boxShadow: '0 24px 64px rgba(0,0,0,0.82)',
@@ -286,14 +286,14 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
         {/* Modal Header */}
         <div style={{
           padding: '13px 20px',
-          borderBottom: '1px solid #202026',
+          borderBottom: '1px solid #202020',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
         }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
             <h3 style={{ margin: 0, fontSize: '16px', fontWeight: '700', color: '#fff' }}>Release</h3>
-            <div style={{ display: 'flex', gap: '4px', padding: '3px', background: '#0c0c10', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)' }}>
+            <div style={{ display: 'flex', gap: '4px', padding: '3px', background: '#090909', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.08)' }}>
               <button
                 onClick={() => setTab('release')}
                 style={{
@@ -347,7 +347,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                     borderRadius: '14px',
                     overflow: 'hidden',
                     position: 'relative',
-                    background: '#17171d',
+                    background: '#181818',
                     border: '1px solid rgba(255,255,255,0.1)',
                     cursor: 'pointer',
                   }}
@@ -398,23 +398,23 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
 
                 {/* Format & Loudness Controls */}
                 <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
-                  <select value={project.sampleRate || 48000} onChange={(e) => onPatchProject({ sampleRate: Number(e.target.value) })} style={{ padding: '7px 8px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '11px' }}>
+                  <select value={project.sampleRate || 48000} onChange={(e) => onPatchProject({ sampleRate: Number(e.target.value) })} style={{ padding: '7px 8px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '11px' }}>
                     <option value={44100}>44.1 kHz</option>
                     <option value={48000}>48 kHz</option>
                   </select>
-                  <select value={project.bitDepth || 24} onChange={(e) => onPatchProject({ bitDepth: Number(e.target.value) })} style={{ padding: '7px 8px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '11px' }}>
+                  <select value={project.bitDepth || 24} onChange={(e) => onPatchProject({ bitDepth: Number(e.target.value) })} style={{ padding: '7px 8px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '11px' }}>
                     <option value={24}>24-bit</option>
                     <option value={16}>16-bit</option>
                   </select>
                 </div>
 
-                <select value={project.loudnessTarget || 'streaming-14'} onChange={(e) => onPatchProject({ loudnessTarget: e.target.value })} style={{ width: '100%', padding: '7px 10px', background: '#0c0c10', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#24CF5F', fontSize: '11px', fontWeight: '700' }}>
+                <select value={project.loudnessTarget || 'streaming-14'} onChange={(e) => onPatchProject({ loudnessTarget: e.target.value })} style={{ width: '100%', padding: '7px 10px', background: '#090909', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#24CF5F', fontSize: '11px', fontWeight: '700' }}>
                   <option value="streaming-14">Target: -14 LUFS</option>
                   <option value="club-9">Target: -9 LUFS</option>
                   <option value="raw">Target: Raw Master</option>
                 </select>
 
-                <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#141419', borderRadius: '12px', padding: '10px 11px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
+                <div className="vibba-squircle" style={{ border: '1px solid rgba(255,255,255,0.08)', background: '#131313', borderRadius: '12px', padding: '10px 11px', display: 'flex', flexDirection: 'column', gap: '7px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px' }}>
                     <span style={{ color: '#71717a' }}>LUFS</span>
                     <span style={{ fontWeight: '700', color: metrics ? '#24CF5F' : '#52525b', fontVariantNumeric: 'tabular-nums' }}>{metrics ? metrics.integratedLufs : '--'}</span>
@@ -430,7 +430,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
                   <button
                     onClick={runLoudnessCheck}
                     disabled={measuring}
-                    style={{ width: '100%', padding: '7px', background: '#1c1c24', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '11px', fontWeight: '600', cursor: 'pointer', marginTop: '2px' }}
+                    style={{ width: '100%', padding: '7px', background: '#1b1b1b', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#fff', fontSize: '11px', fontWeight: '600', cursor: 'pointer', marginTop: '2px' }}
                   >
                     {measuring ? 'Measuring...' : 'Measure Master'}
                   </button>
@@ -526,7 +526,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '7px' }}>
               {checks.map((chk, idx) => (
-                <div key={idx} className="vibba-squircle" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '11px', border: '1px solid rgba(255,255,255,0.08)', background: '#141419' }}>
+                <div key={idx} className="vibba-squircle" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '10px 14px', borderRadius: '11px', border: '1px solid rgba(255,255,255,0.08)', background: '#131313' }}>
                   <span style={{ fontSize: '13px', color: chk.passed ? '#e4e4e7' : '#a1a1aa' }}>{chk.label}</span>
                   <span style={{ fontSize: '11px', fontWeight: '700', color: chk.passed ? '#24CF5F' : '#eab308' }}>
                     {chk.passed ? 'READY' : 'PENDING'}
@@ -540,8 +540,8 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
         {/* Footer */}
         <div style={{
           padding: '12px 20px',
-          borderTop: '1px solid #202026',
-          background: '#0e0e11',
+          borderTop: '1px solid #202020',
+          background: '#0d0d0d',
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
@@ -551,13 +551,13 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
             <button
               onClick={handleCollectAllAndSave}
               disabled={collecting}
-              style={{ padding: '8px 14px', background: '#18181e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#ccc', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+              style={{ padding: '8px 14px', background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#ccc', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
             >
               {collecting ? 'Collecting...' : project.collectedAt ? 'Files Collected ✓' : 'Collect Files'}
             </button>
             <button
               onClick={() => window.vibba.studioOpenExportsFolder(lastExportDir || undefined)}
-              style={{ padding: '8px 14px', background: '#18181e', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#d4d4d8', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
+              style={{ padding: '8px 14px', background: '#181818', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '10px', color: '#d4d4d8', fontSize: '12px', fontWeight: '600', cursor: 'pointer' }}
             >
               Open in Finder
             </button>
@@ -568,7 +568,7 @@ export const StudioDeliveryModal: React.FC<StudioDeliveryModalProps> = ({
             disabled={exporting || !hasClips}
             style={{
               padding: '9px 18px',
-              background: exporting || !hasClips ? '#26262e' : '#24CF5F',
+              background: exporting || !hasClips ? '#262626' : '#24CF5F',
               border: 'none',
               borderRadius: '11px',
               color: exporting || !hasClips ? '#71717a' : '#000',
