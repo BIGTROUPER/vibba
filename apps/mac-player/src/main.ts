@@ -7,6 +7,18 @@ import { SyncthingManager, generateDeviceId } from '@vibba/sync';
 import * as os from 'os';
 import * as fs from 'fs';
 
+// Guard stdout/stderr against EPIPE when parent terminal/CLI pipes close (prevents Electron Uncaught Exception dialog).
+const guardBrokenPipe = (stream: NodeJS.WriteStream | undefined) => {
+  if (!stream || typeof stream.on !== 'function') return;
+  stream.on('error', (err: NodeJS.ErrnoException) => {
+    if (err && (err.code === 'EPIPE' || err.code === 'ERR_STREAM_DESTROYED' || err.code === 'ENXIO')) {
+      return;
+    }
+  });
+};
+guardBrokenPipe(process.stdout);
+guardBrokenPipe(process.stderr);
+
 let mainWindow: BrowserWindow | null = null;
 let db: ReturnType<typeof createDatabase> | null = null;
 let library: MusicLibrary | null = null;

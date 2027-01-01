@@ -105,6 +105,7 @@ async function run() {
   };
   process.on('SIGINT', () => forwardSignal('SIGINT'));
   process.on('SIGTERM', () => forwardSignal('SIGTERM'));
+  process.on('SIGHUP', () => forwardSignal('SIGTERM'));
 
   child.on('exit', (code) => {
     process.exit(code ?? 0);
