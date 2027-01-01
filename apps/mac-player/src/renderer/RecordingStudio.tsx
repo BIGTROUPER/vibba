@@ -899,6 +899,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const [timelineMarqueeBox, setTimelineMarqueeBox] = useState<{ left: number; top: number; width: number; height: number } | null>(null);
   const [renamingClipId, setRenamingClipId] = useState<string | null>(null);
   const [renameClipDraft, setRenameClipDraft] = useState('');
+  const [renamingTrackId, setRenamingTrackId] = useState<string | null>(null);
+  const [renameTrackDraft, setRenameTrackDraft] = useState('');
+  const [draggingTrackId, setDraggingTrackId] = useState<string | null>(null);
+  const [trackDropLine, setTrackDropLine] = useState<{ insertIdx: number } | null>(null);
   const [analysisBanner, setAnalysisBanner] = useState<{
     clipName: string;
     peakDb: number;
@@ -997,12 +1001,13 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     clickedTrackId: string;
   } | null>(null);
 
-  const trackHeaderMarqueeRef = useRef<{
-    anchorTrackId: string;
-    additive: boolean;
-    baseTrackIds: string[];
+  const trackDragRef = useRef<{
+    trackId: string;
+    origIdx: number;
+    startY: number;
     moved: boolean;
   } | null>(null);
+  const trackDropLineRef = useRef<{ insertIdx: number } | null>(null);
 
   const timelineScrollRef = useRef<HTMLDivElement | null>(null);
   const timelinePaneRef = useRef<HTMLDivElement | null>(null);
@@ -2809,6 +2814,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   };
 
   const focusRenameTrack = (trackId: string) => {
+    const tr = projectRef.current?.tracks.find((t) => t.id === trackId);
+    setRenamingTrackId(trackId);
+    setRenameTrackDraft(tr?.name || '');
     window.setTimeout(() => {
       const inp = trackNameInputRefs.current.get(trackId);
       if (inp) {
@@ -2888,16 +2896,30 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
       addedClips.push(cloned);
     }
 
+    const srcIdx = curr.tracks.findIndex((t) => t.id === track.id);
+    const insertAt = srcIdx >= 0 ? srcIdx + 1 : curr.tracks.length;
+    const rawTracks = [...curr.tracks];
+    rawTracks.splice(insertAt, 0, finalTrack);
+    const reindexedTracks = rawTracks.map((t, i) => ({ ...t, position: i }));
+
     const nextProj: StudioProjectData = {
       ...curr,
-      tracks: [...curr.tracks, finalTrack],
+      tracks: reindexedTracks,
       clips: [...curr.clips, ...addedClips],
     };
     projectRef.current = nextProj;
     setProject(nextProj);
     setSelectedTrackId(finalTrack.id);
+    setSelectedTrackIds([finalTrack.id]);
     hotReschedulePlayback(nextProj);
     flashBanner(`Duplicated "${track.name}"`);
+
+    // Persist exact track positions so the duplicate stays directly below the source track
+    for (const tr of reindexedTracks) {
+      if (tr.position >= insertAt || tr.id === finalTrack.id) {
+        await window.vibba.studioUpdateTrack(tr.id, { position: tr.position });
+      }
+    }
   };
 
   const handleDeleteTrack = async (track: StudioTrackData) => {
@@ -3298,28 +3320,36 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   // Global clip + loop cycle + automation point + marquee + group drag handler
   useEffect(() => {
     const onMove = (e: MouseEvent) => {
-      const thMarquee = trackHeaderMarqueeRef.current;
+      const tDrag = trackDragRef.current;
       const currP = projectRef.current;
-      if (thMarquee && currP && trackHeadersColRef.current) {
-        const elAt = document.elementFromPoint(e.clientX, e.clientY) as HTMLElement | null;
-        const headerEl = elAt?.closest<HTMLElement>('[data-track-header-id]');
-        const hoverId = headerEl?.dataset.trackHeaderId;
-        if (hoverId && (hoverId !== thMarquee.anchorTrackId || thMarquee.moved)) {
-          if (!thMarquee.moved) {
-            thMarquee.moved = true;
-            document.body.classList.add('is-dragging');
-            window.getSelection()?.removeAllRanges();
+      if (tDrag && currP && trackHeadersColRef.current) {
+        const dy = e.clientY - tDrag.startY;
+        if (!tDrag.moved && Math.abs(dy) > 5) {
+          tDrag.moved = true;
+          setDraggingTrackId(tDrag.trackId);
+          document.body.classList.add('is-dragging');
+          window.getSelection()?.removeAllRanges();
+        }
+        if (tDrag.moved) {
+          const colEl = trackHeadersColRef.current;
+          const colRect = colEl.getBoundingClientRect();
+          if (e.clientY < colRect.top + 38) {
+            colEl.scrollTop = Math.max(0, colEl.scrollTop - 8);
+          } else if (e.clientY > colRect.bottom - 24) {
+            colEl.scrollTop += 8;
           }
-          const aIdx = currP.tracks.findIndex((t) => t.id === thMarquee.anchorTrackId);
-          const bIdx = currP.tracks.findIndex((t) => t.id === hoverId);
-          if (aIdx >= 0 && bIdx >= 0) {
-            const [lo, hi] = [Math.min(aIdx, bIdx), Math.max(aIdx, bIdx)];
-            const range = currP.tracks.slice(lo, hi + 1).map((t) => t.id);
-            setSelectedTrackIds(
-              thMarquee.additive ? Array.from(new Set([...thMarquee.baseTrackIds, ...range])) : range
-            );
-            setSelectedTrackId(hoverId);
+
+          const rows = Array.from(colEl.querySelectorAll<HTMLElement>('[data-track-header-id]'));
+          let insertIdx = currP.tracks.length;
+          for (let i = 0; i < rows.length; i++) {
+            const box = rows[i].getBoundingClientRect();
+            if (e.clientY < box.top + box.height * 0.5) {
+              insertIdx = i;
+              break;
+            }
           }
+          trackDropLineRef.current = { insertIdx };
+          setTrackDropLine({ insertIdx });
         }
         return;
       }
@@ -3538,9 +3568,36 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
     const onUp = async () => {
       document.body.classList.remove('is-dragging');
 
-      const thMarquee = trackHeaderMarqueeRef.current;
-      if (thMarquee) {
-        trackHeaderMarqueeRef.current = null;
+      const tDrag = trackDragRef.current;
+      if (tDrag) {
+        trackDragRef.current = null;
+        const dropInfo = trackDropLineRef.current;
+        trackDropLineRef.current = null;
+        setDraggingTrackId(null);
+        setTrackDropLine(null);
+
+        const currP = projectRef.current;
+        if (tDrag.moved && dropInfo && currP) {
+          const origIdx = tDrag.origIdx;
+          const rawTarget = dropInfo.insertIdx > origIdx ? dropInfo.insertIdx - 1 : dropInfo.insertIdx;
+          const targetIdx = Math.max(0, Math.min(currP.tracks.length - 1, rawTarget));
+          if (origIdx >= 0 && targetIdx !== origIdx) {
+            pushUndo(currP, `Reorder "${currP.tracks[origIdx]?.name || 'Track'}"`, true);
+            const reordered = [...currP.tracks];
+            const [movedTrack] = reordered.splice(origIdx, 1);
+            reordered.splice(targetIdx, 0, movedTrack);
+            const withPositions = reordered.map((t, i) => ({ ...t, position: i }));
+            const nextProj = { ...currP, tracks: withPositions };
+            projectRef.current = nextProj;
+            setProject(nextProj);
+            setSelectedTrackId(movedTrack.id);
+            setSelectedTrackIds([movedTrack.id]);
+            for (const tr of withPositions) {
+              await window.vibba.studioUpdateTrack(tr.id, { position: tr.position });
+            }
+            flashBanner(`Moved "${movedTrack.name}"`);
+          }
+        }
         return;
       }
 
@@ -5148,7 +5205,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 </div>
               </div>
 
-              {project.tracks.map((track) => {
+              {project.tracks.map((track, trackIdx) => {
                 const isSel = selectedTrackIdsSet.has(track.id) || selectedTrack?.id === track.id;
                 const isMultiTrackSel = selectedTrackIds.length > 1 && selectedTrackIdsSet.has(track.id);
                 const isCollapsed = collapsedTrackIds.has(track.id);
@@ -5159,6 +5216,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 const anySolo = project.tracks.some((t) => t.solo);
                 const isSilenced = track.muted || (anySolo && !track.solo);
                 const trackColor = resolveTrackColor(track.color, track.trackType);
+                const isBeingDragged = draggingTrackId === track.id;
+                const showDropTop = trackDropLine?.insertIdx === trackIdx;
+                const showDropBottom = trackIdx === project.tracks.length - 1 && trackDropLine?.insertIdx === project.tracks.length;
 
                 return (
                   <div
@@ -5167,16 +5227,22 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     onMouseDown={(e) => {
                       if (e.button !== 0) return;
                       const tgt = e.target as HTMLElement;
-                      if (tgt.closest('button, input, svg')) return;
+                      if (tgt.closest('button, input, select, svg')) return;
                       window.getSelection()?.removeAllRanges();
-                      trackHeaderMarqueeRef.current = {
-                        anchorTrackId: track.id,
-                        additive: e.metaKey || e.ctrlKey || e.shiftKey,
-                        baseTrackIds: [...selectedTrackIds],
+                      if (e.metaKey || e.ctrlKey || e.shiftKey) {
+                        handleTrackHeaderSelect(track.id, e);
+                        return;
+                      }
+                      setDockTab('fx');
+                      setSelectedTrackId(track.id);
+                      setSelectedTrackIds([track.id]);
+                      trackDragRef.current = {
+                        trackId: track.id,
+                        origIdx: trackIdx,
+                        startY: e.clientY,
                         moved: false,
                       };
                     }}
-                    onClick={(e) => handleTrackHeaderSelect(track.id, e)}
                     onContextMenu={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -5194,47 +5260,111 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       });
                     }}
                     style={{
+                      position: 'relative',
                       height: isCollapsed ? '36px' : isAutoOpen ? '146px' : '90px',
                       padding: isCollapsed ? '4px 8px' : '7px 10px',
                       borderBottom: '1px solid #1a1a1a',
-                      borderLeft: `3px solid ${isSilenced ? '#52525b' : trackColor}`,
-                      boxShadow: isMultiTrackSel ? 'inset 0 0 0 1px rgba(36,207,95,0.45)' : 'none',
-                      background: isMultiTrackSel ? 'rgba(36,207,95,0.09)' : isSel ? '#141414' : 'transparent',
+                      borderLeft: isSel ? `4px solid ${isSilenced ? '#71717a' : trackColor}` : `3px solid ${isSilenced ? '#52525b' : hexToRgba(trackColor, 0.55)}`,
+                      boxShadow: isMultiTrackSel
+                        ? 'inset 0 0 0 1px rgba(36,207,95,0.5)'
+                        : isSel
+                        ? 'inset 0 0 0 1px rgba(255,255,255,0.2)'
+                        : 'none',
+                      background: isMultiTrackSel
+                        ? 'rgba(36,207,95,0.1)'
+                        : isSel
+                        ? '#1c1c1c'
+                        : '#0b0b0b',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: isCollapsed ? 'center' : 'space-between',
-                      cursor: 'pointer',
+                      cursor: draggingTrackId ? 'grabbing' : 'grab',
                       flexShrink: 0,
-                      opacity: isSilenced ? 0.72 : 1,
+                      opacity: isBeingDragged ? 0.45 : isSilenced ? 0.72 : 1,
+                      transition: 'background-color 0.12s ease, opacity 0.12s ease',
                     }}
                   >
+                    {showDropTop && (
+                      <div style={{ position: 'absolute', top: '-1.5px', left: 0, right: 0, height: '3px', background: '#3b82f6', boxShadow: '0 0 12px rgba(59,130,246,0.95)', zIndex: 60, pointerEvents: 'none' }}>
+                        <div style={{ position: 'absolute', left: '-1px', top: '-3px', width: '9px', height: '9px', borderRadius: '50%', background: '#3b82f6' }} />
+                      </div>
+                    )}
+                    {showDropBottom && (
+                      <div style={{ position: 'absolute', bottom: '-1.5px', left: 0, right: 0, height: '3px', background: '#3b82f6', boxShadow: '0 0 12px rgba(59,130,246,0.95)', zIndex: 60, pointerEvents: 'none' }}>
+                        <div style={{ position: 'absolute', left: '-1px', top: '-3px', width: '9px', height: '9px', borderRadius: '50%', background: '#3b82f6' }} />
+                      </div>
+                    )}
                     {isCollapsed ? (
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }} onClick={(e) => e.stopPropagation()}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
                         <button
-                          onClick={() => toggleTrackCollapsed(track.id)}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            toggleTrackCollapsed(track.id);
+                          }}
                           title="Expand track"
                           style={{ background: 'none', border: 'none', color: '#888', cursor: 'pointer', fontSize: '11px', padding: '0 2px', lineHeight: 1 }}
                         >
                           ›
                         </button>
-                        <input
-                          ref={(el) => {
-                            if (el) trackNameInputRefs.current.set(track.id, el);
-                            else trackNameInputRefs.current.delete(track.id);
-                          }}
-                          value={track.name}
-                          onChange={(e) => patchTrack(track.id, { name: e.target.value }, true)}
-                          style={{
-                            flex: 1,
-                            minWidth: 0,
-                            background: 'transparent',
-                            border: 'none',
-                            color: isSilenced ? '#9ca3af' : '#fff',
-                            fontSize: '11px',
-                            fontWeight: '600',
-                            outline: 'none',
-                          }}
-                        />
+                        {renamingTrackId === track.id ? (
+                          <input
+                            ref={(el) => {
+                              if (el) trackNameInputRefs.current.set(track.id, el);
+                              else trackNameInputRefs.current.delete(track.id);
+                            }}
+                            autoFocus
+                            value={renameTrackDraft}
+                            onMouseDown={(e) => e.stopPropagation()}
+                            onChange={(e) => setRenameTrackDraft(e.target.value)}
+                            onBlur={() => {
+                              const clean = renameTrackDraft.trim();
+                              setRenamingTrackId(null);
+                              if (clean && clean !== track.name) void patchTrack(track.id, { name: clean });
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter') {
+                                const clean = renameTrackDraft.trim();
+                                setRenamingTrackId(null);
+                                if (clean && clean !== track.name) void patchTrack(track.id, { name: clean });
+                              } else if (e.key === 'Escape') {
+                                setRenamingTrackId(null);
+                              }
+                            }}
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                              background: '#080808',
+                              border: '1px solid #3b82f6',
+                              borderRadius: '5px',
+                              color: '#fff',
+                              fontSize: '11px',
+                              fontWeight: '600',
+                              padding: '1px 4px',
+                              outline: 'none',
+                            }}
+                          />
+                        ) : (
+                          <span
+                            onDoubleClick={(e) => {
+                              e.stopPropagation();
+                              setRenamingTrackId(track.id);
+                              setRenameTrackDraft(track.name);
+                            }}
+                            title="Drag to reorder · Double-click to rename"
+                            style={{
+                              flex: 1,
+                              minWidth: 0,
+                              overflow: 'hidden',
+                              textOverflow: 'ellipsis',
+                              whiteSpace: 'nowrap',
+                              color: isSilenced ? '#9ca3af' : isSel ? '#fff' : '#d4d4d8',
+                              fontSize: '11px',
+                              fontWeight: '600',
+                            }}
+                          >
+                            {track.name}
+                          </span>
+                        )}
                         <button
                           onClick={(e) => {
                             e.stopPropagation();
@@ -5275,25 +5405,65 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                           >
                             ⌄
                           </button>
-                          <input
-                            ref={(el) => {
-                              if (el) trackNameInputRefs.current.set(track.id, el);
-                              else trackNameInputRefs.current.delete(track.id);
-                            }}
-                            value={track.name}
-                            onClick={(e) => e.stopPropagation()}
-                            onChange={(e) => patchTrack(track.id, { name: e.target.value }, true)}
-                            style={{
-                              flex: 1,
-                              minWidth: 0,
-                              background: 'transparent',
-                              border: 'none',
-                              color: isSilenced ? '#9ca3af' : '#fff',
-                              fontSize: '12px',
-                              fontWeight: '600',
-                              outline: 'none',
-                            }}
-                          />
+                          {renamingTrackId === track.id ? (
+                            <input
+                              ref={(el) => {
+                                if (el) trackNameInputRefs.current.set(track.id, el);
+                                else trackNameInputRefs.current.delete(track.id);
+                              }}
+                              autoFocus
+                              value={renameTrackDraft}
+                              onMouseDown={(e) => e.stopPropagation()}
+                              onChange={(e) => setRenameTrackDraft(e.target.value)}
+                              onBlur={() => {
+                                const clean = renameTrackDraft.trim();
+                                setRenamingTrackId(null);
+                                if (clean && clean !== track.name) void patchTrack(track.id, { name: clean });
+                              }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter') {
+                                  const clean = renameTrackDraft.trim();
+                                  setRenamingTrackId(null);
+                                  if (clean && clean !== track.name) void patchTrack(track.id, { name: clean });
+                                } else if (e.key === 'Escape') {
+                                  setRenamingTrackId(null);
+                                }
+                              }}
+                              style={{
+                                flex: 1,
+                                minWidth: 0,
+                                background: '#080808',
+                                border: '1px solid #3b82f6',
+                                borderRadius: '5px',
+                                color: '#fff',
+                                fontSize: '12px',
+                                fontWeight: '600',
+                                padding: '1px 5px',
+                                outline: 'none',
+                              }}
+                            />
+                          ) : (
+                            <span
+                              onDoubleClick={(e) => {
+                                e.stopPropagation();
+                                setRenamingTrackId(track.id);
+                                setRenameTrackDraft(track.name);
+                              }}
+                              title="Drag to reorder · Double-click to rename"
+                              style={{
+                                flex: 1,
+                                minWidth: 0,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                                color: isSilenced ? '#9ca3af' : isSel ? '#fff' : '#d4d4d8',
+                                fontSize: '12px',
+                                fontWeight: isSel ? '700' : '600',
+                              }}
+                            >
+                              {track.name}
+                            </span>
+                          )}
                           {isFrozen ? (
                             <span style={{ fontSize: '9px', fontWeight: '700', color: '#38bdf8', background: 'rgba(56,189,248,0.14)', border: '1px solid rgba(56,189,248,0.35)', padding: '1px 6px', borderRadius: '6px' }}>
                               FROZEN
@@ -5671,11 +5841,18 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 </div>
 
                 {/* Track Lanes with pure CSS Bar Gridlines */}
-                {project.tracks.map((track) => {
+                {project.tracks.map((track, trackIdx) => {
                   const trackClips = project.clips.filter((c) => c.trackId === track.id);
                   const isDropTarget = dropIndicator?.trackId === track.id;
                   const isTrackCollapsed = collapsedTrackIds.has(track.id);
                   const isTrackAutoOpen = !isTrackCollapsed && automationTrackIds.has(track.id);
+                  const isLaneActive = selectedTrack?.id === track.id || selectedTrackIdsSet.has(track.id);
+                  const isTrackDragging = draggingTrackId === track.id;
+                  const showBlueLineTop = trackDropLine !== null && trackDropLine.insertIdx === trackIdx;
+                  const showBlueLineBottom =
+                    trackDropLine !== null &&
+                    trackIdx === project.tracks.length - 1 &&
+                    trackDropLine.insertIdx === project.tracks.length;
                   const anySolo = project.tracks.some((t) => t.solo);
                   const trackSilenced = track.muted || (anySolo && !track.solo);
 
@@ -5724,12 +5901,43 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         backgroundImage: `repeating-linear-gradient(to right, rgba(255,255,255,0.045) 0 1px, transparent 1px ${barWidthPx}px)`,
                         backgroundColor: isDropTarget
                           ? 'rgba(36,207,95,0.1)'
-                          : selectedTrack?.id === track.id
-                          ? 'rgba(255,255,255,0.015)'
+                          : isLaneActive
+                          ? 'rgba(255,255,255,0.032)'
                           : 'transparent',
                         outline: isDropTarget ? '1px dashed #24CF5F' : 'none',
+                        opacity: isTrackDragging ? 0.55 : 1,
                       }}
                     >
+                      {showBlueLineTop && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            top: '-2px',
+                            height: '3px',
+                            background: '#3b82f6',
+                            boxShadow: '0 0 8px rgba(59,130,246,0.9)',
+                            zIndex: 60,
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      )}
+                      {showBlueLineBottom && (
+                        <div
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            right: 0,
+                            bottom: '-2px',
+                            height: '3px',
+                            background: '#3b82f6',
+                            boxShadow: '0 0 8px rgba(59,130,246,0.9)',
+                            zIndex: 60,
+                            pointerEvents: 'none',
+                          }}
+                        />
+                      )}
                       {!isTrackCollapsed && track.position === 0 && trackClips.length === 0 && !isDropTarget && (
                         <div style={{
                           position: 'absolute',
