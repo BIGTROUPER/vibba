@@ -195,7 +195,7 @@ function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1200,
     height: 800,
-    backgroundColor: '#0a0a0a',
+    backgroundColor: '#000000',
     icon: path.join(__dirname, '../assets/icon.png'),
     webPreferences: {
       preload: path.join(__dirname, 'preload.js'),
@@ -213,7 +213,16 @@ function createWindow() {
   });
 
   if (process.env.NODE_ENV === 'development') {
-    mainWindow.loadURL('http://localhost:5173');
+    let devRetries = 0;
+    mainWindow.webContents.on('did-fail-load', (_event, errorCode) => {
+      if (errorCode === -102 && devRetries < 15) {
+        devRetries += 1;
+        setTimeout(() => {
+          mainWindow?.loadURL('http://127.0.0.1:5173').catch(() => {});
+        }, 350);
+      }
+    });
+    mainWindow.loadURL('http://127.0.0.1:5173');
     mainWindow.webContents.openDevTools();
   } else {
     mainWindow.loadFile(path.join(__dirname, '../dist/index.html'));

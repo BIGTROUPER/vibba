@@ -1,12 +1,12 @@
 {
   "name": "vibba-mac",
-  "version": "0.1.17",
+  "version": "0.1.18",
   "description": "Vibba music player for macOS",
   "main": "dist/main.js",
   "author": "BigTrouper",
   "scripts": {
-    "dev": "NODE_ENV=development concurrently \"npm run dev:main\" \"npm run dev:renderer\"",
-    "dev:main": "tsc && electron .",
+    "dev": "NODE_ENV=development concurrently --kill-others-on-fail \"pnpm run dev:renderer\" \"pnpm run dev:main\"",
+    "dev:main": "node scripts/dev-main.js",
     "dev:renderer": "vite",
     "build": "tsc && vite build",
     "build:electron": "npm run build && electron-builder --mac",

@@ -394,10 +394,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
             onClick={onCreateSession}
             style={{
               padding: '9px 16px',
-              background: '#24CF5F',
+              background: '#1b1b1b',
               border: 'none',
               borderRadius: '11px',
-              color: '#000',
+              color: '#fff',
               fontSize: '13px',
               fontWeight: '700',
               cursor: 'pointer',
@@ -406,7 +406,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
               gap: '6px',
             }}
           >
-            <PlusIcon size={15} color="#000" />
+            <PlusIcon size={15} color="#fff" />
             New Session
           </button>
 
@@ -548,10 +548,10 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                       position: 'absolute',
                       right: '8px',
                       bottom: '8px',
-                      width: '40px',
-                      height: '40px',
-                      borderRadius: '50%',
-                      background: isPreviewing ? '#ffffff' : '#24CF5F',
+                      width: '38px',
+                      height: '38px',
+                      borderRadius: '12px',
+                      background: isPreviewing ? '#262626' : '#1b1b1b',
                       border: 'none',
                       display: 'flex',
                       alignItems: 'center',
@@ -561,7 +561,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                       opacity: isLoadingPreview ? 0.65 : 1,
                     }}
                   >
-                    {isPreviewing ? <PauseIcon size={16} color="#000" /> : <PlayIcon size={16} color="#000" />}
+                    {isPreviewing ? <PauseIcon size={15} color="#24CF5F" /> : <PlayIcon size={15} color="#fff" />}
                   </button>
                 </div>
 
@@ -743,7 +743,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                       width: '30px',
                       height: '30px',
                       borderRadius: '9px',
-                      background: isPreviewing ? '#fff' : '#24CF5F',
+                      background: isPreviewing ? '#262626' : '#1b1b1b',
                       border: 'none',
                       display: 'flex',
                       alignItems: 'center',
@@ -751,7 +751,7 @@ export const StudioSessionsPage: React.FC<StudioSessionsPageProps> = ({
                       cursor: 'pointer',
                     }}
                   >
-                    {isPreviewing ? <PauseIcon size={12} color="#000" /> : <PlayIcon size={12} color="#000" />}
+                    {isPreviewing ? <PauseIcon size={12} color="#24CF5F" /> : <PlayIcon size={12} color="#fff" />}
                   </button>
                   <button
                     title="Session Options"

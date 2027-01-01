@@ -9,6 +9,8 @@ export default defineConfig({
     emptyOutDir: false, // Don't clear dist folder (TypeScript output is there)
   },
   server: {
+    host: '127.0.0.1',
     port: 5173,
+    strictPort: true,
   },
 });

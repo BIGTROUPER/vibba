@@ -42,4 +42,14 @@ echo "→ Restoring workspace symlinks..."
 cd "$APP_DIR/../.."
 pnpm install --frozen-lockfile 2>/dev/null || pnpm install
 
+HOST_ARCH=$(uname -m)
+if [ "$HOST_ARCH" = "arm64" ]; then
+  REBUILD_ARCH="arm64"
+else
+  REBUILD_ARCH="x64"
+fi
+echo "→ Restoring better-sqlite3 native binary for local dev ($REBUILD_ARCH)..."
+cd "$APP_DIR"
+"$APP_DIR/../../node_modules/.bin/electron-rebuild" -f -w better-sqlite3 -v 33.4.11 --arch "$REBUILD_ARCH" >/dev/null 2>&1 || true
+
 echo "✓ Done! Release artifacts are in apps/mac-player/release/"
