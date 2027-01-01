@@ -109,7 +109,7 @@ const DownloadsView: React.FC = () => {
   };
 
   return (
-    <div style={{ padding: '30px', color: '#fff', height: '100%', overflowY: 'auto', background: '#0a0a0a', fontFamily: 'system-ui, -apple-system, sans-serif' }}>
+    <div style={{ padding: '26px 28px', color: '#fff', height: '100%', overflowY: 'auto', background: 'transparent', fontFamily: 'inherit' }}>
       <header style={{ marginBottom: '32px' }}>
         <h1 style={{ fontSize: '24px', marginBottom: '8px', fontWeight: '600' }}>Downloads</h1>
         <p style={{ color: '#888', fontSize: '14px' }}>Download YouTube playlists and convert to high-quality audio files.</p>
@@ -188,8 +188,8 @@ const DownloadsView: React.FC = () => {
           disabled={fetching}
           style={{
             padding: '12px 22px',
-            background: '#1a1a1a',
-            border: '1px solid rgba(255,255,255,0.12)',
+            background: '#1c1c1c',
+            border: 'none',
             borderRadius: '12px',
             color: '#fff',
             cursor: fetching ? 'not-allowed' : 'pointer',
@@ -197,10 +197,9 @@ const DownloadsView: React.FC = () => {
             fontSize: '13px',
             transition: 'all 0.2s',
             opacity: fetching ? 0.5 : 1,
-            boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.06)',
           }}
-          onMouseEnter={(e) => !fetching && (e.currentTarget.style.background = '#232323')}
-          onMouseLeave={(e) => !fetching && (e.currentTarget.style.background = '#1a1a1a')}
+          onMouseEnter={(e) => !fetching && (e.currentTarget.style.background = '#262626')}
+          onMouseLeave={(e) => !fetching && (e.currentTarget.style.background = '#1c1c1c')}
         >
           {fetching ? 'Fetching...' : 'Fetch Items'}
         </button>
@@ -281,10 +280,10 @@ const DownloadsView: React.FC = () => {
                     onClick={() => handleDownload(item)}
                     style={{
                       width: '100%',
-                      padding: '9px 16px',
-                      background: '#1a1a1a',
-                      border: '1px solid rgba(255,255,255,0.1)',
-                      borderRadius: '10px',
+                      padding: '10px 16px',
+                      background: '#1c1c1c',
+                      border: 'none',
+                      borderRadius: '11px',
                       color: '#fff',
                       cursor: 'pointer',
                       fontSize: '13px',

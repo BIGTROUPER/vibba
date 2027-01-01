@@ -685,16 +685,16 @@ export const SnakeProgressSvg: React.FC = () => (
 );
 
 const StudioSnakeLoader: React.FC<{ title?: string }> = ({ title = 'Studio' }) => (
-  <div style={{
+  <div className="vibba-squircle" style={{
     flex: 1,
     display: 'flex',
     flexDirection: 'column',
     alignItems: 'center',
     justifyContent: 'center',
     gap: '18px',
-    background: '#0a0a0a',
-    borderRadius: '8px',
-    border: '1px solid #1c1c1c',
+    background: '#000000',
+    borderRadius: '18px',
+    border: '1px solid rgba(255,255,255,0.06)',
   }}>
     <div style={{ fontSize: '30px', fontWeight: 800, letterSpacing: '-0.03em', color: '#ffffff' }}>
       {title}
@@ -787,8 +787,43 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const [lyricsTab, setLyricsTab] = useState<'teleprompter' | 'suggest' | 'vault' | 'dict'>('teleprompter');
   const [lyricsFontSize, setLyricsFontSize] = useState<number>(17);
 
-  // Bottom dock (FX / Clip / Mic)
+  // Bottom dock (FX / Clip / Mic) + Resizable Split State
   const [dockTab, setDockTab] = useState<'fx' | 'clip' | 'input'>('fx');
+  const [dockHeight, setDockHeight] = useState<number>(() => {
+    const saved = Number(localStorage.getItem('vibba_studio_dock_height'));
+    return Number.isFinite(saved) && saved >= 148 && saved <= 560 ? saved : 256;
+  });
+  const [dockCollapsed, setDockCollapsed] = useState<boolean>(false);
+  const [isResizingDock, setIsResizingDock] = useState<boolean>(false);
+  const dockResizeRef = useRef<{ startY: number; startH: number } | null>(null);
+
+  useEffect(() => {
+    if (!isResizingDock) return;
+    document.body.classList.add('is-dragging');
+    const handleMove = (e: MouseEvent) => {
+      const st = dockResizeRef.current;
+      if (!st) return;
+      const maxH = Math.min(560, Math.max(280, window.innerHeight - 250));
+      const next = Math.max(148, Math.min(maxH, Math.round(st.startH + (st.startY - e.clientY))));
+      setDockHeight(next);
+    };
+    const handleUp = () => {
+      dockResizeRef.current = null;
+      setIsResizingDock(false);
+      document.body.classList.remove('is-dragging');
+    };
+    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('mouseup', handleUp);
+    return () => {
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('mouseup', handleUp);
+      document.body.classList.remove('is-dragging');
+    };
+  }, [isResizingDock]);
+
+  useEffect(() => {
+    localStorage.setItem('vibba_studio_dock_height', String(dockHeight));
+  }, [dockHeight]);
 
   // Drag & drop visual target over timeline
   const [dropIndicator, setDropIndicator] = useState<{ trackId: string; seconds: number } | null>(null);
@@ -4911,8 +4946,8 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           </div>
         )}
 
-        {/* CENTER WORKSPACE: FLOATING TIMELINE CARD + BOTTOM BENTO DOCK */}
-        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', gap: '8px' }}>
+        {/* CENTER WORKSPACE: FLOATING TIMELINE CARD + RESIZABLE BOTTOM BENTO DOCK */}
+        <div style={{ flex: 1, minWidth: 0, display: 'flex', flexDirection: 'column', overflow: 'hidden', gap: '0px' }}>
           {/* TIMELINE BENTO CARD */}
           <div className="vibba-squircle" style={{
             flex: 1,
@@ -5431,11 +5466,11 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 }}
                                 style={{
                                   flex: 1,
-                                  height: '21px',
+                                  height: '22px',
                                   padding: '0 8px',
-                                  borderRadius: '4px',
-                                  border: '1px solid #2e2e2e',
-                                  background: '#151515',
+                                  borderRadius: '7px',
+                                  border: 'none',
+                                  background: '#1c1c1c',
                                   color: '#e4e4e7',
                                   fontSize: '10px',
                                   fontWeight: '600',
@@ -5456,13 +5491,14 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 }}
                                 title={`Clear ${AUTO_PARAM_META[activeAutoParam].label} curve`}
                                 style={{
-                                  height: '21px',
-                                  padding: '0 7px',
-                                  borderRadius: '4px',
-                                  border: '1px solid #272727',
-                                  background: 'transparent',
+                                  height: '22px',
+                                  padding: '0 8px',
+                                  borderRadius: '7px',
+                                  border: 'none',
+                                  background: '#1c1c1c',
                                   color: '#a1a1aa',
                                   fontSize: '10px',
+                                  fontWeight: '600',
                                   cursor: 'pointer',
                                 }}
                               >
@@ -5484,7 +5520,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
               onDragLeave={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropIndicator(null);
               }}
-              style={{ flex: 1, overflow: 'auto', position: 'relative', background: '#0a0a0a' }}
+              style={{ flex: 1, overflow: 'auto', position: 'relative', background: '#070707' }}
             >
               <div ref={timelineInnerRef} style={{ width: `${timelineWidthPx}px`, position: 'relative', minHeight: '100%' }}>
                 {timelineMarqueeBox && (
@@ -5497,7 +5533,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                       height: `${timelineMarqueeBox.height}px`,
                       border: '1.5px solid #24CF5F',
                       background: 'rgba(36, 207, 95, 0.14)',
-                      borderRadius: '4px',
+                      borderRadius: '6px',
                       pointerEvents: 'none',
                       zIndex: 45,
                     }}
@@ -5517,9 +5553,9 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                     }
                   }}
                   style={{
-                    height: '26px',
-                    borderBottom: '1px solid #222',
-                    background: '#121212',
+                    height: '28px',
+                    borderBottom: '1px solid rgba(255,255,255,0.06)',
+                    background: '#111111',
                     position: 'sticky',
                     top: 0,
                     zIndex: 20,
@@ -5792,10 +5828,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                               height: isClipCollapsed ? (isTrackCollapsed ? '26px' : '24px') : undefined,
                               bottom: isClipCollapsed ? undefined : '6px',
                               width: `${widthPx}px`,
-                              borderRadius: '6px',
-                              background: mutedLook ? 'rgba(63, 63, 70, 0.24)' : hexToRgba(activeColor, 0.14),
+                              borderRadius: '9px',
+                              background: mutedLook ? 'rgba(63, 63, 63, 0.24)' : hexToRgba(activeColor, 0.14),
                               border: isClipSel
-                                ? '2px solid #ffffff'
+                                ? '1.5px solid #ffffff'
                                 : mutedLook
                                 ? '1px solid #52525b'
                                 : `1px solid ${hexToRgba(activeColor, 0.65)}`,
@@ -5811,10 +5847,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                                 setRenameClipDraft(clip.name);
                               }}
                               style={{
-                                height: isClipCollapsed ? '100%' : '18px',
+                                height: isClipCollapsed ? '100%' : '19px',
                                 background: mutedLook ? 'rgba(82, 82, 91, 0.55)' : hexToRgba(activeColor, 0.34),
                                 borderBottom: isClipCollapsed ? 'none' : `1px solid ${mutedLook ? 'rgba(113,113,122,0.35)' : hexToRgba(activeColor, 0.35)}`,
-                                padding: '0 6px',
+                                padding: '0 7px',
                                 fontSize: '10px',
                                 fontWeight: '700',
                                 color: mutedLook ? '#a1a1aa' : '#f4f4f5',
@@ -6022,12 +6058,12 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                             width: '4px',
                             background: 'rgba(239,68,68,0.25)',
                             border: '1px solid #ef4444',
-                            borderRadius: '6px',
+                            borderRadius: '9px',
                             overflow: 'hidden',
                             pointerEvents: 'none',
                           }}
                         >
-                          <div style={{ background: '#ef4444', fontSize: '10px', fontWeight: '700', padding: '1px 6px' }}>REC</div>
+                          <div style={{ background: '#ef4444', fontSize: '10px', fontWeight: '700', padding: '2px 6px' }}>REC</div>
                           <canvas ref={liveRecCanvasRef} style={{ width: '100%', height: 'calc(100% - 16px)', display: 'block' }} />
                         </div>
                       )}
@@ -6198,9 +6234,55 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
           </div>
           </div>
 
-          {/* BOTTOM DOCK BENTO CARD: FX RACK (TRANSPARENT BORDERED TRAYS) / CLIP EDITOR / MIC & AUTOPITCH */}
-          <div className="vibba-squircle" style={{ height: '256px', flexShrink: 0, background: '#0f0f0f', border: '1px solid rgba(255,255,255,0.055)', borderRadius: '18px', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 14px', background: '#131313', borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+          {/* INTERACTIVE RESIZE HANDLE FOR BOTTOM FX RACK / CLIP / MIC DOCK */}
+          <div
+            onMouseDown={(e) => {
+              if (e.button !== 0) return;
+              e.preventDefault();
+              window.getSelection()?.removeAllRanges();
+              if (dockCollapsed) setDockCollapsed(false);
+              dockResizeRef.current = { startY: e.clientY, startH: dockCollapsed ? 256 : dockHeight };
+              setIsResizingDock(true);
+            }}
+            onDoubleClick={() => {
+              setDockCollapsed(false);
+              setDockHeight(256);
+            }}
+            title="Drag to resize FX Rack · Double-click to reset height"
+            style={{
+              height: '10px',
+              flexShrink: 0,
+              cursor: 'ns-resize',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              userSelect: 'none',
+            }}
+          >
+            <div
+              style={{
+                width: isResizingDock ? '72px' : '46px',
+                height: '3.5px',
+                borderRadius: '999px',
+                background: isResizingDock ? '#24CF5F' : '#2a2a2a',
+                transition: 'width 0.15s ease, background-color 0.15s ease',
+              }}
+            />
+          </div>
+
+          {/* BOTTOM DOCK BENTO CARD: RESIZABLE FX RACK / CLIP EDITOR / MIC & AUTOPITCH */}
+          <div className="vibba-squircle" style={{
+            height: dockCollapsed ? '44px' : `${dockHeight}px`,
+            flexShrink: 0,
+            background: '#0f0f0f',
+            border: '1px solid rgba(255,255,255,0.055)',
+            borderRadius: '18px',
+            display: 'flex',
+            flexDirection: 'column',
+            overflow: 'hidden',
+            transition: isResizingDock ? 'none' : 'height 0.16s cubic-bezier(0.16, 1, 0.3, 1)',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '7px 14px', background: '#131313', borderBottom: dockCollapsed ? 'none' : '1px solid rgba(255,255,255,0.05)', flexShrink: 0 }}>
               <div style={{ display: 'flex', gap: '4px', padding: '3px', background: '#070707', borderRadius: '12px' }}>
                 {[
                   { id: 'fx', label: 'FX Rack' },
@@ -6209,7 +6291,10 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 ].map((t) => (
                   <button
                     key={t.id}
-                    onClick={() => setDockTab(t.id as any)}
+                    onClick={() => {
+                      setDockTab(t.id as any);
+                      if (dockCollapsed) setDockCollapsed(false);
+                    }}
                     style={{
                       padding: '5px 13px',
                       background: dockTab === t.id ? '#24CF5F' : 'transparent',
@@ -6226,16 +6311,39 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 ))}
               </div>
 
-              {project.loopEnabled && (
-                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#eab308' }}>
-                  <span>Loop Bars:</span>
-                  <input type="number" min={1} value={project.loopStartBar} onChange={(e) => patchProject({ loopStartBar: Math.max(1, Number(e.target.value) || 1) }, true)} style={{ width: '44px', background: '#070707', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#fff', padding: '3px 5px', textAlign: 'center' }} />
-                  <span>→</span>
-                  <input type="number" min={2} value={project.loopEndBar} onChange={(e) => patchProject({ loopEndBar: Math.max(project.loopStartBar + 1, Number(e.target.value) || 5) }, true)} style={{ width: '44px', background: '#070707', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#fff', padding: '3px 5px', textAlign: 'center' }} />
-                </div>
-              )}
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                {project.loopEnabled && (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#eab308' }}>
+                    <span>Loop Bars:</span>
+                    <input type="number" min={1} value={project.loopStartBar} onChange={(e) => patchProject({ loopStartBar: Math.max(1, Number(e.target.value) || 1) }, true)} style={{ width: '44px', background: '#070707', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#fff', padding: '3px 5px', textAlign: 'center' }} />
+                    <span>→</span>
+                    <input type="number" min={2} value={project.loopEndBar} onChange={(e) => patchProject({ loopEndBar: Math.max(project.loopStartBar + 1, Number(e.target.value) || 5) }, true)} style={{ width: '44px', background: '#070707', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '8px', color: '#fff', padding: '3px 5px', textAlign: 'center' }} />
+                  </div>
+                )}
+                <button
+                  onClick={() => setDockCollapsed((c) => !c)}
+                  title={dockCollapsed ? 'Expand FX Rack' : 'Collapse FX Rack'}
+                  style={{
+                    width: '28px',
+                    height: '28px',
+                    borderRadius: '8px',
+                    background: '#1b1b1b',
+                    border: 'none',
+                    color: '#a1a1aa',
+                    fontSize: '12px',
+                    fontWeight: '700',
+                    cursor: 'pointer',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                  }}
+                >
+                  {dockCollapsed ? '⌃' : '⌄'}
+                </button>
+              </div>
             </div>
 
+            {!dockCollapsed && (
             <div style={{ flex: 1, overflow: 'auto', padding: '10px 14px' }}>
               {dockTab === 'fx' && selectedTrack && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', height: '100%' }}>
@@ -6992,6 +7100,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                 );
               })()}
             </div>
+            )}
           </div>
         </div>
 

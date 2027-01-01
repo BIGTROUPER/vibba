@@ -191,13 +191,13 @@ const SongRow: React.FC<SongRowProps> = ({
             onPointerDown={(e) => e.stopPropagation()}
             onClick={(e) => onOpenLyricsStudio(song, e)}
             style={{
-              padding: '3px 8px',
-              background: 'rgba(36,207,95,0.14)',
-              border: '1px solid rgba(36,207,95,0.4)',
-              borderRadius: '999px',
+              padding: '4px 9px',
+              background: 'rgba(36,207,95,0.16)',
+              border: 'none',
+              borderRadius: '8px',
               color: '#24CF5F',
               fontSize: '11px',
-              fontWeight: '600',
+              fontWeight: '700',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
