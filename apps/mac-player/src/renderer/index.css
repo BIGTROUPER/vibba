@@ -85,6 +85,14 @@ body.is-dragging * {
   background: rgba(255, 255, 255, 0.28);
 }
 
+.vibba-hide-scrollbar {
+  scrollbar-width: none;
+}
+
+.vibba-hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
 /* Global modern squircle buttons & tactile interactions */
 button {
   font-family: inherit;

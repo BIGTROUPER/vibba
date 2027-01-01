@@ -1008,6 +1008,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
   const timelinePaneRef = useRef<HTMLDivElement | null>(null);
   const timelineInnerRef = useRef<HTMLDivElement | null>(null);
   const trackHeadersColRef = useRef<HTMLDivElement | null>(null);
+  const scrollSyncLockRef = useRef<'tracks' | 'timeline' | null>(null);
   const pendingZoomScrollRef = useRef<number | null>(null);
 
   // Order created playlists with "Beat Packs" first
@@ -5096,9 +5097,26 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
 
           {/* Multi-Track Timeline */}
           <div ref={timelinePaneRef} style={{ display: 'flex', flex: 1, minHeight: 0, overflow: 'hidden' }}>
-            {/* Left Track Headers */}
-            <div ref={trackHeadersColRef} style={{ width: '256px', flexShrink: 0, background: '#0f0f0f', borderRight: '1px solid rgba(255,255,255,0.05)', overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
-              <div style={{ height: '28px', borderBottom: '1px solid rgba(255,255,255,0.05)', padding: '0 8px 0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '10px', color: '#71717a', flexShrink: 0, letterSpacing: '0.06em' }}>
+            {/* Left Track Headers (bidirectionally synced vertical scroll with timeline clips) */}
+            <div
+              ref={trackHeadersColRef}
+              className="vibba-hide-scrollbar"
+              onScroll={(e) => {
+                if (scrollSyncLockRef.current === 'timeline') return;
+                const tEl = timelineScrollRef.current;
+                if (!tEl) return;
+                const top = e.currentTarget.scrollTop;
+                if (Math.abs(tEl.scrollTop - top) >= 0.5) {
+                  scrollSyncLockRef.current = 'tracks';
+                  tEl.scrollTop = top;
+                  requestAnimationFrame(() => {
+                    if (scrollSyncLockRef.current === 'tracks') scrollSyncLockRef.current = null;
+                  });
+                }
+              }}
+              style={{ width: '256px', flexShrink: 0, background: '#0f0f0f', borderRight: '1px solid rgba(255,255,255,0.05)', overflowY: 'auto', overflowX: 'hidden', display: 'flex', flexDirection: 'column' }}
+            >
+              <div style={{ height: '28px', position: 'sticky', top: 0, zIndex: 20, background: '#0f0f0f', borderBottom: '1px solid rgba(255,255,255,0.06)', padding: '0 8px 0 10px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '10px', color: '#71717a', flexShrink: 0, letterSpacing: '0.06em' }}>
                 <span>TRACKS ({project.tracks.length})</span>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
                   <button
@@ -5512,11 +5530,26 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                   </div>
                 );
               })}
+              {/* Match right timeline's 7px horizontal scrollbar bottom clearance so max scrollTop aligns 1:1 */}
+              <div style={{ height: '7px', flexShrink: 0 }} />
             </div>
 
             {/* Right Timeline Grid (CSS repeating-linear-gradient = zero DOM bloat) */}
             <div
               ref={timelineScrollRef}
+              onScroll={(e) => {
+                if (scrollSyncLockRef.current === 'tracks') return;
+                const hEl = trackHeadersColRef.current;
+                if (!hEl) return;
+                const top = e.currentTarget.scrollTop;
+                if (Math.abs(hEl.scrollTop - top) >= 0.5) {
+                  scrollSyncLockRef.current = 'timeline';
+                  hEl.scrollTop = top;
+                  requestAnimationFrame(() => {
+                    if (scrollSyncLockRef.current === 'timeline') scrollSyncLockRef.current = null;
+                  });
+                }
+              }}
               onDragLeave={(e) => {
                 if (!e.currentTarget.contains(e.relatedTarget as Node)) setDropIndicator(null);
               }}
@@ -5657,7 +5690,7 @@ export const RecordingStudio: React.FC<RecordingStudioProps> = ({
                         const innerRect = timelineInnerRef.current.getBoundingClientRect();
                         timelineMarqueeRef.current = {
                           startX: Math.max(0, e.clientX - innerRect.left),
-                          startY: Math.max(26, e.clientY - innerRect.top),
+                          startY: Math.max(28, e.clientY - innerRect.top),
                           additive: e.metaKey || e.ctrlKey || e.shiftKey,
                           baseClipIds: [...selectedClipIds],
                           moved: false,
